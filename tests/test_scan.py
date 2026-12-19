@@ -56,6 +56,16 @@ def test_load_catalog_returns_rules() -> None:
     assert isinstance(catalog["rules"], list)
 
 
+def test_scan_skips_catalog_data_files(tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    _write(data_dir / "rules.json", '{"pattern": "bt.AsyncSubtensor()"}\n')
+    _write(tmp_path / "app.py", "client = bt.Subtensor()\n")
+    result = scan_path(tmp_path)
+    assert result.files_scanned == 1
+    assert result.files_skipped == 1
+    assert result.findings == ()
+
+
 def test_scan_result_is_deterministic(tmp_path: Path) -> None:
     _write(tmp_path / "a.py", "bt.logging.info('a')\n")
     _write(tmp_path / "b.py", "bt.logging.info('b')\n")

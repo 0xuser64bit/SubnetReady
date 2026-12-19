@@ -89,6 +89,11 @@ def scan_path(
         if any(part in excluded for part in path.parts):
             files_skipped += 1
             continue
+        # The catalog files contain legacy pattern strings by definition; they
+        # are rule definitions, not project code under migration.
+        if path.parent.name == "data" and path.suffix == ".json":
+            files_skipped += 1
+            continue
         if not _is_scannable(path):
             files_skipped += 1
             continue

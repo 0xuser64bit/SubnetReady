@@ -1,17 +1,21 @@
 """Command-line interface for SubnetReady.
 
-The foundation deliberately exposes only help, version, and a clearly labeled
-placeholder command. No product diagnostics are performed here.
+The CLI exposes project diagnostics for Bittensor SDK v11 migration: a static
+scanner, a machine-readable doctor report, and a btauth/1 payload inspector.
 """
+
+from pathlib import Path
 
 import typer
 from rich.console import Console
 
+from subnetready.cli.commands import btauth, doctor, scan
+from subnetready.cli.commands.scan import JsonFlag, ScanPath
 from subnetready.domain.version import get_version
 
 app = typer.Typer(
     name="subnetready",
-    help="Developer infrastructure toolkit for Bittensor SDK v11 (foundation).",
+    help="Developer infrastructure toolkit for Bittensor SDK v11.",
     add_completion=False,
     no_args_is_help=True,
 )
@@ -39,18 +43,20 @@ def main_callback(
     """Root callback for global options."""
 
 
-@app.command()
-def diagnose() -> None:
-    """Placeholder for future SDK compatibility diagnostics."""
-    console.print(
-        "[yellow]diagnose is not yet implemented in the foundation.[/yellow] "
-        "See docs/product-brief.md for planned capabilities."
-    )
+@app.command(name="diagnose")
+def diagnose(path: ScanPath = Path("."), json_output: JsonFlag = False) -> None:
+    """Alias for ``scan`` (kept for compatibility with the foundation CLI)."""
+    scan.run_scan(path, json_output=json_output, console=console)
 
 
 def main() -> None:
     """Console script entry point."""
     app()
+
+
+scan.register(app)
+doctor.register(app)
+btauth.register(app)
 
 
 __all__ = ["app", "diagnose", "main", "version_callback"]
