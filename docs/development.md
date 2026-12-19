@@ -54,6 +54,15 @@ make check             # all of the above + build (the verification gate)
 make clean             # remove caches and build artifacts
 ```
 
+## Web deployment
+
+The Vercel project `subnetready` is connected to this GitHub repository with
+**Root Directory** set to `web` and uses `web/vercel.json`. Pushes to `main`
+deploy the static playground. The checked catalogs under
+`web/public/catalog/` are committed copies of `src/subnetready/data/*.json`;
+the build script refreshes them locally when the Python source tree is present
+and uses the committed copies in Vercel's isolated build.
+
 ## Adding or changing a dependency
 
 1. Use `uv add <package>` for a runtime dependency or
