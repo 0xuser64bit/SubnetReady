@@ -5,159 +5,622 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="SubnetReady — find Bittensor v10 assumptions, inspect btauth/1 signed-request payloads."
+      content="SubnetReady scans Bittensor v10 code for removed APIs, renamed config, and dependency pins that fail silently, with the exact v11 fix and official doc behind every rule. Plus a local btauth/1 payload inspector."
     />
-    <meta name="theme-color" content="#0b1220" />
+    <meta name="theme-color" content="#f4efe6" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://subnetready.vercel.app/" />
+    <meta property="og:title" content="SubnetReady — Catch Bittensor v10 code before v11" />
+    <meta
+      property="og:description"
+      content="Scan Bittensor v10 projects for removed APIs, renamed config, and dependency pins that fail silently. Every finding includes the exact v11 fix and the official doc behind it."
+    />
+    <meta property="og:image" content="https://subnetready.vercel.app/og-card.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SubnetReady — Catch Bittensor v10 code before v11" />
+    <meta
+      name="twitter:description"
+      content="Scan Bittensor v10 projects for removed APIs, renamed config, and dependency pins that fail silently. Every finding includes the exact v11 fix and the official doc behind it."
+    />
+    <meta name="twitter:image" content="https://subnetready.vercel.app/og-card.png" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b1220'/%3E%3Crect x='7' y='16' width='4' height='9' fill='%2335e0d0'/%3E%3Crect x='14' y='7' width='4' height='18' fill='%2335e0d0'/%3E%3Crect x='21' y='12' width='4' height='13' fill='%23f5a524'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191510'/%3E%3Crect x='7' y='18' width='4' height='7' rx='1' fill='%23f4efe6'/%3E%3Crect x='14' y='13' width='4' height='12' rx='1' fill='%23f4efe6'/%3E%3Crect x='21' y='7' width='4' height='18' rx='1' fill='%23e8573a'/%3E%3C/svg%3E"
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href="/fonts/instrument-serif-regular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
-    <title>SubnetReady — Bittensor v11 workbench</title>
+    <link
+      rel="preload"
+      href="/fonts/instrument-serif-italic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/instrument-sans-var.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/ibm-plex-mono-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <title>SubnetReady — Catch Bittensor v10 code before v11</title>
   </head>
   <body>
-    <a class="skip-link" href="#workbench">Skip to workbench</a>
+    <a class="skip-link" href="#playground">Skip to playground</a>
 
-    <header class="masthead">
-      <div class="masthead__inner">
-        <a class="brand" href="/" aria-label="SubnetReady home">
+    <header class="site-header">
+      <div class="wrap site-header__inner">
+        <a class="brand" href="#top" aria-label="SubnetReady home">
           <span class="brand__mark" aria-hidden="true">
-            <span></span><span></span><span></span>
+            <svg viewBox="0 0 32 32" width="30" height="30">
+              <rect width="32" height="32" rx="8" fill="#191510" />
+              <rect x="7" y="18" width="4" height="7" rx="1" fill="#f4efe6" />
+              <rect x="14" y="13" width="4" height="12" rx="1" fill="#f4efe6" />
+              <rect x="21" y="7" width="4" height="18" rx="1" fill="#e8573a" />
+            </svg>
           </span>
-          <span class="brand__name">Subnet<span>Ready</span></span>
+          <span class="brand__word">SubnetReady</span>
         </a>
-        <div class="masthead__meta">
-          <span class="tag">SDK 11.3.15</span>
-          <span class="masthead__repo">open source · local first</span>
+
+        <nav class="site-nav" aria-label="Primary">
+          <a href="#playground">Playground</a>
+          <a href="#rules">Rulebook</a>
+          <a href="#cli">CLI</a>
+        </nav>
+
+        <div class="site-header__tools">
+          <span class="sdk-chip">
+            <span class="dot" aria-hidden="true"></span>
+            SDK <span id="header-sdk">11.3.15</span>
+          </span>
+          <a
+            class="github-link"
+            href="https://github.com/0xuser64bit/subnetready"
+            target="_blank"
+            rel="noopener"
+          >
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+              />
+            </svg>
+            GitHub
+            <span aria-hidden="true">↗</span>
+          </a>
         </div>
       </div>
     </header>
 
-    <main id="workbench">
-      <section class="intro" aria-labelledby="intro-title">
-        <p class="eyebrow">Bittensor Global Hackathon · Developer Tools</p>
-        <h1 id="intro-title">Your v10 code will break on v11.<br /><em>Find the exact lines first.</em></h1>
-        <p class="intro__lede">
-          Paste code or a dependency file. SubnetReady flags the removed APIs,
-          renamed variables, and silent version traps — with the documented v11 fix beside each hit.
-        </p>
-        <div class="intro__actions">
-          <a class="btn btn--primary" href="#scan-panel">Scan code</a>
-          <a class="btn btn--ghost" href="#auth-panel">Inspect btauth/1</a>
+    <main id="top">
+      <section class="hero wrap" aria-labelledby="hero-title">
+        <div class="hero__copy">
+          <p class="kicker"><span class="kicker__dot" aria-hidden="true"></span>Bittensor v11 migration workbench</p>
+          <h1 id="hero-title">Find the code that <em>won’t survive</em> v11.</h1>
+          <p class="hero__lede">
+            SubnetReady scans Bittensor v10 projects for removed APIs, renamed config, and
+            dependency pins that fail silently. Every finding comes with the exact v11 fix and
+            the official doc behind it.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary btn--lg" href="#playground" data-tool-link="scan">
+              Scan your code <span class="btn__arrow" aria-hidden="true">↓</span>
+            </a>
+            <a class="btn btn--secondary btn--lg" href="#playground" data-tool-link="auth">
+              Inspect btauth/1 <span class="btn__arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="hero__fineprint">
+            <span>Open source · Apache-2.0</span>
+            <span aria-hidden="true">·</span>
+            <span>Runs in your browser</span>
+            <span aria-hidden="true">·</span>
+            <span>No keys, wallets, or chain calls</span>
+          </p>
         </div>
-        <p class="intro__note">Runs in your browser. No uploads, no wallets, no chain connection.</p>
+
+        <figure class="report" aria-labelledby="report-caption">
+          <div class="report__bar">
+            <span class="report__file">migration-report</span>
+            <span class="report__count" id="hero-count">scanning…</span>
+          </div>
+          <div class="report__body">
+            <div class="report__source">
+              <span class="report__source-name" id="hero-file">miner.py</span>
+              <span class="report__source-meta" id="hero-meta">Bittensor SDK v10</span>
+            </div>
+            <ol class="report__list" id="hero-findings"></ol>
+            <a class="report__more" href="#playground" data-tool-link="scan" id="hero-more">
+              Run the full scan <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+          <figcaption id="report-caption" class="sr-only">
+            Example migration report generated live from the checked rule catalog.
+          </figcaption>
+        </figure>
       </section>
 
-      <div class="workbench" role="tablist" aria-label="Workbench tools">
-        <nav class="rail" aria-label="Tool selector">
-          <button class="rail__item is-active" role="tab" aria-selected="true" aria-controls="scan-panel" id="tab-scan" data-tab="scan">
-            <span class="rail__num">01</span>
-            <span class="rail__label">Migration<br />scanner</span>
-          </button>
-          <button class="rail__item" role="tab" aria-selected="false" aria-controls="auth-panel" id="tab-auth" data-tab="auth" tabindex="-1">
-            <span class="rail__num">02</span>
-            <span class="rail__label">btauth/1<br />payload</span>
-          </button>
-          <div class="rail__spacer"></div>
-          <p class="rail__foot">One catalog.<br />CLI + web.</p>
-        </nav>
+      <section class="stats" aria-label="Catalog facts">
+        <div class="wrap stats__grid">
+          <div class="stat">
+            <span class="stat__value" id="stat-rules">13</span>
+            <span class="stat__label">rules tied to official docs</span>
+          </div>
+          <div class="stat">
+            <span class="stat__value" id="stat-sdk">11.3.15</span>
+            <span class="stat__label">verified SDK target</span>
+          </div>
+          <div class="stat">
+            <span class="stat__value">2</span>
+            <span class="stat__label">official golden vectors</span>
+          </div>
+          <div class="stat">
+            <span class="stat__value">0</span>
+            <span class="stat__label">bytes uploaded by the tools</span>
+          </div>
+        </div>
+      </section>
 
-        <div class="panels">
+      <noscript>
+        <div class="wrap noscript">
+          The playground runs entirely in your browser and needs JavaScript. The CLI covers
+          the same checks — see the README on GitHub.
+        </div>
+      </noscript>
+
+      <section class="section wrap" id="playground" aria-labelledby="playground-title">
+        <div class="section__head">
+          <div>
+            <p class="kicker"><span class="kicker__num">01</span>Playground</p>
+            <h2 id="playground-title">Try it on real code.</h2>
+          </div>
+          <p class="section__lede">
+            Two tools, both running entirely in this tab against the same JSON catalogs that
+            ship with the CLI. Paste code, open a file, or build a payload — nothing you type
+            leaves your device.
+          </p>
+        </div>
+
+        <div class="workbench">
+          <div class="workbench__bar">
+            <div class="tabs" role="tablist" aria-label="Playground tools">
+              <button
+                class="tab is-active"
+                role="tab"
+                id="tab-scan"
+                aria-selected="true"
+                aria-controls="scan-panel"
+                data-tab="scan"
+                type="button"
+              >
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M3 7V4a1 1 0 0 1 1-1h3M13 3h3a1 1 0 0 1 1 1v3M17 13v3a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1v-3M4 10h12" />
+                </svg>
+                Migration scanner
+              </button>
+              <button
+                class="tab"
+                role="tab"
+                id="tab-auth"
+                aria-selected="false"
+                aria-controls="auth-panel"
+                tabindex="-1"
+                data-tab="auth"
+                type="button"
+              >
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <circle cx="7" cy="10" r="3.2" />
+                  <path d="M10.2 10H17M14 10v3M17 10v2.2" />
+                </svg>
+                btauth/1 inspector
+              </button>
+            </div>
+            <p class="workbench__local">
+              <span class="dot dot--green" aria-hidden="true"></span>
+              Local only · <span id="rule-count">13 rules</span> · SDK
+              <span id="catalog-sdk">11.3.15</span>
+            </p>
+          </div>
+
           <section class="panel" id="scan-panel" role="tabpanel" aria-labelledby="tab-scan">
-            <div class="panel__head">
-              <div>
-                <h2>Migration scanner</h2>
-                <p>Paste source text. Checks run locally against the published rule catalog.</p>
+            <div class="editor-col">
+              <div class="sample-bar">
+                <span class="sample-bar__label" id="samples-label">Examples</span>
+                <div class="chips" role="group" aria-labelledby="samples-label">
+                  <button class="chip is-active" type="button" data-sample="miner">v10 miner</button>
+                  <button class="chip" type="button" data-sample="requirements">reqs + env</button>
+                  <button class="chip" type="button" data-sample="validator">v10 validator</button>
+                  <button class="chip" type="button" data-sample="clean">v11-ready</button>
+                </div>
+                <span class="sample-bar__spacer"></span>
+                <input
+                  type="file"
+                  id="file-input"
+                  class="sr-only"
+                  accept=".py,.txt,.toml,.cfg,.ini,.env,.yaml,.yml,.json,.md,.sh,.rs,.ts,.js"
+                />
+                <label class="btn btn--quiet btn--sm" for="file-input">Open file</label>
               </div>
-              <span class="rule-count" id="rule-count">loading catalog…</span>
+
+              <div class="code-shell" id="code-shell">
+                <div class="code-shell__head">
+                  <label class="code-shell__label" for="code-input">Source</label>
+                  <span class="code-shell__name" id="editor-file">miner.py</span>
+                  <span class="code-shell__meta" id="line-count">0 lines</span>
+                </div>
+                <div class="code-editor">
+                  <div class="code-editor__gutter" id="line-gutter" aria-hidden="true"></div>
+                  <textarea
+                    id="code-input"
+                    spellcheck="false"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    wrap="off"
+                    aria-describedby="editor-hint"
+                    placeholder="Paste Python, requirements, or config text here…"
+                  ></textarea>
+                </div>
+                <div class="code-shell__foot" id="editor-hint">
+                  <span>Edits scan live.</span>
+                  <span>Drop a file here · 200 KB max · stays on this device</span>
+                </div>
+              </div>
             </div>
 
-            <div class="scan-grid">
-              <div class="editor">
-                <label class="field-label" for="code-input">Source text</label>
-                <textarea id="code-input" spellcheck="false" placeholder="Paste Python, requirements, or config text here">import bittensor as bt
-
-sub = bt.AsyncSubtensor()
-bal = sub.get_balance("5F...")
-
-# requirements.txt
-# bittensor<11
-</textarea>
-                <div class="editor__foot">
-                  <span id="line-count">0 lines</span>
-                  <button class="btn btn--ghost btn--sm" id="load-example" type="button">Reset example</button>
-                </div>
-              </div>
-
-              <aside class="results" aria-live="polite">
-                <div class="results__head">
+            <div class="results-col">
+              <div class="results__head">
+                <div>
                   <h3>Findings</h3>
-                  <div class="severity-legend" id="severity-legend"></div>
+                  <p id="scan-summary" aria-live="polite">Scanning…</p>
                 </div>
-                <div id="findings" class="findings"></div>
-              </aside>
+                <button class="btn btn--quiet btn--sm" id="copy-report" type="button">
+                  Copy JSON
+                </button>
+              </div>
+              <div class="tally" id="scan-tally"></div>
+              <div id="findings" class="findings" role="region" aria-label="Scan findings" tabindex="0"></div>
+              <p class="results__note">
+                Static pattern scan, not a type checker. Each hit links to the official
+                Bittensor migration docs.
+              </p>
             </div>
           </section>
 
           <section class="panel" id="auth-panel" role="tabpanel" aria-labelledby="tab-auth" hidden>
-            <div class="panel__head">
-              <div>
-                <h2>btauth/1 payload inspector</h2>
-                <p>Build the canonical eight-line payload and check it against the official golden vector.</p>
-              </div>
-              <a class="source-link" href="https://www.bittensor.com/docs/guides/signed-requests" target="_blank" rel="noopener">official spec ↗</a>
-            </div>
-
             <div class="auth-grid">
-              <form class="auth-form" id="auth-form">
-                <div class="field-row">
-                  <label class="field"><span>Method</span><input id="auth-method" value="POST" /></label>
-                  <label class="field"><span>Scheme</span>
-                    <select id="auth-scheme">
-                      <option value="sr25519">sr25519</option>
-                      <option value="ed25519">ed25519</option>
-                    </select>
-                  </label>
+              <div class="auth-form-col">
+                <div class="sample-bar">
+                  <span class="sample-bar__label" id="vectors-label">Official vectors</span>
+                  <div class="chips" role="group" aria-labelledby="vectors-label">
+                    <button class="chip" type="button" data-vector="ed25519">ed25519 golden</button>
+                    <button class="chip" type="button" data-vector="sr25519">sr25519 golden</button>
+                  </div>
                 </div>
-                <label class="field"><span>Request target (percent-encoded)</span><input id="auth-target" value="/generate?stream=false" /></label>
-                <label class="field"><span>Raw body</span><textarea id="auth-body" rows="2" spellcheck="false">{"prompt": "hello"}</textarea></label>
-                <div class="field-row">
-                  <label class="field"><span>Nonce (string)</span><input id="auth-nonce" value="1752076800000000000" /></label>
-                  <label class="field"><span>Scheme header</span><input id="auth-scheme-header" value="sr25519" disabled /></label>
-                </div>
-                <label class="field"><span>Sender SS58</span><input id="auth-sender" placeholder="5Grwva..." /></label>
-                <label class="field"><span>Receiver SS58 (optional)</span><input id="auth-receiver" placeholder="5FHneW..." /></label>
-                <button class="btn btn--primary" type="submit">Build payload</button>
-              </form>
 
-              <aside class="frame" aria-live="polite">
-                <div class="frame__head">
-                  <h3>Signed payload <span>8 lines · no trailing newline</span></h3>
-                  <div class="frame__badges" id="auth-badges"></div>
+                <form class="auth-form" id="auth-form" novalidate>
+                  <div class="field-row field-row--2">
+                    <label class="field">
+                      <span class="field__label">HTTP method</span>
+                      <input id="auth-method" value="POST" autocomplete="off" spellcheck="false" />
+                    </label>
+                    <label class="field">
+                      <span class="field__label">Scheme</span>
+                      <select id="auth-scheme"></select>
+                    </label>
+                  </div>
+                  <label class="field">
+                    <span class="field__label">
+                      Request target
+                      <span class="field__hint">percent-encoded path + query</span>
+                    </span>
+                    <input
+                      id="auth-target"
+                      value="/generate?stream=false"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                  </label>
+                  <label class="field">
+                    <span class="field__label">
+                      Raw body
+                      <span class="field__hint">hashed exactly as typed</span>
+                    </span>
+                    <textarea id="auth-body" rows="2" spellcheck="false">{"prompt": "hello"}</textarea>
+                  </label>
+                  <label class="field">
+                    <span class="field__label">
+                      Nonce
+                      <span class="field__hint">decimal string, never parsed as a number</span>
+                    </span>
+                    <input
+                      id="auth-nonce"
+                      value="1752076800000000000"
+                      inputmode="numeric"
+                      autocomplete="off"
+                    />
+                  </label>
+                  <label class="field">
+                    <span class="field__label">Sender SS58</span>
+                    <input
+                      id="auth-sender"
+                      placeholder="5Grwva…"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                  </label>
+                  <label class="field">
+                    <span class="field__label">
+                      Receiver SS58
+                      <span class="field__hint">optional — blank becomes “-”</span>
+                    </span>
+                    <input
+                      id="auth-receiver"
+                      placeholder="5FHneW…"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                  </label>
+                  <button class="btn btn--primary" type="submit">Build payload</button>
+                </form>
+
+                <aside class="scope-note" aria-label="Scope of this inspector">
+                  <p>
+                    <strong>What it checks:</strong> the eight-line payload format, SHA-256 of the
+                    raw body, request shape, and exact match against the published golden vectors.
+                  </p>
+                  <p>
+                    <strong>What it doesn’t:</strong> signature verification. That belongs
+                    server-side in <code>bt.http_auth.verify</code> with trusted sender keys.
+                  </p>
+                </aside>
+              </div>
+
+              <div class="payload-col">
+                <div class="payload">
+                  <div class="payload__head">
+                    <div>
+                      <h3>Signed payload</h3>
+                      <p class="payload__sub">8 lines · <code>\n</code> separated · no trailing newline</p>
+                    </div>
+                    <div class="badges" id="auth-badges" aria-live="polite"></div>
+                  </div>
+                  <ol class="payload__lines" id="frame-lines" aria-label="Canonical btauth/1 payload"></ol>
+                  <ul class="payload__issues" id="auth-issues" hidden></ul>
+                  <div class="payload__foot">
+                    <div class="hash-block">
+                      <span class="hash-block__label">SHA-256 of raw body</span>
+                      <code id="body-hash">—</code>
+                      <span class="hash-block__meta" id="body-meta"></span>
+                    </div>
+                    <button class="btn btn--secondary btn--sm" id="copy-payload" type="button">
+                      Copy payload
+                    </button>
+                  </div>
                 </div>
-                <ol class="frame__lines" id="frame-lines"></ol>
-                <div class="frame__hash">
-                  <span>sha256(raw body)</span>
-                  <code id="body-hash">—</code>
-                </div>
-                <p class="frame__disclaimer">Payload inspector only. Signature verification requires <code>bt.http_auth.verify</code> with trusted keys.</p>
-              </aside>
+                <p class="payload-col__src">
+                  Format source:
+                  <a
+                    href="https://www.bittensor.com/docs/guides/signed-requests"
+                    target="_blank"
+                    rel="noopener"
+                    >Bittensor signed-requests guide <span aria-hidden="true">↗</span></a
+                  >
+                </p>
+              </div>
             </div>
           </section>
         </div>
-      </div>
+      </section>
+
+      <section class="section wrap" id="rules" aria-labelledby="rules-title">
+        <div class="section__head">
+          <div>
+            <p class="kicker"><span class="kicker__num">02</span>Rulebook</p>
+            <h2 id="rules-title">Every rule has a receipt.</h2>
+          </div>
+          <p class="section__lede">
+            Thirteen patterns drawn from the official Bittensor v11 migration guide. One
+            <code>rules.json</code> drives the scanner above, the CLI, and this list, and every
+            row links to its primary source.
+          </p>
+        </div>
+        <div
+          class="rule-filters"
+          role="group"
+          aria-label="Filter rules by severity"
+          id="rule-filters"
+        ></div>
+        <div class="rule-list" id="rule-list"></div>
+        <p class="rules-foot">
+          Primary source:
+          <a href="https://www.bittensor.com/docs/migration" target="_blank" rel="noopener"
+            >bittensor.com/docs/migration <span aria-hidden="true">↗</span></a
+          >
+          · Catalog verified against SDK 11.3.15.
+        </p>
+      </section>
+
+      <section class="cli" id="cli" aria-labelledby="cli-title">
+        <div class="wrap cli__grid">
+          <div class="cli__copy">
+            <p class="kicker kicker--light"><span class="kicker__num">03</span>Command line</p>
+            <h2 id="cli-title">The same rules, <em>in your terminal.</em></h2>
+            <p class="cli__lede">
+              SubnetReady is a Python CLI with two runtime dependencies, Typer and Rich. It
+              never imports <code>bittensor</code>, reads wallets, or touches the network, so
+              it’s safe in CI and for coding agents.
+            </p>
+            <ul class="cli__facts">
+              <li>
+                <code>scan PATH --json</code>
+                <span>Stable schema with findings, file paths, counts, and severity totals.</span>
+              </li>
+              <li>
+                <code>btauth golden --scheme ed25519</code>
+                <span>Canonical payload, body hash, shape check, and golden-vector match.</span>
+              </li>
+              <li>
+                <code>doctor --json</code>
+                <span>The active rule catalog and SDK target, ready for tooling.</span>
+              </li>
+            </ul>
+            <div class="cli__actions">
+              <a
+                class="btn btn--paper"
+                href="https://github.com/0xuser64bit/subnetready"
+                target="_blank"
+                rel="noopener"
+              >
+                GitHub repository <span aria-hidden="true">↗</span>
+              </a>
+              <a
+                class="btn btn--outline-light"
+                href="https://github.com/0xuser64bit/subnetready#readme"
+                target="_blank"
+                rel="noopener"
+              >
+                Read the docs
+              </a>
+            </div>
+          </div>
+
+          <div class="terminal" aria-label="CLI quickstart">
+            <div class="terminal__bar">
+              <span class="terminal__title">terminal</span>
+              <span class="terminal__hint">Python 3.10+ · uv</span>
+            </div>
+            <div class="terminal__body">
+              <div class="cmd">
+                <pre><code><span class="cmd__prompt">$</span> git clone https://github.com/0xuser64bit/subnetready.git
+<span class="cmd__prompt">$</span> cd subnetready &amp;&amp; uv sync --all-groups</code></pre>
+                <button
+                  class="copy-btn"
+                  type="button"
+                  data-copy="git clone https://github.com/0xuser64bit/subnetready.git
+cd subnetready && uv sync --all-groups"
+                  aria-label="Copy setup commands"
+                >
+                  Copy
+                </button>
+              </div>
+              <div class="cmd">
+                <pre><code><span class="cmd__prompt">$</span> uv run subnetready scan ./your-subnet --json</code></pre>
+                <button
+                  class="copy-btn"
+                  type="button"
+                  data-copy="uv run subnetready scan ./your-subnet --json"
+                  aria-label="Copy scan command"
+                >
+                  Copy
+                </button>
+              </div>
+              <div class="cmd cmd--out">
+                <pre><code><span class="terminal__out-label">abridged output</span>
+{
+  <span class="tk">"findings"</span>: [
+    { <span class="tk">"rule_id"</span>: <span class="ts">"async-subtensor"</span>, <span class="tk">"severity"</span>: <span class="ts">"high"</span>,
+      <span class="tk">"source"</span>: <span class="ts">"miner.py"</span>, <span class="tk">"line"</span>: 7, <span class="tk">"column"</span>: 29,
+      <span class="tk">"matched"</span>: <span class="ts">"AsyncSubtensor"</span> }
+  ],
+  <span class="tk">"files_scanned"</span>: 2, <span class="tk">"files_skipped"</span>: 0,
+  <span class="tk">"counts"</span>: { <span class="tk">"critical"</span>: 0, <span class="tk">"high"</span>: 6, <span class="tk">"medium"</span>: 4, <span class="tk">"low"</span>: 0 }
+}</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
-    <footer class="footer">
-      <p>SubnetReady · Bittensor SDK v11 · Apache-2.0</p>
-      <p>Built for the 2026 Bittensor Global Hackathon</p>
+    <footer class="site-footer">
+      <div class="wrap site-footer__top">
+        <div class="site-footer__brand">
+          <a class="brand" href="#top" aria-label="SubnetReady home">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32" width="30" height="30">
+                <rect width="32" height="32" rx="8" fill="#191510" />
+                <rect x="7" y="18" width="4" height="7" rx="1" fill="#f4efe6" />
+                <rect x="14" y="13" width="4" height="12" rx="1" fill="#f4efe6" />
+                <rect x="21" y="7" width="4" height="18" rx="1" fill="#e8573a" />
+              </svg>
+            </span>
+            <span class="brand__word">SubnetReady</span>
+          </a>
+          <p>Migration readiness for Bittensor v11.<br />Find v10 assumptions before v11 does.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Footer">
+          <div>
+            <h3>Product</h3>
+            <ul>
+              <li><a href="#playground">Playground</a></li>
+              <li><a href="#rules">Rulebook</a></li>
+              <li><a href="#cli">Command line</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Source</h3>
+            <ul>
+              <li>
+                <a href="https://github.com/0xuser64bit/subnetready" target="_blank" rel="noopener"
+                  >GitHub repository</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/0xuser64bit/subnetready#readme"
+                  target="_blank"
+                  rel="noopener"
+                  >README</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/0xuser64bit/subnetready/tree/main/docs"
+                  target="_blank"
+                  rel="noopener"
+                  >Documentation</a
+                >
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Official docs</h3>
+            <ul>
+              <li>
+                <a href="https://www.bittensor.com/docs/migration" target="_blank" rel="noopener"
+                  >v11 migration guide</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://www.bittensor.com/docs/guides/signed-requests"
+                  target="_blank"
+                  rel="noopener"
+                  >Signed requests</a
+                >
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+      <div class="wrap site-footer__bottom">
+        <p>© 2026 SubnetReady · Apache-2.0</p>
+        <p>Independent open-source project · Built for the 2026 Bittensor Global Hackathon</p>
+      </div>
     </footer>
 
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

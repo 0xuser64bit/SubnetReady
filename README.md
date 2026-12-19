@@ -71,7 +71,23 @@ sender keys. No keys, wallets, secrets, or network calls are involved.
 
 A static, client-side playground lives in `web/`. It uses the same checked
 catalogs (`rules.json`, `auth-spec.json`) as the CLI and deploys to Vercel with
-no backend or database.
+no backend or database. Everything runs in the browser tab and no code or
+payload you enter leaves the device.
+
+- **Migration scanner** — line-numbered editor with live scanning, four example
+  snippets, local file open and drag-and-drop (200 KB cap), severity tally,
+  findings with the exact v11 fix and official docs link, and Copy JSON.
+- **btauth/1 inspector** — official ed25519/sr25519 golden vectors, every
+  catalog scheme, shape checks with field-level issues, raw-body SHA-256 and
+  UTF-8 byte count, and Copy payload (8 lines, no trailing newline).
+- **Rulebook** — all 13 rules filterable by severity, each with its catalog id,
+  tags, and primary source link.
+- **CLI section** — copyable setup and scan commands plus a real `--json`
+  excerpt.
+
+The editorial "field manual" design self-hosts Instrument Serif, Instrument
+Sans, and IBM Plex Mono (SIL OFL; license texts in `web/public/fonts/`) and
+makes zero third-party network requests at runtime.
 
 ```bash
 cd web && npm install && npm run build && npm run preview
