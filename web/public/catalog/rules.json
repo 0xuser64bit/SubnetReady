@@ -27,7 +27,7 @@
       "id": "pinned-v10",
       "title": "Dependency pinned below v11",
       "severity": "critical",
-      "pattern": "bittensor\\s*(?:[<]=?|~=)\\s*(?:9|10)(?![0-9])",
+      "pattern": "\\bbittensor\\s*(?:(?:==?|~=)\\s*(?:9|10)(?:\\.\\d+)*|<=?\\s*(?:(?:9|10)(?:\\.\\d+)*|11(?:\\.0+)*))\\b",
       "message": "A bittensor pin below 11 keeps the project on the v10 API without any signal.",
       "replacement": "Pin bittensor>=11,<12 (verified: 11.3.15) and migrate calls to the v11 API.",
       "source": "https://www.bittensor.com/docs/migration#one-version-pitfall-fails-silently",

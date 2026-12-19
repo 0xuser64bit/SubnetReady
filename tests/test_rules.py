@@ -44,6 +44,26 @@ def test_findings_include_location_and_remediation() -> None:
     assert finding.rule_source.startswith("https://")
 
 
+def test_pinned_below_v11_is_detected() -> None:
+    pins = [
+        "bittensor<11",
+        "bittensor<11.0",
+        "bittensor<=10.9",
+        "bittensor==10.2.0",
+        "bittensor~=10.1",
+        "bittensor<10",
+    ]
+    for pin in pins:
+        findings = scan_content(pin)
+        assert any(item.rule_id == "pinned-v10" for item in findings), pin
+
+
+def test_v11_and_unpinned_requirements_are_clean() -> None:
+    for requirement in ["bittensor>=11,<12", "bittensor==11.3.15", "bittensor<12", "bittensor"]:
+        rule_ids = {item.rule_id for item in scan_content(requirement)}
+        assert "pinned-v10" not in rule_ids, requirement
+
+
 def test_findings_are_sorted_by_severity_then_line() -> None:
     code = 'bittensor<10\nx = bt.logging.info("hi")\ny = bt.AsyncSubtensor()\n'
     findings = scan_content(code)
