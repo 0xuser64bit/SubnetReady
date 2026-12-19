@@ -7,47 +7,39 @@ It is Python-first, CLI-oriented, open-source, and local-first. It is built
 for solo developers shipping subnets and for AI coding agents that need a
 stable, verifiable foundation to work against.
 
-## Eventual capabilities (planned, not implemented)
+## Hackathon positioning
 
-1. **v11-compatible subnet starter** — scaffold a subnet project whose code,
-   dependencies, and examples are correct for v11 from day one.
-2. **SDK compatibility and migration diagnostics** — inspect a project and
-   report v10-era assumptions that break on v11, with official-documentation
-   backed remediation.
-3. **Miner–validator HTTP authentication conformance testing** — exercise the
-   v11 `btauth/1` signed-request wire format using `bt.http_auth`, with isolated
-   test identities and no mainnet traffic.
-4. **Localnet integration testing** — verify a subnet against a local Bittensor
-   node, with Docker used only where a local chain genuinely requires it.
-5. **GitHub Actions readiness checks** — reusable CI checks that validate a
-   subnet project against v11 requirements.
+2026 Bittensor Global Hackathon — **Developer Tools & Infrastructure** track.
+The shipped prototype is the v11 Migration Workbench: a static migration
+scanner, a machine-readable doctor report, a btauth/1 payload inspector, and a
+static web playground. All share checked JSON catalogs and cite primary docs.
 
-## Scope of the current repository
+## Implemented capabilities
 
-**This repository currently contains the engineering foundation only.** None
-of the five capabilities above are implemented. The foundation provides:
+1. **SDK compatibility and migration diagnostics** — `subnetready scan` detects
+   v10-era SDK assumptions and gives documented v11 fixes with source URLs.
+2. **btauth/1 payload inspection** — `subnetready btauth` builds the canonical
+   signed-request payload and validates shape and the official golden vectors.
 
-- an installable Python package with a `src/` layout;
-- a minimal CLI with `--help` and `--version`;
-- reproducible dependency and environment management via `uv`;
-- formatting, linting, type checking, and tests in one command;
-- GitHub Actions verification aligned with local commands;
-- architecture, ADRs, security principles, and verified SDK references;
-- Claude Code project context, rules, skills, and one deterministic hook.
+## Planned capabilities (not implemented)
 
-## Success criteria for the foundation
+1. **v11-compatible subnet starter** — scaffold a subnet project correct for
+   v11 from day one.
+2. **Localnet integration testing** — verify a subnet against a local node.
+3. **GitHub Actions readiness checks** — reusable CI checks for v11 readiness.
 
-A fresh developer can clone, install, understand, run, test, check, and build
-the project without conversation history. A new Claude Code session can do the
-same from `CLAUDE.md` and `docs/` alone. See `README.md` and
-`docs/verification.md` for the exact commands.
+## Product surfaces
 
-## Anti-goals
+- Python library with a pure domain layer and thin CLI/infrastructure adapters.
+- `subnetready` CLI (Typer + Rich) with stable JSON output for agents and CI.
+- Static web playground (`web/`) built with Vite + TypeScript and deployed to
+  Vercel as static files; no backend, database, or secrets.
 
-- No paid APIs, hosted infrastructure, databases, or frontend applications.
-- No AI runtime dependency; Claude Code is a development tool, not a shipped
-  runtime component.
-- No unnecessary services, frameworks, or abstraction layers.
-- No outdated v10 assumptions presented as current API.
+## Non-goals / anti-goals
+
+- No paid APIs, hosted infrastructure, databases, or backend services.
 - No wallet secrets, seed phrases, private keys, or mainnet transactions.
-- No mocks that claim a real Bittensor integration works.
+- No outdated v10 assumptions presented as current API.
+- No mocks that claim a real Bittensor integration works. The btauth tool is a
+  payload inspector, not a signature verifier.
+- No AI runtime dependency; coding agents are a development tool, not runtime.

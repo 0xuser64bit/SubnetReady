@@ -10,6 +10,12 @@
 - Never accept an authentication scheme from an untrusted request header. For
   `btauth/1`, pin the sender's trusted crypto scheme from server configuration.
 - Hash raw request bytes before parsing; re-encoding changes the signature.
+- SubnetReady's btauth tool is a payload inspector: it never accepts, stores, or
+  prints signatures, private keys, or wallet material, and it never claims to
+  replace `bt.http_auth.verify`. Real verification stays server-side with
+  trusted sender schemes.
+- The scanner is static analysis only. It reads source text and never executes
+  the scanned project or imports `bittensor`.
 - Keep `.env` ignored; commit only `.env.example` with placeholder values.
 - Review GitHub Actions permissions: workflows use `contents: read` unless a
   documented need requires more.

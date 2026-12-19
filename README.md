@@ -2,20 +2,22 @@
 
 Developer infrastructure toolkit for the Bittensor SDK v11.
 
-> **Status: engineering foundation only.** The compatibility doctor, migration
-> engine, HTTP auth conformance tester, localnet integration, and subnet starter
-> are *planned*, not implemented. See `docs/product-brief.md`.
+SubnetReady finds v10-era assumptions in a subnet project, explains the exact
+v11 replacement with official-documentation links, and inspects `btauth/1`
+signed-request payloads. It is local-first, has no chain/network dependency,
+and is safe for AI agents and CI.
 
-## What is here
+> **Hackathon build (2026 Bittensor Global Hackathon — Developer Tools track).**
+> Implemented: the SDK compatibility doctor and the btauth/1 payload inspector,
+> available as a Python CLI and a static web playground. The subnet starter,
+> localnet integration, and reusable CI checks remain planned.
 
-- Installable Python package with a clean `src/` layout.
-- Minimal CLI (`subnetready`) with `--help`, `--version`, and a clearly labeled
-  `diagnose` placeholder.
-- Reproducible `uv` environment and committed `uv.lock`.
-- Formatting, linting, type checking, tests, and build behind `make check`.
-- GitHub Actions verification matching local commands.
-- Architecture, ADRs, security/testing principles, verified Bittensor v11
-  references, and Claude Code project context.
+## Why
+
+Bittensor v11 is a structural rewrite: `AsyncSubtensor`, `Axon`, `Dendrite`,
+`Synapse`, `bt.config`, and `bt.logging` are gone; reads moved to typed
+namespaces and mutations became intents. A pinned `bittensor<11` fails silently.
+SubnetReady catches these traps before they cost a deploy cycle.
 
 ## Quickstart
 
@@ -24,32 +26,77 @@ Requires Python 3.10–3.14 and `uv` (https://docs.astral.sh/uv/).
 ```bash
 uv sync --all-groups
 uv run subnetready --help
-uv run subnetready --version
+uv run subnetready doctor
+uv run subnetready scan /path/to/your/subnet
+uv run subnetready scan /path/to/your/subnet --json
+uv run subnetready btauth golden --scheme ed25519
 uv run python -m subnetready --version
 ```
 
-Run the full verification gate:
+Example findings output:
+
+```
+Bittensor v11 migration findings
+┌──────────┬──────────────────┬──────────────────────┬──────────────────────────┐
+│ HIGH     │ miner.py:12      │ AsyncSubtensor gone  │ async with bt.Subtensor…  │
+│ MEDIUM   │ config.py:4      │ Renamed env var      │ Use BT_NETWORK             │
+└──────────┴──────────────────┴──────────────────────┴──────────────────────────┘
+```
+
+`--json` emits a stable schema (`findings`, `files_scanned`, `files_skipped`,
+`counts`) for agents and CI.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `subnetready scan [PATH] [--json]` | Static scan for v10→v11 migration issues. |
+| `subnetready diagnose [PATH] [--json]` | Compatibility alias for `scan`. |
+| `subnetready doctor [--json]` | Active rule catalog and SDK target (11.3.15). |
+| `subnetready btauth payload --sender SS58 [options]` | Build/check a `btauth/1` payload. |
+| `subnetready btauth golden [--scheme ...]` | Print the official golden vector. |
+
+## btauth/1 inspector — scope
+
+The inspector builds the canonical eight-line payload, hashes raw body bytes,
+checks request shape, and verifies the published golden vector. It does **not**
+verify signatures: real verification requires `bt.http_auth.verify` with trusted
+sender keys. No keys, wallets, secrets, or network calls are involved.
+
+## Web playground
+
+A static, client-side playground lives in `web/`. It uses the same checked
+catalogs (`rules.json`, `auth-spec.json`) as the CLI and deploys to Vercel with
+no backend or database.
 
 ```bash
-make check
+cd web && npm install && npm run build && npm run preview
 ```
+
+## Verification
+
+```bash
+make check                 # format + lint + typecheck + tests + build
+cd web && npm run build    # static web build
+```
+
+CI runs `make check` on Python 3.10 and 3.12. See `docs/verification.md`.
 
 ## Documentation map
 
-- `docs/product-brief.md` — scope, planned capabilities, non-goals.
-- `docs/architecture.md` — layers, package layout, extension rules.
+- `docs/product-brief.md` — scope, capabilities, non-goals.
+- `docs/architecture.md` — layers and extension rules.
 - `docs/decisions/` — architecture decision records.
-- `docs/bittensor-references.md` — verified v11 facts from primary sources.
+- `docs/bittensor-references.md` — verified v11 facts and URLs.
 - `docs/security-and-testing-principles.md` — security and testing rules.
-- `docs/development.md` — local development workflow.
-- `docs/verification.md` — exact local/CI commands and troubleshooting.
+- `docs/development.md` — local setup and dependency changes.
+- `docs/verification.md` — exact local/CI commands.
+- `docs/superpowers/specs/` — product design spec and plan.
 - `CHANGELOG.md` — notable changes.
-- `CLAUDE.md` — compressed context for Claude Code sessions.
+- `CLAUDE.md` — compressed context for coding agents.
 
 ## Constraints
 
 Open-source, local-first, $0 additional infrastructure or API spend, minimal
-dependencies, and actual Bittensor v11 compatibility. No mainnet transactions,
-wallet secrets, paid APIs, databases, frontends, or AI runtime dependency.
-
-See `CONTRIBUTING.md` before making changes.
+dependencies, and actual v11 compatibility. No mainnet transactions, wallet
+secrets, paid APIs, databases, or backend services.

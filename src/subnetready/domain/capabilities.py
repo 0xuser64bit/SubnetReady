@@ -1,8 +1,8 @@
-"""Catalog of planned SubnetReady capabilities.
+"""Catalog of SubnetReady capabilities.
 
-These entries are planning data only. None of these capabilities are
-implemented by the engineering foundation; this catalog exists so code, docs,
-and AI agents share one explicit list of what is still to be built.
+The entries are shared planning/status data so code, docs, and AI agents agree
+on what is implemented. Capabilities marked ``implemented=True`` have real
+behavior and tests; the rest remain planned.
 """
 
 from dataclasses import dataclass
@@ -10,14 +10,14 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class Capability:
-    """A planned product capability."""
+    """A product capability and its implementation status."""
 
     name: str
     summary: str
     implemented: bool = False
 
 
-PLANNED_CAPABILITIES: tuple[Capability, ...] = (
+CAPABILITIES: tuple[Capability, ...] = (
     Capability(
         name="v11-subnet-starter",
         summary="Scaffold a subnet project whose code and dependencies target Bittensor v11.",
@@ -25,10 +25,12 @@ PLANNED_CAPABILITIES: tuple[Capability, ...] = (
     Capability(
         name="sdk-compatibility-doctor",
         summary="Detect v10-era SDK assumptions in a project and give documented v11 fixes.",
+        implemented=True,
     ),
     Capability(
         name="http-auth-conformance",
-        summary="Test miner-validator btauth/1 signed requests with isolated identities.",
+        summary="Inspect btauth/1 signed-request payloads against official golden vectors.",
+        implemented=True,
     ),
     Capability(
         name="localnet-integration",
@@ -40,4 +42,7 @@ PLANNED_CAPABILITIES: tuple[Capability, ...] = (
     ),
 )
 
-__all__ = ["PLANNED_CAPABILITIES", "Capability"]
+# Backwards-compatible alias used by the original foundation docs.
+PLANNED_CAPABILITIES = CAPABILITIES
+
+__all__ = ["CAPABILITIES", "PLANNED_CAPABILITIES", "Capability"]

@@ -69,6 +69,22 @@ Source: https://www.bittensor.com/docs/migration
   coldkey unlock. Never log or commit these values.
 - `bt.logging` is gone; use standard `logging` under `bittensor.*`.
 
+## Golden vectors used by this product
+
+`src/subnetready/data/auth-spec.json` pins the official guide's fixtures:
+
+- sender `//Alice` sr25519 `5GrwvaEF...utQY`, ed25519 `5FA9nQDV...TTpu`,
+  receiver `//Bob` `5FHneW46...694ty`.
+- nonce `1752076800000000000`, body `{"prompt": "hello"}` (19 bytes),
+  target `POST /generate?stream=false`.
+- body SHA-256
+  `341c57448e531310fbbe83f44cea2a5e838bd9e8a6b82b269f01d0dbbc23c3cc`.
+- The eight-line payload has no trailing newline; nonce stays a string (it
+  exceeds JavaScript's safe integer range).
+
+These are copied from the primary source above, not invented. The product's
+inspector builds and compares payload bytes; it does not verify signatures.
+
 ## How to re-verify
 
 1. Fetch `https://www.bittensor.com/docs/migration` and

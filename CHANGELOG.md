@@ -1,26 +1,26 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows
-Keep a Changelog; versions follow Semantic Versioning.
-
-## [Unreleased]
+## Unreleased
 
 ### Added
 
-- Foundation established: installable `src/` package, minimal Typer/Rich CLI,
-  uv lockfile, Ruff/pytest/mypy tooling, `make check`, GitHub Actions
-  verification, architecture docs and ADRs, verified Bittensor v11 references,
-  and Claude Code context/rules/skills/hook.
+- `subnetready scan` / `diagnose`: deterministic v10→v11 migration scanner with
+  severity-ranked findings, remediation, and official source links.
+- `subnetready doctor [--json]`: machine-readable rule catalog and SDK target.
+- `subnetready btauth payload|golden`: btauth/1 payload builder, raw-body SHA-256,
+  shape checks, and official golden-vector verification.
+- Checked catalogs in `src/subnetready/data/` shared with the web playground.
+- Product design spec and implementation plan under `docs/superpowers/`.
+- Static web playground under `web/` (Vite + TypeScript) — see README.
 
 ### Changed
 
-- Nothing yet.
+- Capability catalog now marks the doctor and btauth inspector implemented.
+- README, product brief, architecture, verification, security principles, and
+  agent context refreshed for the hackathon product.
 
-### Removed
+## 0.1.0
 
-- Nothing yet.
-
-## [0.1.0] — 2026-12-19
-
-- Initial foundation release (see Unreleased for contents). Product capabilities
-  remain planned, not implemented.
+- Foundation established: installable package, minimal CLI, reproducible `uv`
+  environment, aligned local/CI verification, architecture docs, ADRs, and
+  verified Bittensor v11 references.

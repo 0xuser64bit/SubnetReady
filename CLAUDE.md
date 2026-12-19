@@ -3,9 +3,12 @@
 ## Identity
 
 SubnetReady is a Python-first, CLI-oriented developer infrastructure toolkit
-for the **Bittensor SDK v11**. This repository currently contains the
-**engineering foundation only** — no product capabilities are implemented.
+for the **Bittensor SDK v11**. It ships two implemented capabilities — the
+v10→v11 migration doctor and the btauth/1 payload inspector — as a CLI and a
+static web playground. The subnet starter, localnet integration, and CI checks
+remain planned.
 
+Built for the 2026 Bittensor Global Hackathon (Developer Tools track).
 Solo-founder, open-source, local-first. $0 additional infrastructure or API
 spend. Minimal dependencies. Actual v11 compatibility, never v10 assumptions.
 
@@ -16,22 +19,27 @@ CLI (Typer/Rich)  →  Domain (pure)  →  Integrations / Infrastructure (I/O)
 src/subnetready/{cli,domain,integrations,infrastructure}/
 ```
 
-- `cli/` — Typer app, `diagnose` placeholder, version callback.
+- `cli/` — Typer app, `scan`/`doctor`/`btauth` commands, version callback.
 - `domain/` — pure functions; **no** I/O, SDK, Typer, or Rich imports.
-- `integrations/` — reserved for Bittensor/HTTP adapters (empty now).
-- `infrastructure/` — reserved for filesystem/subprocess/CI adapters (empty now).
+- `data/` — checked JSON catalogs (rules + btauth spec/golden vectors). One source of truth.
+- `integrations/` — reserved for Bittensor/HTTP adapters (no SDK dependency now).
+- `infrastructure/` — filesystem scanner and catalog loading (all I/O here).
+- `web/` — static Vite + TypeScript playground consuming the same catalogs.
 - `pyproject.toml` holds all config. `uv.lock` is committed; `.venv/` is not.
 
 ## Commands
 
 ```bash
-uv sync --all-groups          # install / refresh environment
-uv run subnetready --help     # CLI help
-uv run subnetready --version  # CLI version
-make check                    # format-check + lint + typecheck + test + build
-make format                   # apply Ruff formatting
-make test                     # pytest only
-uv build                      # sdist + wheel into dist/
+uv sync --all-groups                  # install / refresh environment
+uv run subnetready --help             # CLI help
+uv run subnetready doctor --json      # rule catalog (for agents/CI)
+uv run subnetready scan PATH --json   # migration findings
+uv run subnetready btauth golden      # official golden vector
+make check                            # format-check + lint + typecheck + test + build
+make format                           # apply Ruff formatting
+make test                             # pytest only
+cd web && npm install && npm run build # static playground build
+uv build                              # sdist + wheel into dist/
 ```
 
 `make check` is the single verification gate; CI runs the same command on
@@ -49,14 +57,15 @@ Python 3.10 and 3.12. Never claim success without running it.
 
 ## Critical rules
 
-1. **Foundation scope only.** Do not build the doctor, migration engine, auth
-   tester, subnet starter, or localnet integration. Track them as data in
-   `domain/capabilities.py`, not as code.
+1. **Honest scope.** Doctor and btauth payload inspector are implemented; the
+   subnet starter, localnet integration, and CI checks are planned data only.
+   Do not claim a capability is real without tests and documentation.
 2. **No fake integrations.** Never mock a real Bittensor call and claim it
-   works. No `bittensor` import in foundation code.
+   works. No `bittensor` import in this package. The btauth tool inspects bytes
+   only; signature verification belongs to `bt.http_auth.verify` server-side.
 3. **No secrets or mainnet.** Never expose seed phrases, private keys, wallet
-   passwords, or perform mainnet transactions. Use isolated test identities if
-   future integration tests are added.
+   passwords, signatures, or perform mainnet transactions. The CLI reads no
+   wallets and makes no network calls.
 4. **Verify v11 facts at primary sources.** Fetch `bittensor.com/docs` and PyPI;
    inspect installed SDK interfaces. Never rely on model memory or v10 tutorials.
    Update `docs/bittensor-references.md` when facts change.
@@ -64,7 +73,11 @@ Python 3.10 and 3.12. Never claim success without running it.
    architecture change, update `CLAUDE.md`, `docs/architecture.md`, the relevant
    ADR, and capability catalog in the same commit (`project-context-maintenance`).
 6. **Alignment.** `domain/` never imports outward. External I/O lives only in
-   `integrations/` or `infrastructure/`.
+   `integrations/` or `infrastructure/`. Web and CLI share `data/` catalogs;
+   never duplicate rule text.
+7. **Golden vectors.** btauth behavior is pinned to the official guide's test
+   vectors in `data/auth-spec.json`; update from the primary source, never from
+   memory.
 
 ## Where to learn more (do not duplicate here)
 

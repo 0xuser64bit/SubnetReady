@@ -53,9 +53,11 @@ After `make build`:
 unzip -l dist/subnetready-0.1.0-py3-none-any.whl
 ```
 
-The wheel should contain the `subnetready` package, `py.typed`, and the
-`LICENSE` in `*.dist-info/licenses/`. The sdist contains source, docs, tests,
-and configuration. Building is the last gate; publishing is out of scope.
+The wheel should contain the `subnetready` package, `py.typed`, the checked
+JSON catalogs under `subnetready/data/`, and the `LICENSE` in
+`*.dist-info/licenses/`. The sdist contains source, docs, tests, web assets,
+and configuration. Building is the last gate; publishing is handled by the
+GitHub push and Vercel deploy workflow.
 
 ## Interpreting failures
 
@@ -68,6 +70,21 @@ and configuration. Building is the last gate; publishing is out of scope.
 - **Docs link test fails:** a relative Markdown link points to a missing file;
   add the file or fix the link.
 - **Build fails:** usually stale metadata; run `uv lock` and `uv sync --all-groups`.
+
+## Product smoke checks
+
+Beyond `make check`, verify the shipped behavior directly:
+
+```bash
+uv run subnetready doctor --json
+uv run subnetready scan src --json          # expects zero findings on this repo
+uv run subnetready btauth golden --scheme ed25519
+cd web && npm install && npm run build
+```
+
+The golden command must show body hash
+`341c57448e531310fbbe83f44cea2a5e838bd9e8a6b82b269f01d0dbbc23c3cc` and
+`Golden vector match: yes`.
 
 ## Definition of done
 

@@ -3,14 +3,17 @@
 ## Purpose
 
 This document is the map a new engineer or AI agent reads first. It describes
-the *foundation's* architecture. Product capabilities are intentionally absent.
+the current product architecture. Two capabilities are implemented (migration
+doctor and btauth/1 payload inspector); the rest remain planned data in
+`domain/capabilities.py`.
 
 ## System shape
 
-SubnetReady is a Python library plus a CLI. There is no server, no database,
-and no background service. The CLI is the primary user interface; every
-capability is also reachable as a Python function so it can be tested and
-reused from scripts or GitHub Actions.
+SubnetReady is a Python library plus a CLI and a static web playground. There
+is no server, no database, and no background service. The CLI is the primary
+automation interface; every capability is also reachable as a pure Python
+function so it can be tested and reused from scripts or GitHub Actions. The web
+playground is a client-side view of the same checked JSON catalogs.
 
 ```
 ┌──────────────────────────────────────────────┐
@@ -36,9 +39,9 @@ imports Typer, Rich, `bittensor`, `httpx`, or filesystem/process modules.
 | `integrations` | domain, stdlib, approved external SDKs | CLI |
 | `infrastructure` | domain, stdlib, approved I/O libraries | CLI |
 
-In the foundation, `integrations` and `infrastructure` contain only a docstring
-that records their boundary. They are not empty placeholders for hypothetical
-features; they mark where future external I/O must live.
+`integrations` remains a reserved boundary (no SDK dependency is needed by the
+current capabilities). `infrastructure` now contains the filesystem scanner;
+all filesystem and catalog I/O lives there, never in `domain`.
 
 ## Package layout
 
@@ -47,14 +50,21 @@ src/subnetready/
 ├── __init__.py              # public __version__
 ├── __main__.py              # python -m subnetready
 ├── cli/
-│   ├── __init__.py
-│   └── app.py               # Typer app, version callback, diagnose placeholder
+│   ├── app.py               # Typer app, version callback, command registration
+│   └── commands/            # scan, doctor, btauth commands (presentation only)
 ├── domain/
-│   ├── __init__.py
+│   ├── models.py            # Finding, ScanResult, Severity (immutable)
+│   ├── rules.py             # pure rule engine over the JSON catalog
+│   ├── auth.py              # pure btauth/1 payload builder + shape check
 │   ├── version.py           # version resolution
-│   └── capabilities.py      # planned capability catalog (data only)
+│   └── capabilities.py      # capability status catalog (data only)
+├── data/
+│   ├── rules.json           # shared v10→v11 rule catalog
+│   └── auth-spec.json       # btauth/1 spec + official golden vectors
 ├── integrations/__init__.py # reserved boundary for Bittensor/HTTP
-└── infrastructure/__init__.py # reserved boundary for FS/subprocess/CI
+└── infrastructure/
+    └── scan.py              # filesystem walking + catalog loading (I/O)
+web/                         # static Vite + TypeScript playground
 ```
 
 `py.typed` is included so type information ships to consumers. Tests live in a
@@ -67,7 +77,8 @@ is no `setup.py`, `setup.cfg`, `tox.ini`, or duplicated tool config.
 - Local development pinned to Python 3.12 via `.python-version`.
 - `uv` manages environments and `uv.lock`; `uv_build` builds sdist and wheel.
 - Runtime deps: Typer, Rich. Dev deps: pytest, Ruff, mypy, type stubs.
-- `bittensor` is **not** a foundation runtime dependency (ADR-0006).
+- `bittensor` is **not** a runtime dependency (ADR-0006). The btauth inspector
+  reimplements only the documented byte-level payload format, not signatures.
 
 ## Verification architecture
 
@@ -81,6 +92,8 @@ build. The GitHub Actions workflow runs the same command on Python 3.10 and
 The golden rule: **CLI functions call domain/application functions; domain
 never imports the CLI, the SDK, or any I/O library.** Filesystem, subprocess,
 Bittensor, and HTTP access belong only in `integrations/` or `infrastructure/`.
+The web playground consumes the same JSON catalogs but deliberately keeps a
+small client-side evaluator; rule text has one source of truth (`data/`).
 
 When a real capability is added:
 

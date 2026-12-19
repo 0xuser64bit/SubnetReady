@@ -38,9 +38,13 @@ The single rule: **v11 is the only current API. Never assume v10 behavior.**
 
 ## Scope guard
 
-This repository is a foundation. Do not implement product capabilities unless
-explicitly requested. Use this skill to keep research accurate and to prepare
-future integration boundaries in `integrations/`, not to build the product now.
+Implemented product capabilities are the static migration doctor and the
+btauth/1 payload inspector. Keep their catalogs (`src/subnetready/data/`) tied
+to primary sources. Do not add SDK-based signature verification, wallet access,
+or chain calls without an explicit requirement and isolated test identities;
+real verification belongs in `integrations/` using `bt.http_auth.verify`.
+Future capabilities (subnet starter, localnet integration, CI checks) remain
+planned data until implemented with tests and docs.
 
 ## Progressive reference
 
