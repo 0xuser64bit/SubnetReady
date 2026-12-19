@@ -107,10 +107,13 @@ def scan_path(
             continue
 
         files_scanned += 1
-        try:
-            relative = path.relative_to(root).as_posix()
-        except ValueError:
-            relative = str(path)
+        if root.is_file():
+            relative = path.name
+        else:
+            try:
+                relative = path.relative_to(root).as_posix()
+            except ValueError:
+                relative = str(path)
         findings.extend(scan_content(text, source=relative))
 
     findings.sort(

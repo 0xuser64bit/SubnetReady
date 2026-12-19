@@ -40,6 +40,7 @@ def test_scan_path_single_file(tmp_path: Path) -> None:
     result = scan_path(target)
     assert result.files_scanned == 1
     assert result.findings[0].rule_id == "legacy-wallet-package"
+    assert result.findings[0].source == "one.py"
 
 
 def test_scan_path_missing_raises(tmp_path: Path) -> None:

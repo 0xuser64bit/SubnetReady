@@ -33,6 +33,8 @@
 - `pinned-v10` now catches every dependency pin below v11 (`bittensor<11`,
   `bittensor==10.2.0`, `bittensor~=10.1`) instead of only `bittensor<10`;
   `bittensor>=11,<12` and `bittensor==11.3.15` stay clean. Covered by tests.
+- Scanning a single file path now reports the file name as each finding's
+  `source` instead of `.`; covered by a test.
 
 ## 0.1.0
 
