@@ -26,9 +26,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/subnetready/subnetready"
-Documentation = "https://github.com/subnetready/subnetready/tree/main/docs"
-Repository = "https://github.com/subnetready/subnetready"
+Homepage = "https://github.com/0xuser64bit/subnetready"
+Documentation = "https://github.com/0xuser64bit/subnetready/tree/main/docs"
+Repository = "https://github.com/0xuser64bit/subnetready"
+Demo = "https://subnetready.vercel.app"
 
 [project.scripts]
 subnetready = "subnetready.cli.app:main"

@@ -11,7 +11,8 @@
   shape checks, and official golden-vector verification.
 - Checked catalogs in `src/subnetready/data/` shared with the web playground.
 - Product design spec and implementation plan under `docs/superpowers/`.
-- Static web playground under `web/` (Vite + TypeScript) — see README.
+- Static web playground under `web/` (Vite + TypeScript), deployed at
+  https://subnetready.vercel.app — see README.
 
 ### Changed
 

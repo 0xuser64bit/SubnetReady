@@ -2,6 +2,8 @@
 
 Developer infrastructure toolkit for the Bittensor SDK v11.
 
+**Repository:** https://github.com/0xuser64bit/subnetready · **Live demo:** https://subnetready.vercel.app
+
 SubnetReady finds v10-era assumptions in a subnet project, explains the exact
 v11 replacement with official-documentation links, and inspects `btauth/1`
 signed-request payloads. It is local-first, has no chain/network dependency,
@@ -64,6 +66,8 @@ verify signatures: real verification requires `bt.http_auth.verify` with trusted
 sender keys. No keys, wallets, secrets, or network calls are involved.
 
 ## Web playground
+
+**Live:** https://subnetready.vercel.app
 
 A static, client-side playground lives in `web/`. It uses the same checked
 catalogs (`rules.json`, `auth-spec.json`) as the CLI and deploys to Vercel with
