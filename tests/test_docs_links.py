@@ -1,0 +1,35 @@
+"""Ensure documentation links point to files that exist.
+
+This keeps architecture docs, ADRs, and AI context from silently drifting
+away from the repository structure.
+"""
+
+import re
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+
+
+def _sorted_docs() -> list[Path]:
+    return sorted((_REPO_ROOT / "docs").rglob("*.md"))
+
+
+def _markdown_files() -> list[Path]:
+    return [_REPO_ROOT / "README.md", *_sorted_docs()]
+
+
+def test_documented_paths_exist() -> None:
+    broken: list[str] = []
+    for path in _markdown_files():
+        text = path.read_text(encoding="utf-8")
+        for target in _LINK_RE.findall(text):
+            if "://" in target or target.startswith(("#", "mailto:")):
+                continue
+            clean = target.split("#", 1)[0].strip()
+            if not clean:
+                continue
+            resolved = (path.parent / clean).resolve()
+            if not resolved.exists():
+                broken.append(f"{path.relative_to(_REPO_ROOT)} -> {target}")
+    assert not broken, "Broken documentation links:\n" + "\n".join(broken)
