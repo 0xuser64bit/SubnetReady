@@ -28,8 +28,19 @@ Run individual steps with `make format-check`, `make lint`, `make typecheck`,
 
 - Matrix: Python 3.10 and 3.12.
 - `astral-sh/setup-uv@v5` provisions uv and the matrix Python, with lockfile caching.
-- `uv sync --all-groups --python <version>` installs from `uv.lock`.
+- The job exports `UV_PYTHON=<matrix version>` so **every** `uv` invocation uses
+  the matrix interpreter. This is essential: `.python-version` pins 3.12, and
+  without `UV_PYTHON`, `uv run` inside `make check` would silently recreate the
+  environment as 3.12 and the 3.10 leg would not actually test 3.10.
+- `uv sync --all-groups --frozen` installs exactly from `uv.lock`.
 - `make check` runs the same gate as local development.
+
+To reproduce a matrix leg locally:
+
+```bash
+UV_PYTHON=3.10 uv sync --all-groups --frozen
+UV_PYTHON=3.10 make check
+```
 
 CI uses `permissions: contents: read` and cancels superseded runs via a
 concurrency group.
