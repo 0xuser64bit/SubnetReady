@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "source": "https://www.bittensor.com/docs/migration",
+  "sdk_version": "11.3.15",
+  "rules": [
+    {
+      "id": "legacy-cli-package",
+      "title": "Separate CLI package is superseded",
+      "severity": "high",
+      "pattern": "\\b(?:from\\s+bittensor_cli|import\\s+bittensor_cli|bittensor-cli|bittensor_cli)\\b",
+      "message": "The separate bittensor-cli package is superseded by the btcli command included in bittensor 11.x.",
+      "replacement": "Remove bittensor-cli from dependencies and use the btcli command installed with bittensor>=11.",
+      "source": "https://www.bittensor.com/docs/migration#packages-and-install",
+      "tags": ["packaging", "cli"]
+    },
+    {
+      "id": "legacy-wallet-package",
+      "title": "Separate wallet package is superseded",
+      "severity": "high",
+      "pattern": "\\b(?:from\\s+bittensor_wallet|import\\s+bittensor_wallet|bittensor-wallet|bittensor_wallet)\\b",
+      "message": "The separate bittensor_wallet package is superseded; wallet support ships in bittensor.wallet.",
+      "replacement": "Use bittensor.wallet.Wallet from the single bittensor 11.x package.",
+      "source": "https://www.bittensor.com/docs/migration#packages-and-install",
+      "tags": ["packaging", "wallet"]
+    },
+    {
+      "id": "pinned-v10",
+      "title": "Dependency pinned below v11",
+      "severity": "critical",
+      "pattern": "bittensor\\s*(?:[<]=?|~=)\\s*(?:9|10)(?![0-9])",
+      "message": "A bittensor pin below 11 keeps the project on the v10 API without any signal.",
+      "replacement": "Pin bittensor>=11,<12 (verified: 11.3.15) and migrate calls to the v11 API.",
+      "source": "https://www.bittensor.com/docs/migration#one-version-pitfall-fails-silently",
+      "tags": ["packaging", "version"]
+    },
+    {
+      "id": "async-subtensor",
+      "title": "AsyncSubtensor was removed",
+      "severity": "high",
+      "pattern": "\\b(?:AsyncSubtensor|bt\\.initialize\\s*\\()",
+      "message": "v11 has one Subtensor class: blocking directly, async when awaited. AsyncSubtensor and bt.initialize are gone.",
+      "replacement": "Use `async with bt.Subtensor() as client:` for async code or `bt.Subtensor()` directly for blocking code.",
+      "source": "https://www.bittensor.com/docs/migration#the-model-change-in-one-example",
+      "tags": ["client", "async"]
+    },
+    {
+      "id": "removed-neuron-networking",
+      "title": "Axon/Dendrite/Synapse were removed",
+      "severity": "high",
+      "pattern": "\\b(?:bt\\.)?(?:Axon|Dendrite|Synapse|StreamingSynapse|Tensor)\\b",
+      "message": "v11 does not implement the neuron networking layer; these classes are gone.",
+      "replacement": "Bring your own HTTP server/client and use bt.http_auth.sign/verify for hotkey identity.",
+      "source": "https://www.bittensor.com/docs/guides/signed-requests",
+      "tags": ["networking", "http"]
+    },
+    {
+      "id": "legacy-config",
+      "title": "bt.config / argparse plumbing was removed",
+      "severity": "medium",
+      "pattern": "\\b(?:bt\\.config|bt\\.Config|class\\s+\\w+\\(bt\\.Config\\)|add_args\\s*\\()",
+      "message": "The SDK no longer parses sys.argv or provides config objects.",
+      "replacement": "Own argument parsing (argparse/typer) in your script and pass values directly.",
+      "source": "https://www.bittensor.com/docs/migration#environment-variables-and-configuration",
+      "tags": ["configuration"]
+    },
+    {
+      "id": "legacy-logging",
+      "title": "bt.logging was removed",
+      "severity": "medium",
+      "pattern": "\\b(?:bt\\.logging|from\\s+bittensor\\s+import\\s+logging)",
+      "message": "v11 logs under the bittensor.* namespace via standard logging and configures no handlers.",
+      "replacement": "Use `import logging` and `logging.getLogger(__name__)` instead of bt.logging.",
+      "source": "https://www.bittensor.com/docs/migration#environment-variables-and-configuration",
+      "tags": ["logging"]
+    },
+    {
+      "id": "weight-utils",
+      "title": "weight_utils preprocessing was removed",
+      "severity": "high",
+      "pattern": "\\b(?:weight_utils|normalize_weights|convert_weights_and_uids_for_emit)\\b",
+      "message": "v11 intents accept plain floats/dicts; v10 weight preprocessing helpers are gone.",
+      "replacement": "Build weight dictionaries directly and pass them to bt.SetWeights.",
+      "source": "https://www.bittensor.com/docs/migration#weights-children-and-take",
+      "tags": ["weights"]
+    },
+    {
+      "id": "legacy-env-var",
+      "title": "Renamed v11 environment variable",
+      "severity": "medium",
+      "pattern": "\\b(?:BT_SUBTENSOR_NETWORK|BT_SUBTENSOR_CHAIN_ENDPOINT|BT_WALLET_NAME|BTCLI_CONFIG_PATH)\\b",
+      "message": "Several environment variables were renamed in v11.",
+      "replacement": "Use BT_NETWORK, a ws:// URL for the chain endpoint, BT_WALLET, and BTCLI_CONFIG.",
+      "source": "https://www.bittensor.com/docs/migration#environment-variables-and-configuration",
+      "tags": ["environment", "configuration"]
+    },
+    {
+      "id": "legacy-query-api",
+      "title": "Legacy chain query method",
+      "severity": "medium",
+      "pattern": "\\b(?:query_subtensor|query_map_subtensor|query_module|query_constant|query_runtime_api|state_call)\\b",
+      "message": "The v10 query method zoo was replaced by typed reads and generic accessors.",
+      "replacement": "Use client.read(name, ...), client.query(...), client.constant(...), or client.runtime(...).",
+      "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+      "tags": ["chain", "reads"]
+    },
+    {
+      "id": "legacy-get-balance",
+      "title": "Legacy method-style chain read",
+      "severity": "medium",
+      "pattern": "\\.(?:get_balance|get_subnet_info|all_subnets|get_current_block|neurons_lite|get_delegates)\\s*\\(",
+      "message": "v10 method-style reads moved to typed namespaces on the v11 client.",
+      "replacement": "Use namespace reads such as client.balances.get(...), client.subnets.info(...), or client.neurons.all(...).",
+      "source": "https://www.bittensor.com/docs/migration#reading-chain-state",
+      "tags": ["chain", "reads"]
+    },
+    {
+      "id": "legacy-balance-unit",
+      "title": "Untagged balance arithmetic",
+      "severity": "high",
+      "pattern": "\\.tao\\b.*\\balpha\\b|\\balpha\\b.*\\.tao\\b",
+      "message": "v11 balances are unit-tagged; TAO and alpha must never be mixed or summed.",
+      "replacement": "Use bt.Balance.from_tao/from_alpha and unit-specific reads such as stake_value_for_coldkey.",
+      "source": "https://www.bittensor.com/docs/migration#money-and-balance",
+      "tags": ["money", "types"]
+    },
+    {
+      "id": "legacy-result-handling",
+      "title": "Legacy extrinsic result handling",
+      "severity": "medium",
+      "pattern": "\\bExtrinsicResponse|\\.message\\b.*\\bsuccess\\b|if\\s+not\\s+result\\.success[^\\n]*message",
+      "message": "v11 returns ExtrinsicResult with a classified error code and remediation hint, not prose messages.",
+      "replacement": "Branch on result.error.code and surface result.error.remediation.",
+      "source": "https://www.bittensor.com/docs/migration#results-and-errors",
+      "tags": ["results", "errors"]
+    }
+  ]
+}
