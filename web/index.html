@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="SubnetReady — find Bittensor v10 assumptions, inspect btauth/1 signed-request payloads."
+    />
+    <meta name="theme-color" content="#0b1220" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b1220'/%3E%3Crect x='7' y='16' width='4' height='9' fill='%2335e0d0'/%3E%3Crect x='14' y='7' width='4' height='18' fill='%2335e0d0'/%3E%3Crect x='21' y='12' width='4' height='13' fill='%23f5a524'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>SubnetReady — Bittensor v11 workbench</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#workbench">Skip to workbench</a>
+
+    <header class="masthead">
+      <div class="masthead__inner">
+        <a class="brand" href="/" aria-label="SubnetReady home">
+          <span class="brand__mark" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          <span class="brand__name">Subnet<span>Ready</span></span>
+        </a>
+        <div class="masthead__meta">
+          <span class="tag">SDK 11.3.15</span>
+          <span class="masthead__repo">open source · local first</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="workbench">
+      <section class="intro" aria-labelledby="intro-title">
+        <p class="eyebrow">Bittensor Global Hackathon · Developer Tools</p>
+        <h1 id="intro-title">Your v10 code will break on v11.<br /><em>Find the exact lines first.</em></h1>
+        <p class="intro__lede">
+          Paste code or a dependency file. SubnetReady flags the removed APIs,
+          renamed variables, and silent version traps — with the documented v11 fix beside each hit.
+        </p>
+        <div class="intro__actions">
+          <a class="btn btn--primary" href="#scan-panel">Scan code</a>
+          <a class="btn btn--ghost" href="#auth-panel">Inspect btauth/1</a>
+        </div>
+        <p class="intro__note">Runs in your browser. No uploads, no wallets, no chain connection.</p>
+      </section>
+
+      <div class="workbench" role="tablist" aria-label="Workbench tools">
+        <nav class="rail" aria-label="Tool selector">
+          <button class="rail__item is-active" role="tab" aria-selected="true" aria-controls="scan-panel" id="tab-scan" data-tab="scan">
+            <span class="rail__num">01</span>
+            <span class="rail__label">Migration<br />scanner</span>
+          </button>
+          <button class="rail__item" role="tab" aria-selected="false" aria-controls="auth-panel" id="tab-auth" data-tab="auth" tabindex="-1">
+            <span class="rail__num">02</span>
+            <span class="rail__label">btauth/1<br />payload</span>
+          </button>
+          <div class="rail__spacer"></div>
+          <p class="rail__foot">One catalog.<br />CLI + web.</p>
+        </nav>
+
+        <div class="panels">
+          <section class="panel" id="scan-panel" role="tabpanel" aria-labelledby="tab-scan">
+            <div class="panel__head">
+              <div>
+                <h2>Migration scanner</h2>
+                <p>Paste source text. Checks run locally against the published rule catalog.</p>
+              </div>
+              <span class="rule-count" id="rule-count">loading catalog…</span>
+            </div>
+
+            <div class="scan-grid">
+              <div class="editor">
+                <label class="field-label" for="code-input">Source text</label>
+                <textarea id="code-input" spellcheck="false" placeholder="Paste Python, requirements, or config text here">import bittensor as bt
+
+sub = bt.AsyncSubtensor()
+bal = sub.get_balance("5F...")
+
+# requirements.txt
+# bittensor<11
+</textarea>
+                <div class="editor__foot">
+                  <span id="line-count">0 lines</span>
+                  <button class="btn btn--ghost btn--sm" id="load-example" type="button">Reset example</button>
+                </div>
+              </div>
+
+              <aside class="results" aria-live="polite">
+                <div class="results__head">
+                  <h3>Findings</h3>
+                  <div class="severity-legend" id="severity-legend"></div>
+                </div>
+                <div id="findings" class="findings"></div>
+              </aside>
+            </div>
+          </section>
+
+          <section class="panel" id="auth-panel" role="tabpanel" aria-labelledby="tab-auth" hidden>
+            <div class="panel__head">
+              <div>
+                <h2>btauth/1 payload inspector</h2>
+                <p>Build the canonical eight-line payload and check it against the official golden vector.</p>
+              </div>
+              <a class="source-link" href="https://www.bittensor.com/docs/guides/signed-requests" target="_blank" rel="noopener">official spec ↗</a>
+            </div>
+
+            <div class="auth-grid">
+              <form class="auth-form" id="auth-form">
+                <div class="field-row">
+                  <label class="field"><span>Method</span><input id="auth-method" value="POST" /></label>
+                  <label class="field"><span>Scheme</span>
+                    <select id="auth-scheme">
+                      <option value="sr25519">sr25519</option>
+                      <option value="ed25519">ed25519</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="field"><span>Request target (percent-encoded)</span><input id="auth-target" value="/generate?stream=false" /></label>
+                <label class="field"><span>Raw body</span><textarea id="auth-body" rows="2" spellcheck="false">{"prompt": "hello"}</textarea></label>
+                <div class="field-row">
+                  <label class="field"><span>Nonce (string)</span><input id="auth-nonce" value="1752076800000000000" /></label>
+                  <label class="field"><span>Scheme header</span><input id="auth-scheme-header" value="sr25519" disabled /></label>
+                </div>
+                <label class="field"><span>Sender SS58</span><input id="auth-sender" placeholder="5Grwva..." /></label>
+                <label class="field"><span>Receiver SS58 (optional)</span><input id="auth-receiver" placeholder="5FHneW..." /></label>
+                <button class="btn btn--primary" type="submit">Build payload</button>
+              </form>
+
+              <aside class="frame" aria-live="polite">
+                <div class="frame__head">
+                  <h3>Signed payload <span>8 lines · no trailing newline</span></h3>
+                  <div class="frame__badges" id="auth-badges"></div>
+                </div>
+                <ol class="frame__lines" id="frame-lines"></ol>
+                <div class="frame__hash">
+                  <span>sha256(raw body)</span>
+                  <code id="body-hash">—</code>
+                </div>
+                <p class="frame__disclaimer">Payload inspector only. Signature verification requires <code>bt.http_auth.verify</code> with trusted keys.</p>
+              </aside>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>SubnetReady · Bittensor SDK v11 · Apache-2.0</p>
+      <p>Built for the 2026 Bittensor Global Hackathon</p>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

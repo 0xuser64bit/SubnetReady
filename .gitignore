@@ -31,6 +31,12 @@ junit.xml
 .env.*
 !.env.example
 
+# Web playground
+web/node_modules/
+web/dist/
+.playwright-cli/
+output/playwright/
+
 # Editors and OS
 .idea/
 .vscode/
