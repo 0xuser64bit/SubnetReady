@@ -41,9 +41,15 @@ make check
 - `docs/decisions/` — architecture decision records.
 - `docs/bittensor-references.md` — verified v11 facts from primary sources.
 - `docs/security-and-testing-principles.md` — security and testing rules.
+- `docs/development.md` — local development workflow.
+- `docs/verification.md` — exact local/CI commands and troubleshooting.
+- `CHANGELOG.md` — notable changes.
+- `CLAUDE.md` — compressed context for Claude Code sessions.
 
 ## Constraints
 
 Open-source, local-first, $0 additional infrastructure or API spend, minimal
 dependencies, and actual Bittensor v11 compatibility. No mainnet transactions,
 wallet secrets, paid APIs, databases, frontends, or AI runtime dependency.
+
+See `CONTRIBUTING.md` before making changes.

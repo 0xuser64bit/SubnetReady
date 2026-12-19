@@ -78,19 +78,27 @@ build. The GitHub Actions workflow runs the same command on Python 3.10 and
 
 ## Extending the foundation
 
+The golden rule: **CLI functions call domain/application functions; domain
+never imports the CLI, the SDK, or any I/O library.** Filesystem, subprocess,
+Bittensor, and HTTP access belong only in `integrations/` or `infrastructure/`.
+
 When a real capability is added:
 
-1. Define the capability's pure data/functions in `domain` first.
-2. Add external I/O (Bittensor client, HTTP, filesystem, subprocess) only in
+1. Declare or update it in `domain/capabilities.py` first, marking it
+   implemented only when real behavior exists.
+2. Define the capability's pure data/functions in `domain` first.
+3. Add external I/O (Bittensor client, HTTP, filesystem, subprocess) only in
    `integrations` or `infrastructure`.
-3. Add a thin CLI command in `cli` that calls domain/application functions.
-4. Add behavior-focused tests; never mock a real Bittensor integration and
-   claim it works.
-5. Update `domain/capabilities.py`, this document, affected ADRs, `CLAUDE.md`,
-   and `docs/bittensor-references.md` if SDK facts change.
+4. Add a thin CLI command in `cli` that calls domain/application functions;
+   keep argument parsing and output in the CLI, not the domain.
+5. Add behavior-focused tests; never mock a real Bittensor integration and
+   claim it works. Use isolated test identities and `test`/localnet endpoints.
+6. Update this document, affected ADRs, `CLAUDE.md`, `README.md`, and
+   `docs/bittensor-references.md` if SDK facts change, in the same commit.
 
 The `project-context-maintenance` skill records this synchronization workflow
-for AI agents.
+for AI agents. See `docs/development.md` for the day-to-day extension steps and
+`docs/verification.md` for the command you must pass before committing.
 
 ## Decisions
 
