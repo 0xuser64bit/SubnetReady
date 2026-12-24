@@ -1,0 +1,1060 @@
+{
+ "btcli": {
+  "axon reset": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names / `tx serve-axon`, `tx reset-axon`"
+  },
+  "axon set": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names / `tx serve-axon`, `tx reset-axon`"
+  },
+  "config add-proxy": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`proxy book add` / `list` / `remove`"
+  },
+  "config proxies": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`proxy book add` / `list` / `remove`"
+  },
+  "config remove-proxy": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`proxy book add` / `list` / `remove`"
+  },
+  "crowd contribute": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`tx create-crowdloan`, `tx contribute-crowdloan`, ... (`crowd` keeps the reads: `list`, `info`, `contributors`)"
+  },
+  "crowd create": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`tx create-crowdloan`, `tx contribute-crowdloan`, ... (`crowd` keeps the reads: `list`, `info`, `contributors`)"
+  },
+  "crowd dissolve": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`tx create-crowdloan`, `tx contribute-crowdloan`, ... (`crowd` keeps the reads: `list`, `info`, `contributors`)"
+  },
+  "crowd finalize": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`tx create-crowdloan`, `tx contribute-crowdloan`, ... (`crowd` keeps the reads: `list`, `info`, `contributors`)"
+  },
+  "crowd refund": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`tx create-crowdloan`, `tx contribute-crowdloan`, ... (`crowd` keeps the reads: `list`, `info`, `contributors`)"
+  },
+  "crowd update": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`tx create-crowdloan`, `tx contribute-crowdloan`, ... (`crowd` keeps the reads: `list`, `info`, `contributors`)"
+  },
+  "crowd withdraw": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`tx create-crowdloan`, `tx contribute-crowdloan`, ... (`crowd` keeps the reads: `list`, `info`, `contributors`)"
+  },
+  "deriv close": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed — chain feature not available on current runtime"
+  },
+  "deriv market": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed — chain feature not available on current runtime"
+  },
+  "deriv open": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed — chain feature not available on current runtime"
+  },
+  "deriv positions": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed — chain feature not available on current runtime"
+  },
+  "deriv quote": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed — chain feature not available on current runtime"
+  },
+  "deriv topup": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed — chain feature not available on current runtime"
+  },
+  "liquidity add": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed (chain feature retired)"
+  },
+  "liquidity list": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed (chain feature retired)"
+  },
+  "liquidity modify": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed (chain feature retired)"
+  },
+  "liquidity remove": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed (chain feature retired)"
+  },
+  "proxy add": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "proxy create": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "proxy execute": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "proxy kill": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "proxy remove": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "root show": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`root list X`"
+  },
+  "root subscribe": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`stake add --netuid 0 --hotkey X --amount N`"
+  },
+  "stake add": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`stake add` / `tx add-stake --amount-tao`"
+  },
+  "stake auto": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "stake child get": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (`child set` takes `--children` as JSON pairs)"
+  },
+  "stake child revoke": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (`child set` takes `--children` as JSON pairs)"
+  },
+  "stake child set": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (`child set` takes `--children` as JSON pairs)"
+  },
+  "stake child take": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (`child set` takes `--children` as JSON pairs)"
+  },
+  "stake list": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (single hotkey per call; multi-hotkey selectors remain unavailable for these operations)"
+  },
+  "stake move": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (single hotkey per call; multi-hotkey selectors remain unavailable for these operations)"
+  },
+  "stake process-claim": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`btcli root claim` / `btcli tx claim-root-with-hotkey --hotkey ...` (per-validator; `claim_root(subnets)` kept for old clients — see Root Reborn)"
+  },
+  "stake remove": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`stake remove` / `tx remove-stake --amount-alpha` (accepts `all`)"
+  },
+  "stake set-auto": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "stake set-claim": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`btcli root claim` / `btcli tx claim-root-with-hotkey --hotkey ...` (per-validator; `claim_root(subnets)` kept for old clients — see Root Reborn)"
+  },
+  "stake swap": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (single hotkey per call; multi-hotkey selectors remain unavailable for these operations)"
+  },
+  "stake transfer": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (single hotkey per call; multi-hotkey selectors remain unavailable for these operations)"
+  },
+  "subnets burn-cost": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (`show`/`burn-cost` take netuid positionally)"
+  },
+  "subnets check-start": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`sudo start` / `sudo check-start`"
+  },
+  "subnets create": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (`show`/`burn-cost` take netuid positionally)"
+  },
+  "subnets get-identity": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`sudo set-identity` / `sudo get-identity` / `sudo set-symbol`"
+  },
+  "subnets hyperparameters": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`sudo get` / `subnets hyperparameters NETUID` / `query subnet-hyperparameters`"
+  },
+  "subnets list": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (`show`/`burn-cost` take netuid positionally)"
+  },
+  "subnets mechanisms": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`sudo mechanisms ...`"
+  },
+  "subnets metagraph": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`subnets metagraph NETUID` / `query metagraph --netuid N --json`"
+  },
+  "subnets price": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (`show`/`burn-cost` take netuid positionally)"
+  },
+  "subnets register": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (`show`/`burn-cost` take netuid positionally)"
+  },
+  "subnets set-identity": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`sudo set-identity` / `sudo get-identity` / `sudo set-symbol`"
+  },
+  "subnets set-symbol": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`sudo set-identity` / `sudo get-identity` / `sudo set-symbol`"
+  },
+  "subnets show": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (`show`/`burn-cost` take netuid positionally)"
+  },
+  "subnets start": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`sudo start` / `sudo check-start`"
+  },
+  "sudo get": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`sudo get` / `subnets hyperparameters NETUID` / `query subnet-hyperparameters`"
+  },
+  "sudo get-take": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (`--take` still a float on the CLI)"
+  },
+  "sudo proposals": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed — the senate is gone from the runtime (Governance)"
+  },
+  "sudo senate": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed — the senate is gone from the runtime (Governance)"
+  },
+  "sudo senate-vote": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed — the senate is gone from the runtime (Governance)"
+  },
+  "sudo set": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`sudo set --name NAME --value V` / `tx set-hyperparameter`"
+  },
+  "sudo set-take": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names (`--take` still a float on the CLI)"
+  },
+  "sudo stake-burn": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "sudo trim": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "utils convert": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "utils latency": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "view dashboard": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "removed"
+  },
+  "wallet associate-hotkey": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "wallet balance": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`wallet balance [--all]` or `btcli query balance --coldkey NAME --json`"
+  },
+  "wallet create": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names under `wallet`"
+  },
+  "wallet decrypt": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "wallet encrypt": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "wallet get-identity": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "wallet history": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`wallet history` (works again, mainnet indexer)"
+  },
+  "wallet inspect": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "wallet list": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names under `wallet`"
+  },
+  "wallet new-coldkey": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names under `wallet`"
+  },
+  "wallet new-hotkey": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names under `wallet`"
+  },
+  "wallet overview": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`wallet overview` (stake portfolio), `wallet registrations` (every hotkey UID, including zero stake), and `btcli overview` (those UIDs with stake, emission, incentive, dividends, across every wallet)"
+  },
+  "wallet set-identity": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "wallet sign": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "wallet swap-coldkey announce": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`wallet swap-coldkey` / `tx swap-coldkey` swaps in one call; `wallet announce-coldkey-swap` is removed. For a swap announced earlier: `wallet swap-check`, `tx swap-coldkey-announced`, `tx dispute-coldkey-swap`, `tx clear-coldkey-swap-announcement`"
+  },
+  "wallet swap-coldkey execute": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`wallet swap-coldkey` / `tx swap-coldkey` swaps in one call; `wallet announce-coldkey-swap` is removed. For a swap announced earlier: `wallet swap-check`, `tx swap-coldkey-announced`, `tx dispute-coldkey-swap`, `tx clear-coldkey-swap-announcement`"
+  },
+  "wallet swap-hotkey": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`wallet swap-hotkey --new-hotkey ...` / `tx swap-hotkey`"
+  },
+  "wallet transfer": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`wallet transfer --dest --amount` or `btcli tx transfer --dest --amount-tao`"
+  },
+  "wallet verify": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "same names"
+  },
+  "weights commit": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`weights commit` / `reveal` — and `weights set` now exists (auto commit-reveal); prefer it"
+  },
+  "weights reveal": {
+   "source": "https://www.bittensor.com/docs/migration#command-mapping",
+   "v11": "`weights commit` / `reveal` — and `weights set` now exists (auto commit-reveal); prefer it"
+  }
+ },
+ "btcli_flags": {
+  "--chain": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--network` / `-n` (name or `ws://` URL)"
+  },
+  "--hotkey": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--wallet-hotkey` / `-H`"
+  },
+  "--json-out": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--json`"
+  },
+  "--json-output": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--json`"
+  },
+  "--mev-protection": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--mev-shield` / `--no-mev-shield`"
+  },
+  "--name": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--wallet` / `-w`"
+  },
+  "--network": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--network` / `-n` (name or `ws://` URL)"
+  },
+  "--no-mev-protection": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--mev-shield` / `--no-mev-shield`"
+  },
+  "--no-prompt": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--yes` / `-y`"
+  },
+  "--proxy": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--proxy-for NAME`"
+  },
+  "--quiet": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--quiet` / `-q`"
+  },
+  "--subtensor.chain_endpoint": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--network` / `-n` (name or `ws://` URL)"
+  },
+  "--subtensor.network": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--network` / `-n` (name or `ws://` URL)"
+  },
+  "--verbose": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`-v` / `-vv` / `-vvv`"
+  },
+  "--wallet-name": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--wallet` / `-w`"
+  },
+  "--wallet.hotkey": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--wallet-hotkey` / `-H`"
+  },
+  "--wallet.name": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--wallet` / `-w`"
+  },
+  "--wallet.path": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--wallet-path`"
+  },
+  "--yes": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--yes` / `-y`"
+  },
+  "-H": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--wallet-hotkey` / `-H`"
+  },
+  "-p": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--wallet-path`"
+  },
+  "-y": {
+   "source": "https://www.bittensor.com/docs/migration#global-flags",
+   "v11": "`--yes` / `-y`"
+  }
+ },
+ "metagraph": {
+  "AxonInfo": {
+   "source": "https://www.bittensor.com/docs/migration#the-metagraph",
+   "v11": "`n.axon` (`\"ip:port\"` string or `None`)"
+  },
+  "B": {
+   "source": "https://www.bittensor.com/docs/migration#the-metagraph",
+   "v11": "`await client.weights.bonds(netuid=...)`"
+  },
+  "C": {
+   "source": "https://www.bittensor.com/docs/migration#the-metagraph",
+   "v11": "per-neuron fields (`n.incentive`, `n.dividends`, ...)"
+  },
+  "D": {
+   "source": "https://www.bittensor.com/docs/migration#the-metagraph",
+   "v11": "per-neuron fields (`n.incentive`, `n.dividends`, ...)"
+  },
+  "I": {
+   "source": "https://www.bittensor.com/docs/migration#the-metagraph",
+   "v11": "per-neuron fields (`n.incentive`, `n.dividends`, ...)"
+  },
+  "S": {
+   "source": "https://www.bittensor.com/docs/migration#the-metagraph",
+   "v11": "`[n.total_stake for n in mg]`"
+  },
+  "W": {
+   "source": "https://www.bittensor.com/docs/migration#the-metagraph",
+   "v11": "`await client.weights.weights(netuid=...)`"
+  },
+  "axons": {
+   "source": "https://www.bittensor.com/docs/migration#the-metagraph",
+   "v11": "`n.axon` (`\"ip:port\"` string or `None`)"
+  },
+  "load": {
+   "source": "https://www.bittensor.com/docs/migration#the-metagraph",
+   "v11": "gone — persist `mg.raw` yourself if needed"
+  },
+  "save": {
+   "source": "https://www.bittensor.com/docs/migration#the-metagraph",
+   "v11": "gone — persist `mg.raw` yourself if needed"
+  },
+  "sync": {
+   "source": "https://www.bittensor.com/docs/migration#the-metagraph",
+   "v11": "refetch: `client.subnets.metagraph(netuid, block=...)`"
+  }
+ },
+ "schema_version": 1,
+ "source": "https://www.bittensor.com/docs/migration",
+ "subtensor": {
+  "add_liquidity": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "removed (feature retired on chain)"
+  },
+  "add_proxy": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "same-name intents (`bt.AddProxy(delegate_ss58=..., proxy_type=..., delay=...)`, ...)"
+  },
+  "add_stake": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.AddStake(hotkey_ss58=..., netuid=..., amount_tao=...)`"
+  },
+  "add_stake_multiple": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.Batch(intents=[...])`"
+  },
+  "all_subnets": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`await client.subnets.all()` → `list[SubnetInfo]`"
+  },
+  "announce_coldkey_swap": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.SwapColdkey(new_coldkey_ss58=...)` (swaps immediately; new announcements are closed and fail with `Deprecated`)"
+  },
+  "bittensor": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "gone — intents or `submit_call`"
+  },
+  "block": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`sub.block` (blocking) / `await client.block()`"
+  },
+  "blocks_since_last_step": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "same names on `client.epochs` (`client.epochs.blocks_until_next_epoch(netuid=...)`)"
+  },
+  "blocks_since_last_update": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.epochs.blocks_since_last_update(netuid=..., uid=...)`"
+  },
+  "blocks_until_next_epoch": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "same names on `client.epochs` (`client.epochs.blocks_until_next_epoch(netuid=...)`)"
+  },
+  "bonds": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.weights.bonds(netuid=..., mechid=0)` — same shape change"
+  },
+  "burned_register": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.BurnedRegister(netuid=..., hotkey_ss58=None)`"
+  },
+  "claim_root": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.ClaimRoot(subnets=...)` still decodes (subnets ignored; coldkey-wide). Prefer `bt.ClaimRootWithHotkey(hotkey_ss58=...)` (baskets)"
+  },
+  "clear_coldkey_swap_announcement": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "same-name intents, for swaps announced before announcements closed"
+  },
+  "commit_reveal_enabled": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.subnets.commit_reveal_enabled(netuid)`"
+  },
+  "commit_weights": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.CommitWeights` / `bt.RevealWeights` (reveal only for legacy salt commits)"
+  },
+  "compose_call": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`client.submit_call(bt.calls.Pallet.function(...), wallet, signer=\"coldkey\"/\"hotkey\")`"
+  },
+  "create_pure_proxy": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "same-name intents (`bt.AddProxy(delegate_ss58=..., proxy_type=..., delay=...)`, ...)"
+  },
+  "difficulty": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "same names on `client.hyperparameters`: `client.hyperparameters.immunity_period(netuid=...)` etc."
+  },
+  "dispute_coldkey_swap": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "same-name intents, for swaps announced before announcements closed"
+  },
+  "does_hotkey_exist": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.neurons.hotkey_owner(hotkey_ss58=...)`"
+  },
+  "get_all_commitments": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`await client.subnets.commitments(netuid)`"
+  },
+  "get_all_subnets_info": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`await client.subnets.all()` → `list[SubnetInfo]`"
+  },
+  "get_all_subnets_netuid": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "derive from `client.subnets.all()`"
+  },
+  "get_auto_stakes": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.staking.auto_stake_all(coldkey_ss58=...)`"
+  },
+  "get_balance": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`await client.balances.get(address)`"
+  },
+  "get_balances": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`await client.balances.get_many([...])`"
+  },
+  "get_block_hash": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`await client.block_info(block)`"
+  },
+  "get_block_info": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`await client.block_info(block)`"
+  },
+  "get_children": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.delegation.children` / `pending_children` / `parents`"
+  },
+  "get_children_pending": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.delegation.children` / `pending_children` / `parents`"
+  },
+  "get_coldkey_lock": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.locks.coldkey_lock(coldkey_ss58=..., netuid=...)`"
+  },
+  "get_coldkey_swap_announcement": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`client.balances.coldkey_swap_announcement(coldkey_ss58=...)`"
+  },
+  "get_commitment": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.identity.commitment(netuid=..., hotkey_ss58=...)`"
+  },
+  "get_commitment_metadata": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.identity.commitment(netuid=..., hotkey_ss58=...)`"
+  },
+  "get_crowdloan_by_id": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`client.leasing.crowdloans()` / `crowdloan(...)` / `crowdloan_contributors(...)`"
+  },
+  "get_crowdloan_contributions": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`client.leasing.crowdloans()` / `crowdloan(...)` / `crowdloan_contributors(...)`"
+  },
+  "get_crowdloans": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`client.leasing.crowdloans()` / `crowdloan(...)` / `crowdloan_contributors(...)`"
+  },
+  "get_current_block": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`sub.block` (blocking) / `await client.block()`"
+  },
+  "get_delegate_by_hotkey": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "same names on `client.delegation`: `delegates`, `delegate`, `is_delegate`, `delegate_take`, `delegated`"
+  },
+  "get_delegate_identities": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.identity.hotkey_identities(hotkey_ss58s=[...])`"
+  },
+  "get_delegate_take": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "same names on `client.delegation`: `delegates`, `delegate`, `is_delegate`, `delegate_take`, `delegated`"
+  },
+  "get_delegated": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "same names on `client.delegation`: `delegates`, `delegate`, `is_delegate`, `delegate_take`, `delegated`"
+  },
+  "get_delegates": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "same names on `client.delegation`: `delegates`, `delegate`, `is_delegate`, `delegate_take`, `delegated`"
+  },
+  "get_existential_deposit": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`await client.balances.existential_deposit()`"
+  },
+  "get_extrinsic_fee": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`(await client.plan(intent, wallet)).fee`"
+  },
+  "get_hotkey_conviction": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.locks.hotkey_conviction(...)`"
+  },
+  "get_hotkey_owner": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.neurons.hotkey_owner(hotkey_ss58=...)`"
+  },
+  "get_liquidity_list": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "removed (feature retired on chain)"
+  },
+  "get_mechanism_count": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.subnets.mechanism_count(...)` / `client.subnets.mechanism_emission_split(...)`"
+  },
+  "get_mechanism_emission_split": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.subnets.mechanism_count(...)` / `client.subnets.mechanism_emission_split(...)`"
+  },
+  "get_mev_shield_next_key": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`client.chain.mev_shield_next_key()`"
+  },
+  "get_most_convicted_hotkey_on_subnet": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.locks.most_convicted_hotkey(netuid=...)`"
+  },
+  "get_netuids_for_hotkey": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.neurons.netuids_for_hotkey(hotkey_ss58=...)`"
+  },
+  "get_neuron_certificate": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "no named read — generic storage query"
+  },
+  "get_next_epoch_start_block": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "same names on `client.epochs` (`client.epochs.blocks_until_next_epoch(netuid=...)`)"
+  },
+  "get_owned_hotkeys": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.neurons.owned_hotkeys(coldkey_ss58=...)`"
+  },
+  "get_parents": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.delegation.children` / `pending_children` / `parents`"
+  },
+  "get_proxies_for_real_account": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`client.balances.proxies(coldkey_ss58=...)`"
+  },
+  "get_revealed_commitment": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.identity.revealed_commitment(netuid=..., hotkey_ss58=...)`"
+  },
+  "get_root_claim": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`client.staking.root_basket_owed(coldkey_ss58=...)` and the other basket reads"
+  },
+  "get_root_claim_type": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "removed (retired on chain in v441; claims are always TAO to root stake)"
+  },
+  "get_stake": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`await client.staking.get(coldkey_ss58, hotkey_ss58, netuid)`"
+  },
+  "get_stake_add_fee": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.prices.quote_stake(netuid=..., amount_tao=...)`"
+  },
+  "get_stake_for_coldkey_and_hotkey": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.staking.stake(...)` per netuid, or filter `stake_for_coldkey`"
+  },
+  "get_stake_info_for_coldkey": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`await client.staking.stake_for_coldkey(coldkey_ss58=...)` → `list[StakePosition]`"
+  },
+  "get_stake_info_for_coldkeys": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.staking.stake_for_coldkeys(coldkey_ss58s=[...])`"
+  },
+  "get_stake_lock": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.locks.coldkey_lock(coldkey_ss58=..., netuid=...)`"
+  },
+  "get_stake_locks": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.locks.locks_for_coldkey(coldkey_ss58=...)`"
+  },
+  "get_stake_movement_fee": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.prices.quote_unstake(netuid=..., amount_alpha=...)`"
+  },
+  "get_staking_hotkeys": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.staking.staking_hotkeys(coldkey_ss58=...)`"
+  },
+  "get_subnet_burn_cost": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.subnets.subnet_registration_cost()`"
+  },
+  "get_subnet_hyperparameters": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.subnets.subnet_hyperparameters(netuid=...)`"
+  },
+  "get_subnet_info": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`await client.subnets.info(netuid)`"
+  },
+  "get_subnet_price": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.prices.alpha_price(netuid=...)` / `client.prices.alpha_prices()`"
+  },
+  "get_subnet_prices": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.prices.alpha_price(netuid=...)` / `client.prices.alpha_prices()`"
+  },
+  "get_subnet_reveal_period_epochs": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.hyperparameters.reveal_period(netuid=...)`"
+  },
+  "get_timelocked_weight_commits": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.weights.timelocked_weight_commits(netuid=..., mechid=0)`"
+  },
+  "get_timestamp": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`await client.timestamp(block)`"
+  },
+  "get_total_subnets": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "derive from `client.subnets.all()`"
+  },
+  "get_transfer_fee": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`(await client.plan(intent, wallet)).fee`"
+  },
+  "get_uid_for_hotkey_on_subnet": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.neurons.uid(hotkey_ss58=..., netuid=...)`"
+  },
+  "get_unstake_fee": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.prices.quote_unstake(netuid=..., amount_alpha=...)`"
+  },
+  "immunity_period": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "same names on `client.hyperparameters`: `client.hyperparameters.immunity_period(netuid=...)` etc."
+  },
+  "is_fast_blocks": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`client.chain.tx_rate_limit()` / `client.is_fast_blocks()`"
+  },
+  "is_hotkey_delegate": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "same names on `client.delegation`: `delegates`, `delegate`, `is_delegate`, `delegate_take`, `delegated`"
+  },
+  "is_hotkey_registered": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.neurons.uid(...)` / `client.neurons.netuids_for_hotkey(...)`"
+  },
+  "is_subnet_active": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.epochs.epoch_status(netuid=...)` / `client.subnets.subnet_start_schedule(netuid=...)`"
+  },
+  "kill_pure_proxy": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "same-name intents (`bt.AddProxy(delegate_ss58=..., proxy_type=..., delay=...)`, ...)"
+  },
+  "last_drand_round": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`bt.timelock.current_round()`"
+  },
+  "lock_stake": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.LockStake` / `bt.MoveLock` / `bt.SetPerpetualLock`"
+  },
+  "max_weight_limit": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "same names on `client.hyperparameters`: `client.hyperparameters.immunity_period(netuid=...)` etc."
+  },
+  "mev_submit_encrypted": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`client.submit_shielded(intent, wallet)`, or the default shielding on stake intents"
+  },
+  "min_allowed_weights": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "same names on `client.hyperparameters`: `client.hyperparameters.immunity_period(netuid=...)` etc."
+  },
+  "modify_liquidity": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "removed (feature retired on chain)"
+  },
+  "move_lock": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.LockStake` / `bt.MoveLock` / `bt.SetPerpetualLock`"
+  },
+  "move_stake": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.MoveStake(origin_hotkey_ss58, origin_netuid, dest_hotkey_ss58, dest_netuid, amount_alpha)`"
+  },
+  "neuron_for_uid": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`(await client.subnets.metagraph(netuid)).neuron(uid)`"
+  },
+  "neurons": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`await client.neurons.all(netuid, lite=...)`"
+  },
+  "neurons_lite": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`await client.neurons.all(netuid, lite=...)`"
+  },
+  "proxy": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`client.execute(intent, wallet, proxy_for=real_ss58)`"
+  },
+  "query_identity": {
+   "source": "https://www.bittensor.com/docs/migration#neurons-registration-delegates",
+   "v11": "`client.identity.identity(coldkey_ss58=...)`"
+  },
+  "recycle": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`await client.subnets.burn(netuid)`"
+  },
+  "register": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.BurnedRegister(netuid=..., hotkey_ss58=None)`"
+  },
+  "register_subnet": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.RegisterSubnet()`"
+  },
+  "remove_liquidity": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "removed (feature retired on chain)"
+  },
+  "remove_proxies": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "same-name intents (`bt.AddProxy(delegate_ss58=..., proxy_type=..., delay=...)`, ...)"
+  },
+  "remove_proxy": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "same-name intents (`bt.AddProxy(delegate_ss58=..., proxy_type=..., delay=...)`, ...)"
+  },
+  "reveal_weights": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.CommitWeights` / `bt.RevealWeights` (reveal only for legacy salt commits)"
+  },
+  "root_register": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.RootRegister()`"
+  },
+  "serve_axon": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.ServeAxon(netuid=..., ip=..., port=...)` — no `Axon` object; TLS via `bt.ServeAxonTls`"
+  },
+  "set_auto_stake": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.SetAutoStake(netuid=..., hotkey_ss58=...)`"
+  },
+  "set_children": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.SetChildren(netuid=..., children=[...])` — unit change, see below"
+  },
+  "set_commitment": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "no intent — raw call: `client.submit_call(bt.calls.Commitments.set_commitment(...), wallet)`"
+  },
+  "set_delegate_take": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.SetTake(take=...)` — unit change, see below"
+  },
+  "set_perpetual_lock": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.LockStake` / `bt.MoveLock` / `bt.SetPerpetualLock`"
+  },
+  "set_root_claim_type": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "removed (retired on chain in v441; claims are always TAO to root stake)"
+  },
+  "set_subnet_identity": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.SetSubnetIdentity(netuid=..., subnet_name=..., ...)` (flattened fields)"
+  },
+  "set_weights": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.SetWeights(netuid=..., weights={uid: w} or uids=[...], weights=[...], mechid=0)`"
+  },
+  "sign_and_send_extrinsic": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`client.submit_call(bt.calls.Pallet.function(...), wallet, signer=\"coldkey\"/\"hotkey\")`"
+  },
+  "sim_swap": {
+   "source": "https://www.bittensor.com/docs/migration#balances-and-stake",
+   "v11": "`client.prices.quote_stake(netuid=..., amount_tao=...)`"
+  },
+  "start_call": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.StartCall(netuid=...)`"
+  },
+  "subnet": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`await client.subnets.info(netuid)`"
+  },
+  "subnet_exists": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.subnets.subnet(netuid=...)` and check"
+  },
+  "subnetwork_n": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "fields on `client.subnets.info(netuid)` / the metagraph"
+  },
+  "sudo": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.SetHyperparameter(netuid=..., name=..., value=...)` (includes `collateral_lock_share` / `collateral_drain_ratio`)"
+  },
+  "swap_coldkey_announced": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "same-name intents, for swaps announced before announcements closed"
+  },
+  "swap_stake": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.SwapStake(hotkey_ss58, origin_netuid, dest_netuid, amount_alpha)`"
+  },
+  "tempo": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "fields on `client.subnets.info(netuid)` / the metagraph"
+  },
+  "transfer": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.Transfer(dest_ss58=..., amount_tao=...)`"
+  },
+  "transfer_stake": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.TransferStake(dest_coldkey_ss58, hotkey_ss58, origin_netuid, dest_netuid, amount_alpha)`"
+  },
+  "tx_rate_limit": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`client.chain.tx_rate_limit()` / `client.is_fast_blocks()`"
+  },
+  "unstake": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.RemoveStake(hotkey_ss58=..., netuid=..., amount_alpha=...)` (accepts `\"all\"`)"
+  },
+  "unstake_all": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.UnstakeAll(hotkey_ss58=...)` / `bt.UnstakeAllAlpha(...)`"
+  },
+  "unstake_multiple": {
+   "source": "https://www.bittensor.com/docs/migration#transactions",
+   "v11": "`bt.Batch(intents=[...])`"
+  },
+  "wait_for_block": {
+   "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
+   "v11": "`await client.wait_for_block(block)` (plus `wait_for_timestamp`, `wait_for_epoch`)"
+  },
+  "weights": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "`client.weights.weights(netuid=..., mechid=0)` — now `dict[uid, dict[uid, float]]` normalized 0..1, not u16 tuples"
+  },
+  "weights_rate_limit": {
+   "source": "https://www.bittensor.com/docs/migration#subnets-and-hyperparameters",
+   "v11": "same names on `client.hyperparameters`: `client.hyperparameters.immunity_period(netuid=...)` etc."
+  }
+ }
+}

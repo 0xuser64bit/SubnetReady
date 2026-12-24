@@ -6,7 +6,7 @@ without importing Typer, Rich, or any Bittensor SDK code.
 
 from importlib.metadata import PackageNotFoundError, version
 
-FALLBACK_VERSION = "0.1.0"
+FALLBACK_VERSION = "0.2.0"
 _DISTRIBUTION_NAME = "subnetready"
 
 

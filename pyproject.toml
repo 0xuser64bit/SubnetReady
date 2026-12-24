@@ -1,15 +1,15 @@
 [project]
 name = "subnetready"
-version = "0.1.0"
-description = "Developer infrastructure toolkit for the Bittensor SDK v11 (foundation)."
+version = "0.2.0"
+description = "Migrate Bittensor subnets to SDK v11, and check that v11 code matches the real SDK."
 readme = "README.md"
 requires-python = ">=3.10,<3.15"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "SubnetReady contributors" }]
-keywords = ["bittensor", "subnet", "cli", "developer-tools"]
+keywords = ["bittensor", "subnet", "migration", "linter", "sdk-v11", "btauth", "mcp"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
@@ -22,7 +22,8 @@ classifiers = [
 ]
 dependencies = [
     "typer>=0.12,<1",
-    "rich>=13,<14",
+    "rich>=13,<16",
+    "tomli>=2,<3; python_version < '3.11'",
 ]
 
 [project.urls]
@@ -42,6 +43,8 @@ dev = [
     "mypy>=1.11,<3",
     "types-click>=7,<9",
 ]
+# The real SDK, for `make test-sdk` and `make surface` only. Never a runtime dependency.
+sdk = ["bittensor==11.3.17"]
 
 [build-system]
 requires = ["uv_build>=0.14,<0.15"]
@@ -54,6 +57,7 @@ module-root = "src"
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
+norecursedirs = ["tests/sdk"]
 addopts = "-ra --strict-markers --strict-config"
 filterwarnings = ["error"]
 
@@ -83,12 +87,12 @@ docstring-code-format = true
 
 [tool.mypy]
 python_version = "3.10"
-files = ["src", "tests"]
+files = ["src", "tests", "scripts"]
 strict = true
 warn_unreachable = true
 pretty = true
 show_error_codes = true
 
 [[tool.mypy.overrides]]
-module = ["typer", "rich", "rich.*"]
+module = ["typer", "rich", "rich.*", "bittensor", "bittensor.*", "tomli"]
 ignore_missing_imports = true

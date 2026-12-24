@@ -1,24 +1,43 @@
-.PHONY: install format format-check lint typecheck test build check clean
+.PHONY: test-sdk surface surface-check install format format-check lint typecheck test build check clean
 
 UV ?= uv
 
 install:
-	$(UV) sync --all-groups
+	$(UV) sync
 
 format:
-	$(UV) run ruff format src tests
+	$(UV) run ruff format src tests scripts
 
 format-check:
-	$(UV) run ruff format --check src tests
+	$(UV) run ruff format --check src tests scripts
 
 lint:
-	$(UV) run ruff check src tests
+	$(UV) run ruff check src tests scripts
 
 typecheck:
 	$(UV) run mypy
 
 test:
 	$(UV) run pytest
+
+# Compare the checker with the real SDK. Installs bittensor in a throwaway environment.
+SDK_RUN = UV_PROJECT_ENVIRONMENT=.venv-sdk $(UV) run --group sdk
+SDK_ARGS = --v10 .cache/bittensor-v10 --out src/subnetready/data/sdk-surface.json
+
+test-sdk:
+	$(SDK_RUN) pytest tests/sdk -o norecursedirs= -W default
+
+# Rebuild the recorded SDK surface and the parsed migration guide.
+.cache/bittensor-v10:
+	$(UV) pip install --quiet --no-deps --target $@ bittensor==10.5.0
+
+surface: .cache/bittensor-v10
+	$(SDK_RUN) python scripts/build_surface.py $(SDK_ARGS)
+	$(UV) run python scripts/build_guide.py --out src/subnetready/data/guide.json
+
+surface-check: .cache/bittensor-v10
+	$(SDK_RUN) python scripts/build_surface.py $(SDK_ARGS) --check
+	$(UV) run python scripts/build_guide.py --out src/subnetready/data/guide.json --check
 
 build:
 	$(UV) build

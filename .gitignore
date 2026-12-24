@@ -1,5 +1,6 @@
 # Environments
 .venv/
+.venv-sdk/
 venv/
 env/
 
@@ -42,3 +43,4 @@ output/playwright/
 .vscode/
 .DS_Store
 *.swp
+.cache/

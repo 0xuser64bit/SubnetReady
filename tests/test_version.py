@@ -19,4 +19,4 @@ def test_version_falls_back_when_distribution_missing(
         raise PackageNotFoundError(_name)
 
     monkeypatch.setattr("subnetready.domain.version.version", missing)
-    assert get_version() == FALLBACK_VERSION == "0.1.0"
+    assert get_version() == FALLBACK_VERSION == "0.2.0"

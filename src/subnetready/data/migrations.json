@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "reads": {
+    "get_balance": "balances.get",
+    "get_existential_deposit": "balances.existential_deposit",
+    "get_stake": "staking.get",
+    "get_stake_info_for_coldkey": "staking.stake_for_coldkey",
+    "get_staking_hotkeys": "staking.staking_hotkeys",
+    "all_subnets": "subnets.all",
+    "get_all_subnets_info": "subnets.all",
+    "subnet": "subnets.info",
+    "get_subnet_info": "subnets.info",
+    "get_subnet_burn_cost": "subnets.subnet_registration_cost",
+    "recycle": "subnets.burn",
+    "get_subnet_price": "prices.alpha_price",
+    "get_subnet_prices": "prices.alpha_prices",
+    "immunity_period": "hyperparameters.immunity_period",
+    "difficulty": "hyperparameters.difficulty",
+    "min_allowed_weights": "hyperparameters.min_allowed_weights",
+    "weights_rate_limit": "hyperparameters.weights_rate_limit",
+    "commit_reveal_enabled": "subnets.commit_reveal_enabled",
+    "blocks_since_last_step": "epochs.blocks_since_last_step",
+    "blocks_until_next_epoch": "epochs.blocks_until_next_epoch",
+    "blocks_since_last_update": "epochs.blocks_since_last_update",
+    "get_next_epoch_start_block": "epochs.next_epoch_start_block",
+    "get_mechanism_count": "subnets.mechanism_count",
+    "metagraph": "subnets.metagraph",
+    "neurons": "neurons.all",
+    "get_uid_for_hotkey_on_subnet": "neurons.uid",
+    "get_netuids_for_hotkey": "neurons.netuids_for_hotkey",
+    "get_hotkey_owner": "neurons.hotkey_owner",
+    "get_owned_hotkeys": "neurons.owned_hotkeys",
+    "get_delegates": "delegation.delegates",
+    "get_delegate_by_hotkey": "delegation.delegate",
+    "is_hotkey_delegate": "delegation.is_delegate",
+    "get_delegate_take": "delegation.delegate_take",
+    "get_delegated": "delegation.delegated",
+    "query_identity": "identity.identity",
+    "get_all_commitments": "subnets.commitments",
+    "tx_rate_limit": "chain.tx_rate_limit",
+    "get_timestamp": "timestamp"
+  },
+  "transactions": {
+    "set_weights": {
+      "intent": "SetWeights",
+      "args": {
+        "netuid": "netuid",
+        "uids": "uids",
+        "weights": "weights",
+        "mechid": "mechid",
+        "version_key": "version_key"
+      },
+      "requires": [
+        "version_key"
+      ],
+      "reason": "v10 sent the SDK version as version_key; v11 sends 0. Pass your subnet's key explicitly."
+    },
+    "transfer": {
+      "intent": "Transfer",
+      "args": {
+        "destination_ss58": "dest_ss58",
+        "amount": "amount_tao",
+        "keep_alive": "keep_alive"
+      }
+    },
+    "burned_register": {
+      "intent": "BurnedRegister",
+      "args": {
+        "netuid": "netuid"
+      }
+    },
+    "register_subnet": {
+      "intent": "RegisterSubnet",
+      "args": {}
+    },
+    "root_register": {
+      "intent": "RootRegister",
+      "args": {}
+    },
+    "start_call": {
+      "intent": "StartCall",
+      "args": {
+        "netuid": "netuid"
+      }
+    }
+  },
+  "metagraph": {
+    "S": "[n.total_stake for n in mg]",
+    "AS": "[n.alpha_stake for n in mg]",
+    "TS": "[n.tao_stake for n in mg]",
+    "I": "[n.incentive for n in mg]",
+    "D": "[n.dividends for n in mg]",
+    "C": "[n.consensus for n in mg]",
+    "E": "[n.emission for n in mg]",
+    "B": "client.weights.bonds(netuid=...)",
+    "W": "client.weights.weights(netuid=...)",
+    "bonds": "client.weights.bonds(netuid=...)",
+    "weights": "client.weights.weights(netuid=...)",
+    "n": "len(mg)",
+    "uids": "[n.uid for n in mg]",
+    "axons": "n.axon (\"ip:port\" or None) on each neuron",
+    "validator_permit": "n.validator_permit on each neuron, or mg.validators",
+    "last_update": "n.last_update on each neuron",
+    "sync": "refetch with client.subnets.metagraph(netuid)",
+    "save": "persist mg.raw yourself",
+    "load": "persist mg.raw yourself",
+    "active": "n.active on each neuron",
+    "incentive": "n.incentive on each neuron",
+    "dividends": "n.dividends on each neuron",
+    "consensus": "n.consensus on each neuron",
+    "trust": "n.trust on each neuron",
+    "ranks": "n.rank on each neuron",
+    "emission": "n.emission on each neuron",
+    "stake": "n.total_stake on each neuron",
+    "total_stake": "n.total_stake on each neuron",
+    "alpha_stake": "n.alpha_stake on each neuron",
+    "tao_stake": "n.tao_stake on each neuron",
+    "addresses": "n.axon on each neuron"
+  },
+  "client": {
+    "substrate": "client.query(...), client.constant(...) or client.runtime(...)",
+    "query_subtensor": "client.query(bt.storage.SubtensorModule.Item, [params])",
+    "query_module": "client.query(bt.storage.Pallet.Item, [params])",
+    "query_map": "client.query_map(bt.storage.Pallet.Item)",
+    "query_map_subtensor": "client.query_map(bt.storage.SubtensorModule.Item)",
+    "query_constant": "client.constant(bt.constants.Pallet.Item)",
+    "query_runtime_api": "client.runtime(bt.runtime_api.Api.method, [params])",
+    "state_call": "client.runtime(bt.runtime_api.Api.method, [params])",
+    "metagraph": "client.subnets.metagraph(netuid)",
+    "get_metagraph_info": "client.subnets.metagraph(netuid)",
+    "chain_endpoint": "client.endpoint",
+    "is_hotkey_registered_on_subnet": "client.neurons.uid(hotkey_ss58=..., netuid=...) is not None",
+    "is_hotkey_registered": "client.neurons.uid(hotkey_ss58=..., netuid=...) is not None",
+    "initialize": "async with bt.Subtensor() as client",
+    "serve_axon": "bt.ServeAxon(netuid=..., ip=..., port=...) through client.execute(intent, wallet)"
+  },
+  "env": {
+    "BT_SUBTENSOR_NETWORK": "BT_NETWORK",
+    "BT_WALLET_NAME": "BT_WALLET",
+    "BTCLI_CONFIG_PATH": "BTCLI_CONFIG"
+  },
+  "env_text": {
+    "BT_SUBTENSOR_CHAIN_ENDPOINT": "Pass a ws:// URL as the network, or set BT_CHAIN_ENDPOINT to override `local`.",
+    "BT_NO_PARSE_CLI_ARGS": "Delete it: the SDK never parses CLI arguments."
+  },
+  "names": {
+    "Keypair": "bittensor.keyfiles.Keypair",
+    "Keyfile": "bittensor.keyfiles.Keyfile",
+    "MockSubtensor": "a local node (`bt.Subtensor(\"local\")`)",
+    "BalanceUnitMismatchError": "bt.UnitMismatchError",
+    "BalanceTypeError": "TypeError",
+    "NeuronInfo": "bt.Neuron",
+    "NeuronInfoLite": "bt.Neuron",
+    "StakeInfo": "bt.StakePosition",
+    "MetagraphInfo": "bt.Metagraph",
+    "SubnetsAPI": "your own HTTP client plus bt.http_auth",
+    "ExtrinsicResponse": "bt.ExtrinsicResult",
+    "SubtensorApi": "bt.Subtensor",
+    "get_async_subtensor": "await bt.Subtensor(...)",
+    "trace": "the standard logging module",
+    "debug": "the standard logging module",
+    "info": "the standard logging module",
+    "warning": "the standard logging module"
+  },
+  "one_of": {
+    "bt.SetWeights": [
+      "weights",
+      "uids"
+    ],
+    "bt.CommitWeights": [
+      "weights",
+      "uids"
+    ]
+  }
+}
