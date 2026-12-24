@@ -20,7 +20,7 @@ Developer Tools & Infrastructure
 - Code: https://github.com/0xuser64bit/SubnetReady
 - Pitch and go-to-market: https://github.com/0xuser64bit/SubnetReady/blob/main/docs/hackathon/pitch.md
 - Evidence: https://github.com/0xuser64bit/SubnetReady/blob/main/docs/evidence.md
-- Demo video: *add after uploading*
+- Demo video: https://subnetready.vercel.app/demo.mp4
 
 **Description**
 
