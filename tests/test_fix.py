@@ -1,0 +1,54 @@
+"""The fixer: correct rewrites, and refusal when a rewrite does not verify."""
+
+import pytest
+
+from subnetready.domain.fix import apply_edits, fix_content
+from subnetready.domain.models import Edit
+
+HEAD = "import bittensor as bt\nsub = bt.Subtensor()\n"
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("mg = sub.metagraph(netuid=7)", "mg = sub.subnets.metagraph(netuid=7)"),
+        ("b = sub.get_current_block()", "b = sub.block"),
+        (
+            "u = sub.get_uid_for_hotkey_on_subnet('5F', 7, 100)",
+            "u = sub.neurons.uid('5F', 7, block=100)",
+        ),
+        (
+            "x = sub.get_balance(sub.get_hotkey_owner('5F'))",
+            "x = sub.balances.get(sub.neurons.hotkey_owner('5F'))",
+        ),
+    ],
+)
+def test_rewrites_reads(before: str, after: str) -> None:
+    result = fix_content(f"{HEAD}{before}\n", source="a.py")
+    assert result.after == f"{HEAD}{after}\n"
+    assert result.remaining == ()
+
+
+def test_rewrites_text_files() -> None:
+    result = fix_content("bittensor==10.5.0\nbittensor-wallet==4.1\n", source="requirements.txt")
+    assert result.after == "bittensor>=11,<12\n"
+    result = fix_content("btcli wallet list --wallet.name a\n", source="run.sh")
+    assert result.after == "btcli wallet list --wallet a\n"
+
+
+def test_transactions_are_reported_not_rewritten() -> None:
+    code = f"{HEAD}sub.set_weights(wallet=w, netuid=1, uids=[1], weights=[1.0])\n"
+    result = fix_content(code, source="a.py")
+    assert not result.changed
+    assert [f.rule_id for f in result.remaining] == ["legacy-client-method"]
+
+
+def test_is_idempotent_and_preserves_bytes_around_edits() -> None:
+    code = f"{HEAD}# τ comment\r\nname = 'żółć'; b = sub.get_current_block()  # keep\r\n"
+    once = fix_content(code, source="a.py")
+    assert once.after.endswith("name = 'żółć'; b = sub.block  # keep\r\n")
+    assert not fix_content(once.after, source="a.py").changed
+
+
+def test_apply_edits_uses_byte_offsets() -> None:
+    assert apply_edits("τabc", [Edit(2, 3, "X"), Edit(4, 5, "Z")]) == "τXbZ"
