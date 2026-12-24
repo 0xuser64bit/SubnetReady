@@ -1,141 +1,191 @@
-"""Filesystem scanning adapter for the migration doctor.
+"""Filesystem adapter: walk a project, analyze it, and write fixes back.
 
-All filesystem I/O lives here; the domain layer remains pure. The scanner walks
-text files under a root, applies the pure rule engine, and returns a
-:class:`~subnetready.domain.models.ScanResult`.
+All filesystem I/O lives here; the domain layer remains pure.
 """
 
-import json
-from importlib.resources import files
+import fnmatch
+import os
+import sys
+from collections.abc import Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
-from subnetready.domain.models import Finding, ScanResult
-from subnetready.domain.rules import scan_content
+from subnetready.domain.fix import FixResult, fix_content
+from subnetready.domain.models import Finding, Issue, ScanResult, sort_findings
+from subnetready.domain.pyscan import count_references
+from subnetready.domain.rules import PYTHON_SUFFIXES, analyze, is_suppressed
 
-DEFAULT_EXCLUDED_DIRS: tuple[str, ...] = (
-    ".git",
-    ".venv",
-    "venv",
-    "node_modules",
-    "dist",
-    "build",
-    "__pycache__",
-    ".mypy_cache",
-    ".pytest_cache",
-    ".ruff_cache",
-    ".tox",
-    ".eggs",
-)
+if sys.version_info >= (3, 11):
+    import tomllib
+else:
+    import tomli as tomllib
 
+EXCLUDED_DIRS: frozenset[str] = frozenset(
+    {
+        ".git", ".hg", ".venv", "venv", "env", "node_modules", "dist", "build",
+        "site-packages", "__pycache__", ".mypy_cache", ".pytest_cache", ".ruff_cache",
+        ".tox", ".nox", ".eggs",
+    }
+)  # fmt: skip
 SCANNABLE_SUFFIXES: frozenset[str] = frozenset(
     {
-        ".py",
-        ".pyi",
-        ".toml",
-        ".txt",
-        ".md",
-        ".cfg",
-        ".ini",
-        ".yml",
-        ".yaml",
-        ".sh",
-        ".json",
-        ".requirements",
+        ".py", ".pyi", ".toml", ".txt", ".in", ".md", ".mdx", ".rst", ".cfg", ".ini",
+        ".yml", ".yaml", ".sh", ".bash", ".zsh", ".service",
     }
-)
+)  # fmt: skip
+# ``.env`` itself is never opened: it may hold real secrets.
+SCANNABLE_NAMES = (
+    "Makefile", "Dockerfile", "Dockerfile.*", "*.Dockerfile", "Pipfile", "Procfile", "justfile",
+    ".env.example", ".env.sample", ".env.template", "ecosystem*.js", "ecosystem*.json",
+)  # fmt: skip
+MAX_FILE_BYTES = 1024 * 1024
 
-MAX_FILE_BYTES = 512 * 1024
+
+@dataclass(frozen=True, slots=True)
+class ScanConfig:
+    """Options from ``[tool.subnetready]`` merged with the command line."""
+
+    exclude: tuple[str, ...] = ()
+    ignore: frozenset[str] = field(default_factory=frozenset)
 
 
-def load_catalog(name: str) -> dict[str, object]:
-    """Load a checked JSON catalog from the installed package."""
-    resource = files("subnetready.data").joinpath(name)
-    payload: dict[str, object] = json.loads(resource.read_text(encoding="utf-8"))
-    return payload
+def load_config(root: Path) -> ScanConfig:
+    """Read ``[tool.subnetready]`` from the scanned project's ``pyproject.toml``."""
+    path = (root if root.is_dir() else root.parent) / "pyproject.toml"
+    try:
+        payload: dict[str, Any] = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return ScanConfig()
+    table = payload.get("tool", {}).get("subnetready", {})
+    return ScanConfig(
+        exclude=tuple(str(item) for item in table.get("exclude", ())),
+        ignore=frozenset(str(item) for item in table.get("ignore", ())),
+    )
 
 
 def _is_scannable(path: Path) -> bool:
-    if path.suffix in SCANNABLE_SUFFIXES:
-        return True
-    return path.name in {"Makefile", "Dockerfile", "requirements.txt", ".env.example"}
+    return path.suffix.lower() in SCANNABLE_SUFFIXES or any(
+        fnmatch.fnmatch(path.name, pattern) for pattern in SCANNABLE_NAMES
+    )
 
 
-def scan_path(
-    root: Path,
-    *,
-    exclude: tuple[str, ...] = DEFAULT_EXCLUDED_DIRS,
-) -> ScanResult:
-    """Scan all scannable text files under ``root``.
+def _is_excluded(relative: str, patterns: tuple[str, ...]) -> bool:
+    return any(
+        fnmatch.fnmatch(relative, pattern) or relative.startswith(pattern.rstrip("/*") + "/")
+        for pattern in patterns
+    )
 
-    ``root`` may be a directory or a single file. Unreadable, binary, or oversized
-    files are skipped rather than aborting the scan. Findings and visited files
-    are sorted for deterministic output.
-    """
-    root = root.resolve()
+
+def iter_files(root: Path) -> Iterator[Path]:
+    """Yield files below ``root`` in a stable order, pruning vendored directories."""
     if root.is_file():
-        paths = [root]
-    elif root.is_dir():
-        paths = sorted(path for path in root.rglob("*") if path.is_file())
-    else:
-        msg = f"scan path does not exist: {root}"
-        raise FileNotFoundError(msg)
+        yield root
+        return
+    for directory, names, files in os.walk(root, followlinks=False):
+        names[:] = sorted(name for name in names if name not in EXCLUDED_DIRS)
+        for name in sorted(files):
+            yield Path(directory) / name
 
-    excluded = set(exclude)
-    findings: list[Finding] = []
-    files_scanned = 0
-    files_skipped = 0
 
-    for path in paths:
-        if any(part in excluded for part in path.parts):
-            files_skipped += 1
-            continue
-        # The catalog files contain legacy pattern strings by definition; they
-        # are rule definitions, not project code under migration.
-        if path.parent.name == "data" and path.suffix == ".json":
-            files_skipped += 1
-            continue
-        if not _is_scannable(path):
-            files_skipped += 1
+def relative_name(path: Path, root: Path) -> str:
+    """Return the path shown in findings."""
+    return path.name if root.is_file() else path.relative_to(root).as_posix()
+
+
+def _sources(
+    root: Path, config: ScanConfig, issues: list[Issue], skipped: list[str]
+) -> Iterator[tuple[Path, str, str]]:
+    for path in iter_files(root):
+        name = relative_name(path, root)
+        if path.is_symlink() or not _is_scannable(path) or _is_excluded(name, config.exclude):
+            skipped.append(name)
             continue
         try:
             if path.stat().st_size > MAX_FILE_BYTES:
-                files_skipped += 1
+                skipped.append(name)
+                issues.append(Issue(name, f"larger than {MAX_FILE_BYTES // 1024} KiB"))
                 continue
-            text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            files_skipped += 1
+            # newline="" keeps CRLF files byte-exact for the fixer.
+            with path.open(encoding="utf-8", newline="") as handle:
+                yield path, name, handle.read()
+        except UnicodeDecodeError:
+            skipped.append(name)
+            issues.append(Issue(name, "not valid UTF-8"))
+        except OSError as error:
+            skipped.append(name)
+            issues.append(Issue(name, error.strerror or "unreadable"))
+
+
+def scan_path(root: Path, config: ScanConfig | None = None) -> ScanResult:
+    """Scan every supported file under ``root``, which may be a single file.
+
+    Files that cannot be analyzed are listed as issues instead of aborting the
+    scan, so incomplete coverage is always visible.
+    """
+    root = root.resolve()
+    if not root.exists():
+        msg = f"scan path does not exist: {root}"
+        raise FileNotFoundError(msg)
+    config = config or load_config(root)
+    findings: list[Finding] = []
+    issues: list[Issue] = []
+    skipped: list[str] = []
+    scanned = suppressed = references = 0
+    configures_verifier = False
+    for _, name, text in _sources(root, config, issues, skipped):
+        scanned += 1
+        configures_verifier |= name.endswith(PYTHON_SUFFIXES) and "configure_verifier(" in text
+        try:
+            found = analyze(text, source=name)
+        except SyntaxError as error:
+            issues.append(Issue(name, f"does not parse: {error.msg} (line {error.lineno})"))
             continue
-
-        files_scanned += 1
-        if root.is_file():
-            relative = path.name
-        else:
-            try:
-                relative = path.relative_to(root).as_posix()
-            except ValueError:
-                relative = str(path)
-        findings.extend(scan_content(text, source=relative))
-
-    findings.sort(
-        key=lambda finding: (
-            finding.severity.rank,
-            finding.source,
-            finding.line,
-            finding.rule_id,
-            finding.column,
-        )
-    )
+        if name.endswith(PYTHON_SUFFIXES) and "bittensor" in text:
+            references += count_references(text)
+        lines = text.splitlines()
+        for finding in found:
+            if finding.rule_id in config.ignore or is_suppressed(finding, lines):
+                suppressed += 1
+            else:
+                findings.append(finding)
+    if configures_verifier:
+        # One startup call covers every ``verify`` in the project.
+        findings = [f for f in findings if f.rule_id != "auth-unpinned-scheme"]
     return ScanResult(
-        findings=tuple(findings),
-        files_scanned=files_scanned,
-        files_skipped=files_skipped,
+        findings=sort_findings(findings),
+        files_scanned=scanned,
+        files_skipped=len(skipped),
+        issues=tuple(issues),
+        suppressed=suppressed,
+        references_checked=references,
     )
+
+
+def fix_path(root: Path, *, write: bool, config: ScanConfig | None = None) -> list[FixResult]:
+    """Fix every file under ``root``; files are only written when ``write`` is set."""
+    root = root.resolve()
+    config = config or load_config(root)
+    results: list[FixResult] = []
+    for path, name, text in _sources(root, config, [], []):
+        try:
+            result = fix_content(text, source=name)
+        except SyntaxError:
+            continue
+        if result.changed or result.remaining:
+            results.append(result)
+        if write and result.changed:
+            with path.open("w", encoding="utf-8", newline="") as handle:
+                handle.write(result.after)
+    return results
 
 
 __all__ = [
-    "DEFAULT_EXCLUDED_DIRS",
+    "EXCLUDED_DIRS",
     "MAX_FILE_BYTES",
-    "SCANNABLE_SUFFIXES",
-    "load_catalog",
+    "ScanConfig",
+    "fix_path",
+    "iter_files",
+    "load_config",
     "scan_path",
 ]

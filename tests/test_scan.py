@@ -1,75 +1,85 @@
-"""Behavior tests for the filesystem scanner adapter."""
+"""Filesystem scanning."""
 
 from pathlib import Path
 
-from subnetready.infrastructure.scan import load_catalog, scan_path
+import pytest
+
+from subnetready.infrastructure.scan import MAX_FILE_BYTES, fix_path, scan_path
+
+LEGACY = "import bittensor as bt\nbt.Axon()\n"
 
 
-def _write(path: Path, text: str) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    return path
-
-
-def test_scan_path_finds_findings_in_tree(tmp_path: Path) -> None:
-    _write(tmp_path / "legacy.py", "import bittensor as bt\nsub = bt.AsyncSubtensor()\n")
+def test_reports_relative_paths_and_skips_vendored_directories(tmp_path: Path) -> None:
+    for name in ("neurons/miner.py", ".venv/lib/x.py", "node_modules/y.py", "build/z.py"):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(LEGACY)
     result = scan_path(tmp_path)
+    assert [finding.source for finding in result.findings] == ["neurons/miner.py"]
     assert result.files_scanned == 1
-    assert any(item.rule_id == "async-subtensor" for item in result.findings)
 
 
-def test_scan_path_skips_excluded_directories(tmp_path: Path) -> None:
-    _write(tmp_path / ".venv" / "legacy.py", "bt.AsyncSubtensor()\n")
-    _write(tmp_path / "src" / "legacy.py", "bt.AsyncSubtensor()\n")
+def test_a_project_inside_a_directory_named_like_an_excluded_one(tmp_path: Path) -> None:
+    root = tmp_path / "build" / "subnet"
+    root.mkdir(parents=True)
+    (root / "a.py").write_text(LEGACY)
+    assert len(scan_path(root).findings) == 1
+
+
+def test_single_file(tmp_path: Path) -> None:
+    path = tmp_path / "miner.py"
+    path.write_text(LEGACY)
+    assert scan_path(path).findings[0].source == "miner.py"
+
+
+def test_unanalyzable_files_become_issues(tmp_path: Path) -> None:
+    (tmp_path / "py2.py").write_text("print 'x'\n")
+    (tmp_path / "latin.py").write_bytes(b"x = '\xe9'\n")
+    (tmp_path / "huge.py").write_text("#" * (MAX_FILE_BYTES + 1))
+    (tmp_path / "ok.py").write_text(LEGACY)
     result = scan_path(tmp_path)
-    assert result.files_scanned == 1
-    assert result.files_skipped >= 1
-    assert all(item.source == "src/legacy.py" for item in result.findings)
+    assert {issue.source for issue in result.issues} == {"py2.py", "latin.py", "huge.py"}
+    assert len(result.findings) == 1
 
 
-def test_scan_path_skips_binary_and_non_scannable(tmp_path: Path) -> None:
-    _write(tmp_path / "module.py", "bt.logging.info('x')\n")
-    (tmp_path / "blob.bin").write_bytes(b"\x00\xff\x00")
+def test_real_env_files_are_never_read(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("BT_SUBTENSOR_NETWORK=test\n")
+    (tmp_path / ".env.example").write_text("BT_SUBTENSOR_NETWORK=test\n")
+    assert [f.source for f in scan_path(tmp_path).findings] == [".env.example"]
+
+
+def test_configuration_excludes_paths_and_rules(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.subnetready]\nexclude = ["legacy/"]\nignore = ["legacy-logging"]\n'
+    )
+    (tmp_path / "legacy").mkdir()
+    (tmp_path / "legacy" / "a.py").write_text(LEGACY)
+    (tmp_path / "b.py").write_text("import bittensor as bt\nbt.logging.info('x')\n")
     result = scan_path(tmp_path)
-    assert result.files_scanned == 1
-    assert result.files_skipped == 1
-
-
-def test_scan_path_single_file(tmp_path: Path) -> None:
-    target = _write(tmp_path / "one.py", "from bittensor_wallet import Wallet\n")
-    result = scan_path(target)
-    assert result.files_scanned == 1
-    assert result.findings[0].rule_id == "legacy-wallet-package"
-    assert result.findings[0].source == "one.py"
-
-
-def test_scan_path_missing_raises(tmp_path: Path) -> None:
-    try:
-        scan_path(tmp_path / "missing")
-    except FileNotFoundError:
-        return
-    raise AssertionError("expected FileNotFoundError")
-
-
-def test_load_catalog_returns_rules() -> None:
-    catalog = load_catalog("rules.json")
-    assert catalog["schema_version"] == 1
-    assert isinstance(catalog["rules"], list)
-
-
-def test_scan_skips_catalog_data_files(tmp_path: Path) -> None:
-    data_dir = tmp_path / "data"
-    _write(data_dir / "rules.json", '{"pattern": "bt.AsyncSubtensor()"}\n')
-    _write(tmp_path / "app.py", "client = bt.Subtensor()\n")
-    result = scan_path(tmp_path)
-    assert result.files_scanned == 1
-    assert result.files_skipped == 1
     assert result.findings == ()
+    assert result.suppressed == 1
 
 
-def test_scan_result_is_deterministic(tmp_path: Path) -> None:
-    _write(tmp_path / "a.py", "bt.logging.info('a')\n")
-    _write(tmp_path / "b.py", "bt.logging.info('b')\n")
-    first = scan_path(tmp_path)
-    second = scan_path(tmp_path)
-    assert [item.source for item in first.findings] == [item.source for item in second.findings]
+def test_one_configure_verifier_call_covers_the_project(tmp_path: Path) -> None:
+    verify = "import bittensor as bt\nbt.http_auth.verify(h, b, method='POST', path='/')\n"
+    (tmp_path / "auth.py").write_text(verify)
+    assert "auth-unpinned-scheme" in {f.rule_id for f in scan_path(tmp_path).findings}
+    (tmp_path / "main.py").write_text(
+        "from bittensor.http_auth import configure_verifier\nconfigure_verifier('sr25519')\n"
+    )
+    assert "auth-unpinned-scheme" not in {f.rule_id for f in scan_path(tmp_path).findings}
+
+
+def test_fix_only_writes_when_asked_and_keeps_line_endings(tmp_path: Path) -> None:
+    path = tmp_path / "a.py"
+    before = b"import bittensor as bt\r\nb = bt.Subtensor().get_current_block()\r\n"
+    path.write_bytes(before)
+    assert fix_path(tmp_path, write=False)[0].changed
+    assert path.read_bytes() == before
+    fix_path(tmp_path, write=True)
+    assert path.read_bytes() == before.replace(b"get_current_block()", b"block")
+
+
+def test_missing_path() -> None:
+    with pytest.raises(FileNotFoundError):
+        scan_path(Path("does-not-exist"))

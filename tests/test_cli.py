@@ -3,57 +3,101 @@
 import json
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from subnetready.cli.app import app
+from subnetready.domain.version import get_version
 
 runner = CliRunner()
+
+
+LEGACY = "import bittensor as bt\nb = bt.Subtensor().get_current_block()\n"
+CLEAN = "import bittensor as bt\nclient = bt.Subtensor()\n"
 
 
 def test_help_lists_commands() -> None:
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
-    for command in ("scan", "diagnose", "doctor", "btauth"):
+    for command in ("scan", "fix", "explain", "doctor", "btauth"):
         assert command in result.stdout
-    assert "Developer infrastructure toolkit" in result.stdout
 
 
 def test_version_option() -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "subnetready 0.1.0" in result.stdout
+    assert f"subnetready {get_version()}" in result.stdout
 
 
-def test_scan_json_reports_findings(tmp_path: Path) -> None:
-    (tmp_path / "legacy.py").write_text("sub = bt.AsyncSubtensor()\n", encoding="utf-8")
-    result = runner.invoke(app, ["scan", str(tmp_path), "--json"])
-    assert result.exit_code == 0
-    payload = json.loads(result.stdout)
-    assert payload["files_scanned"] == 1
-    assert any(item["rule_id"] == "async-subtensor" for item in payload["findings"])
+def test_scan_exit_code_follows_fail_on(tmp_path: Path) -> None:
+    (tmp_path / "legacy.py").write_text(LEGACY)
+    assert runner.invoke(app, ["scan", str(tmp_path)]).exit_code == 1
+    assert runner.invoke(app, ["scan", str(tmp_path), "--fail-on", "never"]).exit_code == 0
+    assert runner.invoke(app, ["scan", str(tmp_path / "missing")]).exit_code == 2
+
+
+@pytest.mark.parametrize("output", ["json", "sarif"])
+def test_scan_json_formats_are_valid_json(tmp_path: Path, output: str) -> None:
+    (tmp_path / "legacy.py").write_text(LEGACY)
+    result = runner.invoke(app, ["scan", str(tmp_path), "--format", output])
+    assert "legacy-client-method" in json.dumps(json.loads(result.stdout))
+
+
+def test_scan_text(tmp_path: Path) -> None:
+    (tmp_path / "legacy.py").write_text(LEGACY)
+    result = runner.invoke(app, ["scan", str(tmp_path)])
+    assert "legacy.py" in result.stdout
+    assert "1 can be rewritten" in result.stdout
 
 
 def test_scan_clean_project(tmp_path: Path) -> None:
-    (tmp_path / "clean.py").write_text("client = bt.Subtensor()\n", encoding="utf-8")
+    (tmp_path / "clean.py").write_text(CLEAN)
     result = runner.invoke(app, ["scan", str(tmp_path)])
     assert result.exit_code == 0
-    assert "No v10-era patterns found" in result.stdout
+    assert "No problems found" in result.stdout
 
 
-def test_diagnose_alias_runs_scan(tmp_path: Path) -> None:
-    (tmp_path / "legacy.py").write_text("x = bt.Axon()\n", encoding="utf-8")
+def test_baseline_hides_known_findings(tmp_path: Path) -> None:
+    (tmp_path / "legacy.py").write_text(LEGACY)
+    baseline = tmp_path / "baseline.json"
+    args = ["scan", str(tmp_path)]
+    assert runner.invoke(app, [*args, "--write-baseline", str(baseline)]).exit_code == 0
+    assert runner.invoke(app, [*args, "--baseline", str(baseline)]).exit_code == 0
+    (tmp_path / "new.py").write_text(LEGACY)
+    assert runner.invoke(app, [*args, "--baseline", str(baseline)]).exit_code == 1
+
+
+def test_diagnose_never_fails(tmp_path: Path) -> None:
+    (tmp_path / "legacy.py").write_text(LEGACY)
     result = runner.invoke(app, ["diagnose", str(tmp_path), "--json"])
     assert result.exit_code == 0
-    payload = json.loads(result.stdout)
-    assert any(item["rule_id"] == "removed-neuron-networking" for item in payload["findings"])
+    assert json.loads(result.stdout)["findings"]
 
 
-def test_doctor_json_lists_rules() -> None:
-    result = runner.invoke(app, ["doctor", "--json"])
-    assert result.exit_code == 0
-    payload = json.loads(result.stdout)
-    assert payload["capability"] == "sdk-compatibility-doctor"
-    assert payload["rule_count"] >= 10
+def test_fix_shows_a_diff_then_writes(tmp_path: Path) -> None:
+    path = tmp_path / "legacy.py"
+    path.write_text(LEGACY)
+    assert runner.invoke(app, ["fix", str(tmp_path), "--check"]).exit_code == 1
+    preview = runner.invoke(app, ["fix", str(tmp_path)])
+    assert "+b = bt.Subtensor().block" in preview.stdout
+    assert path.read_text() == LEGACY
+    assert runner.invoke(app, ["fix", str(tmp_path), "--write"]).exit_code == 0
+    assert path.read_text().endswith("b = bt.Subtensor().block\n")
+    assert runner.invoke(app, ["fix", str(tmp_path), "--check"]).exit_code == 0
+
+
+def test_explain() -> None:
+    result = runner.invoke(app, ["explain", "get_balance", "--json"])
+    assert json.loads(result.stdout)["status"] == "removed"
+    assert runner.invoke(app, ["explain", "bt.Nope"]).exit_code == 1
+
+
+def test_doctor() -> None:
+    payload = json.loads(runner.invoke(app, ["doctor", "--json"]).stdout)
+    assert payload["rule_count"] == len(payload["rules"])
+    assert runner.invoke(app, ["doctor"]).exit_code == 0
+    assert "Example" in runner.invoke(app, ["doctor", "legacy-logging"]).stdout
+    assert runner.invoke(app, ["doctor", "nope"]).exit_code == 2
 
 
 def test_btauth_golden_json_matches() -> None:

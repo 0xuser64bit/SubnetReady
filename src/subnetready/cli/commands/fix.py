@@ -1,0 +1,74 @@
+"""``subnetready fix`` — rewrite what is mechanical, and only what verifies."""
+
+import difflib
+from pathlib import Path
+from typing import Annotated
+
+import typer
+from rich.console import Console
+from rich.markup import escape
+from rich.syntax import Syntax
+
+from subnetready.cli.commands.scan import ScanPath
+from subnetready.domain.fix import FixResult
+from subnetready.infrastructure.scan import fix_path
+
+WriteFlag = Annotated[
+    bool, typer.Option("--write", help="Change files. Without it, only the diff is shown.")
+]
+CheckFlag = Annotated[
+    bool, typer.Option("--check", help="Exit 1 if anything would change; print no diff.")
+]
+
+
+def unified_diff(result: FixResult) -> str:
+    """Return the change to one file as a unified diff."""
+    return "".join(
+        difflib.unified_diff(
+            result.before.splitlines(keepends=True),
+            result.after.splitlines(keepends=True),
+            f"a/{result.source}",
+            f"b/{result.source}",
+        )
+    )
+
+
+def register(app: typer.Typer) -> None:
+    """Register the fix command on the Typer app."""
+
+    @app.command(name="fix")
+    def fix(path: ScanPath = Path("."), write: WriteFlag = False, check: CheckFlag = False) -> None:
+        """Rewrite mechanical v10 → v11 changes; shows a diff unless --write is given.
+
+        A rewrite is kept only if the file still parses and the result has no
+        new finding. Transactions are reported, never rewritten.
+        """
+        if write and check:
+            msg = "--write and --check cannot be combined"
+            raise typer.BadParameter(msg)
+        console = Console()
+        results = fix_path(path, write=write)
+        changed = [result for result in results if result.changed]
+        if not write and not check:
+            for result in changed:
+                diff = unified_diff(result)
+                if console.is_terminal:
+                    console.print(Syntax(diff, "diff", background_color="default"))
+                else:
+                    typer.echo(diff, nl=False)
+        rewrites = sum(len(result.applied) for result in changed)
+        remaining = sum(len(result.remaining) for result in results)
+        verb = "Applied" if write else "Would apply"
+        # Status goes to stderr so stdout stays a patch that ``git apply`` accepts.
+        status = Console(stderr=True)
+        status.print(
+            f"{verb} {rewrites} rewrites in {len(changed)} files; "
+            f"{remaining} findings need a decision from you."
+        )
+        for result in changed if write else ():
+            status.print(f"  [green]rewrote[/] {escape(result.source)}")
+        if check and changed:
+            raise typer.Exit(1)
+
+
+__all__ = ["register", "unified_diff"]

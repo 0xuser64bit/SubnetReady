@@ -1,7 +1,7 @@
 """Command-line interface for SubnetReady.
 
-The CLI exposes project diagnostics for Bittensor SDK v11 migration: a static
-scanner, a machine-readable doctor report, and a btauth/1 payload inspector.
+Commands stay thin: they parse options, call the domain or infrastructure
+layer, and render the result.
 """
 
 from pathlib import Path
@@ -9,13 +9,13 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-from subnetready.cli.commands import btauth, doctor, scan
-from subnetready.cli.commands.scan import JsonFlag, ScanPath
+from subnetready.cli.commands import btauth, doctor, explain, fix, scan
+from subnetready.cli.commands.scan import FailOn, JsonFlag, OutputFormat, ScanPath
 from subnetready.domain.version import get_version
 
 app = typer.Typer(
     name="subnetready",
-    help="Developer infrastructure toolkit for Bittensor SDK v11.",
+    help="Migrate a Bittensor subnet to SDK v11, and check that the v11 code is real.",
     add_completion=False,
     no_args_is_help=True,
 )
@@ -43,10 +43,11 @@ def main_callback(
     """Root callback for global options."""
 
 
-@app.command(name="diagnose")
+@app.command(name="diagnose", hidden=True)
 def diagnose(path: ScanPath = Path("."), json_output: JsonFlag = False) -> None:
-    """Alias for ``scan`` (kept for compatibility with the foundation CLI)."""
-    scan.run_scan(path, json_output=json_output, console=console)
+    """Report like ``scan`` but always exit 0 (kept for older scripts)."""
+    output = OutputFormat.JSON if json_output else OutputFormat.TEXT
+    scan.run_scan(path, output=output, fail_on=FailOn.NEVER, console=console)
 
 
 def main() -> None:
@@ -55,6 +56,8 @@ def main() -> None:
 
 
 scan.register(app)
+fix.register(app)
+explain.register(app)
 doctor.register(app)
 btauth.register(app)
 

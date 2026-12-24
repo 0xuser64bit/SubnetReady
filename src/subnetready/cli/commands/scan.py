@@ -1,87 +1,197 @@
-"""``subnetready scan`` — scan a project for v10-era Bittensor assumptions."""
+"""``subnetready scan`` — check a project against the real v11 surface."""
 
 import json
+from enum import Enum
 from pathlib import Path
 from typing import Annotated
 
 import typer
 from rich.console import Console
-from rich.table import Table
+from rich.markup import escape
 
-from subnetready.domain.models import ScanResult
+from subnetready.domain.models import ScanResult, Severity
+from subnetready.domain.report import (
+    fingerprint,
+    new_findings,
+    to_github,
+    to_markdown,
+    to_sarif,
+)
+from subnetready.domain.surface import get_surface
+from subnetready.domain.version import get_version
 from subnetready.infrastructure.scan import scan_path
 
 ScanPath = Annotated[
     Path,
     typer.Argument(
-        help="File or directory to scan (defaults to the current directory).",
+        help="File or directory to check (defaults to the current directory).",
         exists=True,
-        file_okay=True,
-        dir_okay=True,
         readable=True,
         resolve_path=True,
     ),
 ]
-JsonFlag = Annotated[bool, typer.Option("--json", help="Emit machine-readable JSON.")]
+JsonFlag = Annotated[bool, typer.Option("--json", help="Shorthand for --format json.")]
 
-_SEVERITY_COLORS = {
-    "critical": "bold red",
-    "high": "red",
-    "medium": "yellow",
-    "low": "green",
+SEVERITY_COLORS = {
+    Severity.CRITICAL: "bold red",
+    Severity.HIGH: "red",
+    Severity.MEDIUM: "yellow",
+    Severity.LOW: "cyan",
 }
 
 
+class OutputFormat(str, Enum):
+    """How ``scan`` prints its results."""
+
+    TEXT = "text"
+    JSON = "json"
+    SARIF = "sarif"
+    GITHUB = "github"
+    MARKDOWN = "markdown"
+
+
+class FailOn(str, Enum):
+    """The lowest severity that makes ``scan`` exit 1."""
+
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+    NEVER = "never"
+
+
+FormatOpt = Annotated[OutputFormat, typer.Option("--format", "-f", help="Output format.")]
+FailOnOpt = Annotated[
+    FailOn, typer.Option("--fail-on", help="Exit 1 when a finding is at least this severe.")
+]
+BaselineOpt = Annotated[
+    Path | None,
+    typer.Option("--baseline", help="Ignore findings recorded in this file.", dir_okay=False),
+]
+WriteBaselineOpt = Annotated[
+    Path | None,
+    typer.Option("--write-baseline", help="Record current findings and exit.", dir_okay=False),
+]
+
+
 def render_scan(result: ScanResult, *, console: Console) -> None:
-    """Render a scan result as a Rich table."""
-    if not result.findings:
-        console.print(
-            f"[green]No v10-era patterns found.[/green] Scanned {result.files_scanned} file(s)."
-        )
-        return
-
-    table = Table(title="Bittensor v11 migration findings", show_lines=True)
-    table.add_column("Severity", style="bold")
-    table.add_column("Location")
-    table.add_column("Rule")
-    table.add_column("Fix")
-
+    """Print findings grouped by file, followed by a one-paragraph verdict."""
+    current = ""
     for finding in result.findings:
-        color = _SEVERITY_COLORS.get(finding.severity.value, "white")
-        table.add_row(
-            f"[{color}]{finding.severity.value.upper()}[/{color}]",
-            f"{finding.source}:{finding.line}",
-            f"{finding.title}\n[dim]{finding.matched}[/dim]",
-            finding.replacement,
+        if finding.source != current:
+            current = finding.source
+            console.print(f"\n[bold underline]{escape(current)}[/]")
+        color = SEVERITY_COLORS[finding.severity]
+        location = f"{finding.line}:{finding.column}"
+        notes = "".join(
+            f" [dim]({note})[/]"
+            for note, shown in (
+                ("likely", finding.confidence.value == "likely"),
+                ("fixable", finding.fixable),
+            )
+            if shown
         )
+        console.print(
+            f"  [dim]{location:>7}[/]  [{color}]{finding.severity.value:<8}[/]  "
+            f"{escape(finding.message)} [dim]{finding.rule_id}[/]{notes}",
+            soft_wrap=True,
+        )
+        console.print(f"           [green]→[/] {escape(finding.replacement)}", soft_wrap=True)
 
-    console.print(table)
-    counts = ", ".join(f"{key}: {value}" for key, value in result.counts.items() if value)
-    console.print(
-        f"Scanned {result.files_scanned} file(s); {len(result.findings)} finding(s). {counts}"
+    for issue in result.issues:
+        console.print(f"[yellow]Not analyzed:[/] {escape(issue.source)}: {escape(issue.problem)}")
+
+    sdk = get_surface().version
+    checked = (
+        f"{result.files_scanned} files and {result.references_checked} SDK references "
+        f"against bittensor {sdk}"
     )
-    console.print(
-        "[dim]Findings are static checks. Verify changes with the official docs: "
-        "https://www.bittensor.com/docs/migration[/dim]"
-    )
+    if not result.findings:
+        console.print(f"[green]No problems found.[/] Checked {checked}.")
+        return
+    counts = ", ".join(f"{count} {name}" for name, count in result.counts.items() if count)
+    console.print(f"\n[bold]{len(result.findings)} findings[/] ({counts}). Checked {checked}.")
+    fixable = sum(finding.fixable for finding in result.findings)
+    if fixable:
+        console.print(f"{fixable} can be rewritten: [bold]subnetready fix[/] shows the diff.")
 
 
-def run_scan(path: Path, *, json_output: bool, console: Console) -> None:
+def exit_code(result: ScanResult, fail_on: FailOn) -> int:
+    """Return 1 when any finding reaches the threshold."""
+    if fail_on is FailOn.NEVER:
+        return 0
+    return int(bool(result.at_or_above(Severity(fail_on.value))))
+
+
+def run_scan(
+    path: Path,
+    *,
+    output: OutputFormat = OutputFormat.TEXT,
+    fail_on: FailOn = FailOn.HIGH,
+    baseline: Path | None = None,
+    write_baseline: Path | None = None,
+    console: Console,
+) -> None:
     """Implementation shared by the ``scan`` and ``diagnose`` commands."""
     result = scan_path(path)
-    if json_output:
-        console.print_json(json.dumps(result.as_dict(), indent=2))
-    else:
+    if write_baseline is not None:
+        prints = sorted(fingerprint(finding) for finding in result.findings)
+        write_baseline.write_text(json.dumps({"fingerprints": prints}, indent=2) + "\n")
+        console.print(f"Recorded {len(prints)} findings in {escape(str(write_baseline))}.")
+        return
+    if baseline is not None:
+        result, known = _without_baseline(result, baseline)
+        if output is OutputFormat.TEXT:
+            console.print(f"[dim]{known} known findings hidden by the baseline.[/]")
+
+    if output is OutputFormat.TEXT:
         render_scan(result, console=console)
+    elif output is OutputFormat.JSON:
+        typer.echo(json.dumps(result.as_dict(), indent=2))
+    elif output is OutputFormat.SARIF:
+        typer.echo(json.dumps(to_sarif(result, version=get_version()), indent=2))
+    elif output is OutputFormat.GITHUB:
+        if text := to_github(result):
+            typer.echo(text)
+    else:
+        typer.echo(to_markdown(result))
+    raise typer.Exit(exit_code(result, fail_on))
+
+
+def _without_baseline(result: ScanResult, baseline: Path) -> tuple[ScanResult, int]:
+    try:
+        prints = json.loads(baseline.read_text(encoding="utf-8"))["fingerprints"]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        msg = f"cannot read baseline {baseline}: {error}"
+        raise typer.BadParameter(msg) from error
+    fresh, known = new_findings(result.findings, prints)
+    return result.with_findings(tuple(fresh)), known
 
 
 def register(app: typer.Typer) -> None:
     """Register the scan command on the Typer app."""
 
     @app.command(name="scan")
-    def scan(path: ScanPath = Path("."), json_output: JsonFlag = False) -> None:
-        """Scan a file or directory for v10-era Bittensor SDK assumptions."""
-        run_scan(path, json_output=json_output, console=Console())
+    def scan(
+        path: ScanPath = Path("."),
+        output: FormatOpt = OutputFormat.TEXT,
+        json_output: JsonFlag = False,
+        fail_on: FailOnOpt = FailOn.HIGH,
+        baseline: BaselineOpt = None,
+        write_baseline: WriteBaselineOpt = None,
+    ) -> None:
+        """Find v10 leftovers and v11 code that does not match the real SDK.
+
+        Exits 1 when a finding reaches --fail-on, so it can gate CI directly.
+        """
+        run_scan(
+            path,
+            output=OutputFormat.JSON if json_output else output,
+            fail_on=fail_on,
+            baseline=baseline,
+            write_baseline=write_baseline,
+            console=Console(),
+        )
 
 
-__all__ = ["JsonFlag", "ScanPath", "register", "render_scan", "run_scan"]
+__all__ = ["FailOn", "JsonFlag", "OutputFormat", "ScanPath", "register", "render_scan", "run_scan"]
