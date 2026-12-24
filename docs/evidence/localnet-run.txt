@@ -1,0 +1,19 @@
+[13:52:28] connected to ws://127.0.0.1:9944 at block 2472
+[13:52:30] ok: funded 5HVfU4v3
+[13:52:31] ok: funded 5FgWTRYF
+[13:52:34] ok: subnet registered
+[13:52:34] the new subnet is netuid 6
+[13:52:36] ok: subnet started
+[13:52:38]    retrying: Admin operation is prohibited during the protected weights window
+[13:53:35] ok: commit-reveal off
+[13:53:38] ok: miner registered
+[13:53:39] ok: miner announced
+[13:53:39] miner 5FgWTRYFB9xxgMw3fWjQCACk4NUSu6ucBSv97RqPUHnvSMEn is serving http://127.0.0.1:8091/generate
+[13:53:40] scores by uid: {1: 0.9986353020824027}
+[13:53:40] waiting for the chain's weight rate limit (100 blocks after registration)
+[13:53:42] ok: weights submitted
+[13:53:42] ok: weights visible on chain
+[13:53:42] on-chain weights: {0: {1: 1.0}}
+[13:53:42] miner stays up for 12s; attack it with:
+  subnetready btauth probe http://127.0.0.1:8091/generate --receiver 5FgWTRYFB9xxgMw3fWjQCACk4NUSu6ucBSv97RqPUHnvSMEn --dev-uri //owner1798100548418791000
+[13:53:54] PASSED

@@ -1,0 +1,16 @@
+pass  A correctly signed request is accepted     200
+pass  Unusual JSON spacing still verifies        200
+pass  A percent-encoded query still verifies     200
+pass  No headers                                 403
+pass  Body changed after signing                 401
+pass  Query added after signing                  401
+pass  Signed for another miner                   401
+pass  No receiver named                          401
+pass  Signed five minutes ago                    401
+pass  Dated five minutes ahead                   401
+pass  Claims another hotkey                      403
+pass  Claims another signature scheme            401
+pass  Nonce is not a number                      401
+pass  The same request sent twice                401
+
+14 of 14 checks passed.
