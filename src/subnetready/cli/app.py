@@ -9,7 +9,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-from subnetready.cli.commands import btauth, doctor, explain, fix, scan
+from subnetready.cli.commands import btauth, doctor, explain, fix, mcp, scan
 from subnetready.cli.commands.scan import FailOn, JsonFlag, OutputFormat, ScanPath
 from subnetready.domain.version import get_version
 
@@ -60,6 +60,7 @@ fix.register(app)
 explain.register(app)
 doctor.register(app)
 btauth.register(app)
+mcp.register(app)
 
 
 __all__ = ["app", "diagnose", "main", "version_callback"]

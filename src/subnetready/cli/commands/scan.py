@@ -77,7 +77,7 @@ WriteBaselineOpt = Annotated[
 def render_scan(result: ScanResult, *, console: Console) -> None:
     """Print findings grouped by file, followed by a one-paragraph verdict."""
     current = ""
-    for finding in result.findings:
+    for finding in sorted(result.findings, key=lambda f: (f.source, f.line, f.column)):
         if finding.source != current:
             current = finding.source
             console.print(f"\n[bold underline]{escape(current)}[/]")
@@ -107,10 +107,12 @@ def render_scan(result: ScanResult, *, console: Console) -> None:
         f"against bittensor {sdk}"
     )
     if not result.findings:
-        console.print(f"[green]No problems found.[/] Checked {checked}.")
+        console.print(f"[green]No problems found.[/] Checked {checked}.", soft_wrap=True)
         return
     counts = ", ".join(f"{count} {name}" for name, count in result.counts.items() if count)
-    console.print(f"\n[bold]{len(result.findings)} findings[/] ({counts}). Checked {checked}.")
+    console.print(
+        f"\n[bold]{len(result.findings)} findings[/] ({counts}). Checked {checked}.", soft_wrap=True
+    )
     fixable = sum(finding.fixable for finding in result.findings)
     if fixable:
         console.print(f"{fixable} can be rewritten: [bold]subnetready fix[/] shows the diff.")
