@@ -1,0 +1,27 @@
+name: SDK drift
+
+# Bittensor ships often. Each week, compare the recorded surface with the pinned
+# release, and see whether a newer release changes what the checker knows.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  newest-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Compare the newest release with the recorded surface
+        run: |
+          uv lock --upgrade-package bittensor
+          uv pip install --quiet --no-deps --target .cache/bittensor-v10 bittensor==10.5.0
+          UV_PROJECT_ENVIRONMENT=.venv-sdk uv run --with "bittensor>=11.3.17,<12" \
+            python scripts/build_surface.py --v10 .cache/bittensor-v10 \
+            --out src/subnetready/data/sdk-surface.json --check

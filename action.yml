@@ -1,0 +1,42 @@
+name: SubnetReady
+description: Check that a Bittensor subnet is on SDK v11, and that its v11 code matches the real SDK.
+author: SubnetReady contributors
+branding:
+  icon: check-circle
+  color: gray-dark
+
+inputs:
+  path:
+    description: File or directory to check.
+    default: "."
+  fail-on:
+    description: "Lowest severity that fails the job: critical, high, medium, low, or never."
+    default: high
+  baseline:
+    description: Baseline file with findings to ignore.
+    default: ""
+  sarif-file:
+    description: Where to write a SARIF report for github/codeql-action/upload-sarif.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Install uv
+      uses: astral-sh/setup-uv@v5
+      with:
+        enable-cache: false
+    - name: Run SubnetReady
+      shell: bash
+      env:
+        # Inputs travel through the environment so they are never parsed as shell code.
+        SR_PATH: ${{ inputs.path }}
+        SR_FAIL_ON: ${{ inputs.fail-on }}
+        SR_BASELINE: ${{ inputs.baseline }}
+        SR_SARIF: ${{ inputs.sarif-file }}
+      run: |
+        set -euo pipefail
+        run() { uvx --quiet --from "$GITHUB_ACTION_PATH" subnetready scan "$SR_PATH" ${SR_BASELINE:+--baseline "$SR_BASELINE"} "$@"; }
+        run --format markdown --fail-on never | head -c 900000 >> "$GITHUB_STEP_SUMMARY"
+        if [ -n "$SR_SARIF" ]; then run --format sarif --fail-on never > "$SR_SARIF"; fi
+        run --format github --fail-on "$SR_FAIL_ON"

@@ -35,7 +35,63 @@ jobs:
           cache-dependency-glob: uv.lock
 
       - name: Sync dependencies
-        run: uv sync --all-groups --frozen
+        run: uv sync --frozen
 
       - name: Run verification gate
         run: make check
+
+  sdk:
+    name: Against the real SDK
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Compare the checker with bittensor
+        run: make test-sdk
+      - name: Check that the recorded surface is current
+        run: make surface-check
+
+  action:
+    name: The published action
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Passes on clean v11 code
+        uses: ./
+        with:
+          path: tests/fixtures/v11_subnet
+      - name: Fails on v10 code
+        id: legacy
+        continue-on-error: true
+        uses: ./
+        with:
+          path: tests/fixtures/v10_subnet
+          sarif-file: legacy.sarif
+      - name: Verify the outcome
+        env:
+          OUTCOME: ${{ steps.legacy.outcome }}
+        run: |
+          test "$OUTCOME" = failure
+          python3 -c "import json; assert json.load(open('legacy.sarif'))['runs'][0]['results']"
+
+  web:
+    name: Web playground
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build

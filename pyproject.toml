@@ -88,6 +88,7 @@ docstring-code-format = true
 [tool.mypy]
 python_version = "3.10"
 files = ["src", "tests", "scripts"]
+exclude = ["tests/fixtures/"]
 strict = true
 warn_unreachable = true
 pretty = true
@@ -96,3 +97,7 @@ show_error_codes = true
 [[tool.mypy.overrides]]
 module = ["typer", "rich", "rich.*", "bittensor", "bittensor.*", "tomli"]
 ignore_missing_imports = true
+
+[tool.subnetready]
+# These files contain v10 code on purpose.
+exclude = ["tests/", "docs/", ".github/", "Makefile", "src/subnetready/data/", "web/", ".claude/", ".agents/", "CHANGELOG.md", "README.md"]

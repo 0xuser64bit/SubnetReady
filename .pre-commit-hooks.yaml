@@ -1,0 +1,6 @@
+- id: subnetready
+  name: SubnetReady
+  description: Check Bittensor code against the real SDK v11.
+  entry: subnetready scan
+  language: python
+  pass_filenames: false
