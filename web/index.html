@@ -5,22 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="SubnetReady scans Bittensor v10 code for removed APIs, renamed config, and dependency pins that fail silently, with the exact v11 fix and official doc behind every rule. Plus a local btauth/1 payload inspector."
+      content="Check Bittensor code against the real SDK v11 package: v10 leftovers, invented names and arguments, broken btcli commands, unsafe request signing. Runs in your browser; nothing is uploaded."
     />
     <meta name="theme-color" content="#f4efe6" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://subnetready.vercel.app/" />
-    <meta property="og:title" content="SubnetReady — Catch Bittensor v10 code before v11" />
+    <meta property="og:title" content="SubnetReady — Is your Bittensor v11 code real?" />
     <meta
       property="og:description"
-      content="Scan Bittensor v10 projects for removed APIs, renamed config, and dependency pins that fail silently. Every finding includes the exact v11 fix and the official doc behind it."
+      content="Check Bittensor code against the real SDK v11 package: v10 leftovers, invented names and arguments, broken btcli commands, unsafe request signing. Runs in your browser; nothing is uploaded."
     />
     <meta property="og:image" content="https://subnetready.vercel.app/og-card.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="SubnetReady — Catch Bittensor v10 code before v11" />
+    <meta name="twitter:title" content="SubnetReady — Is your Bittensor v11 code real?" />
     <meta
       name="twitter:description"
-      content="Scan Bittensor v10 projects for removed APIs, renamed config, and dependency pins that fail silently. Every finding includes the exact v11 fix and the official doc behind it."
+      content="Check Bittensor code against the real SDK v11 package: v10 leftovers, invented names and arguments, broken btcli commands, unsafe request signing. Runs in your browser; nothing is uploaded."
     />
     <meta name="twitter:image" content="https://subnetready.vercel.app/og-card.png" />
     <link
@@ -55,7 +55,7 @@
       type="font/woff2"
       crossorigin
     />
-    <title>SubnetReady — Catch Bittensor v10 code before v11</title>
+    <title>SubnetReady — Is your Bittensor v11 code real?</title>
   </head>
   <body>
     <a class="skip-link" href="#playground">Skip to playground</a>
@@ -83,7 +83,7 @@
         <div class="site-header__tools">
           <span class="sdk-chip">
             <span class="dot" aria-hidden="true"></span>
-            SDK <span id="header-sdk">11.3.15</span>
+            SDK <span data-sdk>11.3.17</span>
           </span>
           <a
             class="github-link"
@@ -106,19 +106,19 @@
     <main id="top">
       <section class="hero wrap" aria-labelledby="hero-title">
         <div class="hero__copy">
-          <p class="kicker"><span class="kicker__dot" aria-hidden="true"></span>Bittensor v11 migration workbench</p>
-          <h1 id="hero-title">Find the code that <em>won’t survive</em> v11.</h1>
+          <p class="kicker"><span class="kicker__dot" aria-hidden="true"></span>For subnet teams moving to Bittensor v11</p>
+          <h1 id="hero-title">Your migrated code may call things that <em>don’t exist.</em></h1>
           <p class="hero__lede">
-            SubnetReady scans Bittensor v10 projects for removed APIs, renamed config, and
-            dependency pins that fail silently. Every finding comes with the exact v11 fix and
-            the official doc behind it.
+            Most Bittensor code online is v10, and coding agents learned from it. SubnetReady
+            checks every name, argument and <code>btcli</code> option against the released v11
+            package, rewrites what is mechanical, and proves the result on a local chain.
           </p>
           <div class="hero__actions">
             <a class="btn btn--primary btn--lg" href="#playground" data-tool-link="scan">
-              Scan your code <span class="btn__arrow" aria-hidden="true">↓</span>
+              Check your code <span class="btn__arrow" aria-hidden="true">↓</span>
             </a>
-            <a class="btn btn--secondary btn--lg" href="#playground" data-tool-link="auth">
-              Inspect btauth/1 <span class="btn__arrow" aria-hidden="true">→</span>
+            <a class="btn btn--secondary btn--lg" href="#playground" data-tool-link="lookup">
+              Look up a symbol <span class="btn__arrow" aria-hidden="true">→</span>
             </a>
           </div>
           <p class="hero__fineprint">
@@ -126,18 +126,18 @@
             <span aria-hidden="true">·</span>
             <span>Runs in your browser</span>
             <span aria-hidden="true">·</span>
-            <span>No keys, wallets, or chain calls</span>
+            <span>No keys, wallets or uploads</span>
           </p>
         </div>
 
         <figure class="report" aria-labelledby="report-caption">
           <div class="report__bar">
-            <span class="report__file">migration-report</span>
+            <span class="report__file">Reads like v11. It isn’t.</span>
             <span class="report__count" id="hero-count">scanning…</span>
           </div>
           <div class="report__body">
             <div class="report__source">
-              <span class="report__source-name" id="hero-file">miner.py</span>
+              <span class="report__source-name" id="hero-file">agent.py</span>
               <span class="report__source-meta" id="hero-meta">Bittensor SDK v10</span>
             </div>
             <ol class="report__list" id="hero-findings"></ol>
@@ -146,28 +146,30 @@
             </a>
           </div>
           <figcaption id="report-caption" class="sr-only">
-            Example migration report generated live from the checked rule catalog.
+            Findings SubnetReady reports for an example that looks like v11 code.
           </figcaption>
         </figure>
       </section>
 
-      <section class="stats" aria-label="Catalog facts">
+      <section class="stats" aria-label="Facts">
         <div class="wrap stats__grid">
           <div class="stat">
-            <span class="stat__value" id="stat-rules">13</span>
-            <span class="stat__label">rules tied to official docs</span>
+            <span class="stat__value" id="stat-surface">–</span>
+            <span class="stat__label">SDK symbols recorded from bittensor <span data-sdk>11.3.17</span></span>
           </div>
           <div class="stat">
-            <span class="stat__value" id="stat-sdk">11.3.15</span>
-            <span class="stat__label">verified SDK target</span>
+            <span class="stat__value" id="stat-rules">36</span>
+            <span class="stat__label">rules, each tied to an official source</span>
           </div>
           <div class="stat">
-            <span class="stat__value">2</span>
-            <span class="stat__label">official golden vectors</span>
+            <span class="stat__value">18</span>
+            <span class="stat__label">
+              <a href="https://github.com/0xuser64bit/SubnetReady/blob/main/docs/evidence.md" target="_blank" rel="noopener">public repositories measured</a>
+            </span>
           </div>
           <div class="stat">
             <span class="stat__value">0</span>
-            <span class="stat__label">bytes uploaded by the tools</span>
+            <span class="stat__label">bytes of your code uploaded</span>
           </div>
         </div>
       </section>
@@ -183,12 +185,11 @@
         <div class="section__head">
           <div>
             <p class="kicker"><span class="kicker__num">01</span>Playground</p>
-            <h2 id="playground-title">Try it on real code.</h2>
+            <h2 id="playground-title">Check it here first.</h2>
           </div>
           <p class="section__lede">
-            Two tools, both running entirely in this tab against the same JSON catalogs that
-            ship with the CLI. Paste code, open a file, or build a payload — nothing you type
-            leaves your device.
+            This page runs the same Python engine as the command line, inside your browser.
+            Edit an example, paste your own file, or ask whether a symbol exists.
           </p>
         </div>
 
@@ -207,7 +208,23 @@
                 <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                   <path d="M3 7V4a1 1 0 0 1 1-1h3M13 3h3a1 1 0 0 1 1 1v3M17 13v3a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1v-3M4 10h12" />
                 </svg>
-                Migration scanner
+                Check code
+              </button>
+              <button
+                class="tab"
+                role="tab"
+                id="tab-lookup"
+                aria-selected="false"
+                aria-controls="lookup-panel"
+                tabindex="-1"
+                data-tab="lookup"
+                type="button"
+              >
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <circle cx="8.5" cy="8.5" r="5" />
+                  <path d="M12.3 12.3 17 17" />
+                </svg>
+                Look up a symbol
               </button>
               <button
                 class="tab"
@@ -228,8 +245,8 @@
             </div>
             <p class="workbench__local">
               <span class="dot dot--green" aria-hidden="true"></span>
-              Local only · <span id="rule-count">13 rules</span> · SDK
-              <span id="catalog-sdk">11.3.15</span>
+              <span id="engine-status" role="status">Loading Python engine…</span> · SDK
+              <span id="catalog-sdk">11.3.17</span>
             </p>
           </div>
 
@@ -237,18 +254,13 @@
             <div class="editor-col">
               <div class="sample-bar">
                 <span class="sample-bar__label" id="samples-label">Examples</span>
-                <div class="chips" role="group" aria-labelledby="samples-label">
-                  <button class="chip is-active" type="button" data-sample="miner">v10 miner</button>
-                  <button class="chip" type="button" data-sample="requirements">reqs + env</button>
-                  <button class="chip" type="button" data-sample="validator">v10 validator</button>
-                  <button class="chip" type="button" data-sample="clean">v11-ready</button>
-                </div>
+                <div class="chips" role="group" aria-labelledby="samples-label" id="sample-chips"></div>
                 <span class="sample-bar__spacer"></span>
                 <input
                   type="file"
                   id="file-input"
                   class="sr-only"
-                  accept=".py,.txt,.toml,.cfg,.ini,.env,.yaml,.yml,.json,.md,.sh,.rs,.ts,.js"
+                  accept=".py,.pyi,.txt,.in,.toml,.cfg,.ini,.yaml,.yml,.md,.rst,.sh,.service"
                 />
                 <label class="btn btn--quiet btn--sm" for="file-input">Open file</label>
               </div>
@@ -256,7 +268,7 @@
               <div class="code-shell" id="code-shell">
                 <div class="code-shell__head">
                   <label class="code-shell__label" for="code-input">Source</label>
-                  <span class="code-shell__name" id="editor-file">miner.py</span>
+                  <span class="code-shell__name" id="editor-file">agent.py</span>
                   <span class="code-shell__meta" id="line-count">0 lines</span>
                 </div>
                 <div class="code-editor">
@@ -268,11 +280,11 @@
                     autocapitalize="off"
                     wrap="off"
                     aria-describedby="editor-hint"
-                    placeholder="Paste Python, requirements, or config text here…"
+                    placeholder="Paste Python, requirements, or a shell script…"
                   ></textarea>
                 </div>
                 <div class="code-shell__foot" id="editor-hint">
-                  <span>Edits scan live.</span>
+                  <span>Checked as you type.</span>
                   <span>Drop a file here · 200 KB max · stays on this device</span>
                 </div>
               </div>
@@ -284,17 +296,46 @@
                   <h3>Findings</h3>
                   <p id="scan-summary" aria-live="polite">Scanning…</p>
                 </div>
-                <button class="btn btn--quiet btn--sm" id="copy-report" type="button">
-                  Copy JSON
-                </button>
+                <div class="results__actions">
+                  <button class="btn btn--primary btn--sm" id="apply-fixes" type="button" hidden>
+                    Apply fixes
+                  </button>
+                  <button class="btn btn--quiet btn--sm" id="copy-report" type="button">
+                    Copy JSON
+                  </button>
+                </div>
               </div>
               <div class="tally" id="scan-tally"></div>
               <div id="findings" class="findings" role="region" aria-label="Scan findings" tabindex="0"></div>
               <p class="results__note">
-                Static pattern scan, not a type checker. Each hit links to the official
-                Bittensor migration docs.
+                Static analysis: it proves a call is well formed, not that it does what you want.
+                Findings marked “likely” come from a guessed variable type.
               </p>
             </div>
+          </section>
+
+          <section class="panel panel--lookup" id="lookup-panel" role="tabpanel" aria-labelledby="tab-lookup" hidden>
+            <form class="lookup" id="lookup-form">
+              <label class="field" for="lookup-input">
+                <span class="field__label">
+                  Name, method, variable or command
+                  <span class="field__hint">v10 names work too</span>
+                </span>
+                <span class="lookup__row">
+                  <input id="lookup-input" value="get_balance" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                  <button class="btn btn--primary" type="submit">Look up</button>
+                </span>
+              </label>
+              <div class="chips" role="group" aria-label="Example lookups">
+                <button class="chip" type="button" data-symbol="get_balance">get_balance</button>
+                <button class="chip" type="button" data-symbol="bt.SetWeights">bt.SetWeights</button>
+                <button class="chip" type="button" data-symbol="client.subnets.metagraph">client.subnets.metagraph</button>
+                <button class="chip" type="button" data-symbol="bt.AddStakes">bt.AddStakes</button>
+                <button class="chip" type="button" data-symbol="BT_SUBTENSOR_NETWORK">BT_SUBTENSOR_NETWORK</button>
+                <button class="chip" type="button" data-symbol="btcli stake transfer">btcli stake transfer</button>
+              </div>
+            </form>
+            <div class="lookup__result" id="lookup-result" aria-live="polite">Loading the engine…</div>
           </section>
 
           <section class="panel" id="auth-panel" role="tabpanel" aria-labelledby="tab-auth" hidden>
@@ -381,7 +422,8 @@
                   </p>
                   <p>
                     <strong>What it doesn’t:</strong> signature verification. That belongs
-                    server-side in <code>bt.http_auth.verify</code> with trusted sender keys.
+                    server-side in <code>bt.http_auth.verify</code>. To attack a running miner, use
+                    <code>subnetready btauth probe</code>.
                   </p>
                 </aside>
               </div>
@@ -430,9 +472,8 @@
             <h2 id="rules-title">Every rule has a receipt.</h2>
           </div>
           <p class="section__lede">
-            Thirteen patterns drawn from the official Bittensor v11 migration guide. One
-            <code>rules.json</code> drives the scanner above, the CLI, and this list, and every
-            row links to its primary source.
+            Names and arguments come from the released package itself; the advice comes from the
+            official guides. The command line, the MCP server and this page share one catalog.
           </p>
         </div>
         <div
@@ -447,7 +488,7 @@
           <a href="https://www.bittensor.com/docs/migration" target="_blank" rel="noopener"
             >bittensor.com/docs/migration <span aria-hidden="true">↗</span></a
           >
-          · Catalog verified against SDK 11.3.15.
+          · Checked against bittensor <span data-sdk>11.3.17</span>.
         </p>
       </section>
 
@@ -455,24 +496,31 @@
         <div class="wrap cli__grid">
           <div class="cli__copy">
             <p class="kicker kicker--light"><span class="kicker__num">03</span>Command line</p>
-            <h2 id="cli-title">The same rules, <em>in your terminal.</em></h2>
+            <h2 id="cli-title">Migrate it. <em>Then prove it.</em></h2>
             <p class="cli__lede">
-              SubnetReady is a Python CLI with two runtime dependencies, Typer and Rich. It
-              never imports <code>bittensor</code>, reads wallets, or touches the network, so
-              it’s safe in CI and for coding agents.
+              One command needs no install beyond <code>uv</code>. Checking never imports
+              <code>bittensor</code>, opens a wallet or uses the network, so it is safe in CI.
             </p>
             <ul class="cli__facts">
               <li>
-                <code>scan PATH --json</code>
-                <span>Stable schema with findings, file paths, counts, and severity totals.</span>
+                <code>scan</code>
+                <span>Fails CI on broken code. Text, JSON, SARIF or GitHub annotations.</span>
               </li>
               <li>
-                <code>btauth golden --scheme ed25519</code>
-                <span>Canonical payload, body hash, shape check, and golden-vector match.</span>
+                <code>fix</code>
+                <span>Rewrites what is mechanical and keeps only rewrites that verify.</span>
               </li>
               <li>
-                <code>doctor --json</code>
-                <span>The active rule catalog and SDK target, ready for tooling.</span>
+                <code>init</code>
+                <span>A working v11 subnet, with a script that runs it on a local chain.</span>
+              </li>
+              <li>
+                <code>btauth probe</code>
+                <span>Sends 14 valid, forged and replayed requests to your miner.</span>
+              </li>
+              <li>
+                <code>mcp</code>
+                <span>Lets Claude Code or Cursor check v11 facts instead of guessing.</span>
               </li>
             </ul>
             <div class="cli__actions">
@@ -502,40 +550,29 @@
             </div>
             <div class="terminal__body">
               <div class="cmd">
-                <pre><code><span class="cmd__prompt">$</span> git clone https://github.com/0xuser64bit/subnetready.git
-<span class="cmd__prompt">$</span> cd subnetready &amp;&amp; uv sync --all-groups</code></pre>
-                <button
-                  class="copy-btn"
-                  type="button"
-                  data-copy="git clone https://github.com/0xuser64bit/subnetready.git
-cd subnetready && uv sync --all-groups"
-                  aria-label="Copy setup commands"
-                >
-                  Copy
-                </button>
-              </div>
-              <div class="cmd">
-                <pre><code><span class="cmd__prompt">$</span> uv run subnetready scan ./your-subnet --json</code></pre>
-                <button
-                  class="copy-btn"
-                  type="button"
-                  data-copy="uv run subnetready scan ./your-subnet --json"
-                  aria-label="Copy scan command"
-                >
-                  Copy
-                </button>
+                <pre><code><span class="cmd__prompt">$</span> uvx --from \
+    git+https://github.com/0xuser64bit/SubnetReady \
+    subnetready scan .</code></pre>
+                <button class="copy-btn" type="button" data-copy="uvx --from git+https://github.com/0xuser64bit/SubnetReady subnetready scan ." aria-label="Copy scan command">Copy</button>
               </div>
               <div class="cmd cmd--out">
-                <pre><code><span class="terminal__out-label">abridged output</span>
-{
-  <span class="tk">"findings"</span>: [
-    { <span class="tk">"rule_id"</span>: <span class="ts">"async-subtensor"</span>, <span class="tk">"severity"</span>: <span class="ts">"high"</span>,
-      <span class="tk">"source"</span>: <span class="ts">"miner.py"</span>, <span class="tk">"line"</span>: 7, <span class="tk">"column"</span>: 29,
-      <span class="tk">"matched"</span>: <span class="ts">"AsyncSubtensor"</span> }
-  ],
-  <span class="tk">"files_scanned"</span>: 2, <span class="tk">"files_skipped"</span>: 0,
-  <span class="tk">"counts"</span>: { <span class="tk">"critical"</span>: 0, <span class="tk">"high"</span>: 6, <span class="tk">"medium"</span>: 4, <span class="tk">"low"</span>: 0 }
-}</code></pre>
+                <pre><code><span class="ts">agent.py</span>
+  18:44  high  bt.SetWeights has no parameter named net_uid
+               → netuid=…
+  20:35  high  bt.AddStake has no parameter named hotkey
+               → hotkey_ss58=…</code></pre>
+              </div>
+              <div class="cmd">
+                <pre><code><span class="terminal__out-label"># .github/workflows/check.yml</span>
+- <span class="tk">uses</span>: <span class="ts">0xuser64bit/SubnetReady@main</span></code></pre>
+                <button class="copy-btn" type="button" data-copy="- uses: 0xuser64bit/SubnetReady@main" aria-label="Copy GitHub Action step">Copy</button>
+              </div>
+              <div class="cmd">
+                <pre><code><span class="terminal__out-label"># for coding agents</span>
+<span class="cmd__prompt">$</span> claude mcp add subnetready -- uvx --from \
+    git+https://github.com/0xuser64bit/SubnetReady \
+    subnetready mcp</code></pre>
+                <button class="copy-btn" type="button" data-copy="claude mcp add subnetready -- uvx --from git+https://github.com/0xuser64bit/SubnetReady subnetready mcp" aria-label="Copy MCP command">Copy</button>
               </div>
             </div>
           </div>
@@ -557,7 +594,7 @@ cd subnetready && uv sync --all-groups"
             </span>
             <span class="brand__word">SubnetReady</span>
           </a>
-          <p>Migration readiness for Bittensor v11.<br />Find v10 assumptions before v11 does.</p>
+          <p>Migrate to Bittensor v11.<br />Then prove the code is real.</p>
         </div>
         <nav class="footer-nav" aria-label="Footer">
           <div>

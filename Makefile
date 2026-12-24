@@ -1,4 +1,4 @@
-.PHONY: test-sdk test-starter surface surface-check install format format-check lint typecheck test build check clean
+.PHONY: web-data web-check test-sdk test-starter surface surface-check install format format-check lint typecheck test build check clean
 
 UV ?= uv
 
@@ -42,6 +42,13 @@ surface: .cache/bittensor-v10
 	$(SDK_RUN) python scripts/build_surface.py $(SDK_ARGS)
 	$(UV) run python scripts/build_guide.py --out src/subnetready/data/guide.json
 
+# Bundle the engine and example results for the web playground.
+web-data:
+	$(UV) run python scripts/build_web.py
+
+web-check:
+	$(UV) run python scripts/build_web.py --check
+
 surface-check: .cache/bittensor-v10
 	$(SDK_RUN) python scripts/build_surface.py $(SDK_ARGS) --check
 	$(UV) run python scripts/build_guide.py --out src/subnetready/data/guide.json --check
@@ -49,7 +56,7 @@ surface-check: .cache/bittensor-v10
 build:
 	$(UV) build
 
-check: format-check lint typecheck test build
+check: format-check lint typecheck test web-check build
 
 clean:
 	rm -rf dist build .pytest_cache .mypy_cache .ruff_cache .coverage htmlcov

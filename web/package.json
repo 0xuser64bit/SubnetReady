@@ -1,15 +1,16 @@
 {
   "name": "subnetready-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "node scripts/copy-catalogs.mjs && tsc --noEmit && vite build",
+    "dev": "node scripts/copy-pyodide.mjs && vite",
+    "build": "node scripts/copy-pyodide.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "pyodide": "^314.0.8",
     "typescript": "^5.7.0",
     "vite": "^6.0.0"
   }

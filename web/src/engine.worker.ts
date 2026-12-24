@@ -1,0 +1,56 @@
+/// <reference lib="webworker" />
+// Runs SubnetReady's own Python in Pyodide. No rule or check is reimplemented here.
+import { version } from "pyodide/package.json";
+import type { EngineRequest, EngineResponse } from "./types";
+
+const PYTHON = `
+import json
+from subnetready.domain.lookup import explain
+from subnetready.domain.mcp import check_source, migrate_source
+
+def run(kind, text, name):
+    if kind == "check":
+        return json.dumps(check_source(text, name))
+    if kind == "migrate":
+        return json.dumps(migrate_source(text, name))
+    return json.dumps(explain(text))
+
+run
+`;
+
+type Run = (kind: string, text: string, name: string) => string;
+
+async function start(): Promise<Run> {
+  const indexURL = `/pyodide/${version}/`;
+  const files = fetch("/catalog/engine.json").then((response) => {
+    if (!response.ok) throw new Error(`engine.json: HTTP ${response.status}`);
+    return response.json() as Promise<Record<string, string>>;
+  });
+  const { loadPyodide } = await import(/* @vite-ignore */ `${indexURL}pyodide.mjs`);
+  const pyodide = await loadPyodide({ indexURL });
+  for (const [path, text] of Object.entries(await files)) {
+    const full = `/engine/${path}`;
+    pyodide.FS.mkdirTree(full.slice(0, full.lastIndexOf("/")));
+    pyodide.FS.writeFile(full, text);
+  }
+  pyodide.runPython("import sys; sys.path.insert(0, '/engine')");
+  return pyodide.runPython(PYTHON) as Run;
+}
+
+const ready = start();
+const post = (message: EngineResponse): void => self.postMessage(message);
+
+ready.then(
+  () => post({ type: "ready" }),
+  (error: unknown) => post({ type: "failed", error: String(error) }),
+);
+
+self.addEventListener("message", async (event: MessageEvent<EngineRequest>) => {
+  const { id, kind, text, name } = event.data;
+  try {
+    const run = await ready;
+    post({ type: "result", id, value: JSON.parse(run(kind, text, name)) });
+  } catch (error) {
+    post({ type: "error", id, error: String(error) });
+  }
+});

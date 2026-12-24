@@ -2395,3 +2395,103 @@ textarea {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* -------------------------------------------------- lookup, fixes, examples */
+
+.results__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.panel--lookup {
+  display: block;
+  padding: clamp(20px, 3vw, 32px);
+}
+
+.lookup {
+  display: grid;
+  gap: 16px;
+}
+
+.lookup__row {
+  display: flex;
+  gap: 10px;
+}
+
+.lookup__row input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+}
+
+.lookup__result {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  min-height: 180px;
+}
+
+.lookup__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.25rem;
+}
+
+.lookup__rows {
+  display: grid;
+  gap: 14px;
+  margin: 20px 0 0;
+}
+
+.lookup__rows > div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.lookup__rows dt {
+  color: var(--ink-mute);
+}
+
+.lookup__rows dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rule__example {
+  margin-top: 12px;
+  color: var(--ink-soft);
+}
+
+.rule__example summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.rule__example pre {
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  background: var(--paper-deep);
+  border-radius: 6px;
+  font-size: 0.8125rem;
+}
+
+.hero__lede code {
+  font-size: 0.92em;
+}
+
+@media (max-width: 640px) {
+  .lookup__rows > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .lookup__row {
+    flex-direction: column;
+  }
+}

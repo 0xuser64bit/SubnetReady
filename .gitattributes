@@ -1,0 +1,3 @@
+web/public/catalog/*.json linguist-generated
+src/subnetready/data/sdk-surface.json linguist-generated
+src/subnetready/data/guide.json linguist-generated

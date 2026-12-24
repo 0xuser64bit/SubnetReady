@@ -1,7 +1,7 @@
-import type { AuthSpec, RulesCatalog } from "./types";
+import type { AuthSpec, RulesCatalog, Sample } from "./types";
 
 async function loadJson<T>(path: string): Promise<T> {
-  const response = await fetch(path, { cache: "force-cache" });
+  const response = await fetch(path);
   if (!response.ok) {
     throw new Error(`Could not load ${path} (${response.status})`);
   }
@@ -9,4 +9,5 @@ async function loadJson<T>(path: string): Promise<T> {
 }
 
 export const loadRules = () => loadJson<RulesCatalog>("/catalog/rules.json");
+export const loadSamples = () => loadJson<Sample[]>("/catalog/samples.json");
 export const loadAuthSpec = () => loadJson<AuthSpec>("/catalog/auth-spec.json");
