@@ -3,7 +3,7 @@
 **Move a Bittensor subnet to SDK v11, then prove the v11 code is real.**
 
 [![Verify](https://github.com/0xuser64bit/SubnetReady/actions/workflows/verify.yml/badge.svg)](https://github.com/0xuser64bit/SubnetReady/actions/workflows/verify.yml)
-[Try it in your browser](https://subnetready.vercel.app) · [Measured results](docs/evidence.md) · [Pitch](docs/hackathon/pitch.md)
+[Try it in your browser](https://subnetready.vercel.app) · [Watch the demo](https://subnetready.vercel.app/demo.mp4) · [Measured results](docs/evidence.md) · [Pitch](docs/hackathon/pitch.md)
 
 Bittensor v11 removed `AsyncSubtensor`, `Axon`, `Dendrite`, `Synapse`, `bt.config`
 and `bt.logging`, and replaced about 165 client methods. Most Bittensor code online
@@ -53,7 +53,8 @@ uv tool install git+https://github.com/0xuser64bit/SubnetReady
 | | `subnetready btauth probe URL` | Sends 14 valid, forged and replayed requests to your running miner. |
 
 `fix` keeps a rewrite only if the file still parses and the result has no new
-finding. It never rewrites transactions; it reports them for you to decide.
+finding. It corrects argument names, but it never turns a v10 transaction call into a
+v11 one: those are reported for you to decide.
 
 ### In CI
 

@@ -1,4 +1,4 @@
-"""Reads like a Bittensor v11 validator. Five of these calls fail on the real SDK."""
+"""Reads like a Bittensor v11 validator. Five of these lines fail on the real SDK."""
 
 import bittensor as bt
 

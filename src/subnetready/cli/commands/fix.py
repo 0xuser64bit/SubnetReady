@@ -42,7 +42,7 @@ def register(app: typer.Typer) -> None:
         """Rewrite mechanical v10 → v11 changes; shows a diff unless --write is given.
 
         A rewrite is kept only if the file still parses and the result has no
-        new finding. Transactions are reported, never rewritten.
+        new finding. v10 transaction calls are reported, never converted.
         """
         if write and check:
             msg = "--write and --check cannot be combined"
