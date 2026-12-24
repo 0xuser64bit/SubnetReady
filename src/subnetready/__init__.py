@@ -1,9 +1,4 @@
-"""SubnetReady: developer infrastructure toolkit for Bittensor SDK v11.
-
-The current release contains the engineering foundation only. Product
-capabilities are described in ``docs/product-brief.md`` and tracked as data in
-:mod:`subnetready.domain.capabilities`.
-"""
+"""SubnetReady: migrate a Bittensor subnet to SDK v11, and check that the result is real."""
 
 from subnetready.domain.version import get_version
 

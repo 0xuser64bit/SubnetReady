@@ -951,7 +951,8 @@ class PythonAnalyzer:
                 continue
             guess = _keyword_guess(name, signature, given)
             edits: tuple[Edit, ...] = ()
-            if guess and guess.startswith(f"{name}_"):
+            same = guess is not None and guess.replace("_", "") == name.replace("_", "").lower()
+            if guess and (same or guess.startswith(f"{name}_")):
                 start, _ = self.span(keyword)
                 edits = (Edit(start, start + len(name.encode("utf-8")), guess),)
             self.report(

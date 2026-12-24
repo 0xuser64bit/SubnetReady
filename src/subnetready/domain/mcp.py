@@ -13,7 +13,8 @@ from typing import Any
 from subnetready.domain.fix import fix_content
 from subnetready.domain.lookup import explain
 from subnetready.domain.models import ScanResult
-from subnetready.domain.rules import scan_content
+from subnetready.domain.pyscan import count_references
+from subnetready.domain.rules import PYTHON_SUFFIXES, scan_content
 from subnetready.domain.surface import get_surface
 from subnetready.domain.version import get_version
 
@@ -81,23 +82,24 @@ TOOLS: tuple[Json, ...] = (
 )
 
 
-def _check_code(arguments: Mapping[str, Any]) -> Json:
-    source = str(arguments.get("filename") or "snippet.py")
+def check_source(code: str, source: str) -> Json:
+    """Check one text and return findings, or the syntax error that prevented it."""
     try:
-        findings = scan_content(str(arguments["code"]), source=source)
+        findings = scan_content(code, source=source)
     except SyntaxError as error:
         return {"ok": False, "syntax_error": f"{error.msg} (line {error.lineno})"}
     return {
         "ok": not findings,
         "sdk_version": get_surface().version,
+        "references_checked": count_references(code) if source.endswith(PYTHON_SUFFIXES) else 0,
         "findings": [finding.as_dict() for finding in findings],
     }
 
 
-def _migrate_code(arguments: Mapping[str, Any]) -> Json:
-    source = str(arguments.get("filename") or "snippet.py")
+def migrate_source(code: str, source: str) -> Json:
+    """Rewrite one text and list what still needs a decision."""
     try:
-        result = fix_content(str(arguments["code"]), source=source)
+        result = fix_content(code, source=source)
     except SyntaxError as error:
         return {"changed": False, "syntax_error": f"{error.msg} (line {error.lineno})"}
     return {
@@ -164,16 +166,20 @@ class McpServer:
 
     def _run(self, name: str, arguments: Mapping[str, Any]) -> Json:
         if name == "check_code":
-            return _check_code(arguments)
+            return check_source(str(arguments["code"]), _filename(arguments))
         if name == "explain_symbol":
             return explain(str(arguments["symbol"]))
         if name == "migrate_code":
-            return _migrate_code(arguments)
+            return migrate_source(str(arguments["code"]), _filename(arguments))
         limit = max(1, min(int(arguments.get("limit") or 50), 500))
         payload = self._scan_path(Path(str(arguments["path"])).expanduser()).as_dict()
         findings = payload["findings"]
         assert isinstance(findings, list)
         return {**payload, "findings": findings[:limit], "total_findings": len(findings)}
+
+
+def _filename(arguments: Mapping[str, Any]) -> str:
+    return str(arguments.get("filename") or "snippet.py")
 
 
 def _result(identifier: object, result: Json) -> Json:
@@ -195,4 +201,4 @@ def _content(identifier: object, payload: Json, *, failed: bool = False) -> Json
     )
 
 
-__all__ = ["PROTOCOL_VERSIONS", "TOOLS", "McpServer"]
+__all__ = ["PROTOCOL_VERSIONS", "TOOLS", "McpServer", "check_source", "migrate_source"]

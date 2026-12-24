@@ -449,7 +449,7 @@
       "title": "No trusted signature scheme configured",
       "severity": "high",
       "category": "security",
-      "message": "Without expected_crypto_type or configure_verifier, verify rejects every request with BadSignature.",
+      "message": "Current v11 releases reject every request with BadSignature unless verify has expected_crypto_type or configure_verifier was called. Early 11.0 releases did not, so this breaks on upgrade.",
       "replacement": "Pass expected_crypto_type, or call bt.http_auth.configure_verifier at startup.",
       "source": "https://www.bittensor.com/docs/guides/signed-requests#keep-existing-verification-calls",
       "tags": [
