@@ -1,4 +1,4 @@
-.PHONY: test-sdk surface surface-check install format format-check lint typecheck test build check clean
+.PHONY: test-sdk test-starter surface surface-check install format format-check lint typecheck test build check clean
 
 UV ?= uv
 
@@ -26,6 +26,13 @@ SDK_ARGS = --v10 .cache/bittensor-v10 --out src/subnetready/data/sdk-surface.jso
 
 test-sdk:
 	$(SDK_RUN) pytest tests/sdk -o norecursedirs= -W default
+
+# Generate a subnet, run its own tests, and (LOCALNET=1) run it on a local chain.
+test-starter:
+	rm -rf .cache/starter-subnet
+	$(UV) run subnetready init .cache/starter-subnet
+	cd .cache/starter-subnet && $(UV) run pytest -q
+	$(if $(LOCALNET),cd .cache/starter-subnet && $(UV) run python scripts/localnet.py)
 
 # Rebuild the recorded SDK surface and the parsed migration guide.
 .cache/bittensor-v10:

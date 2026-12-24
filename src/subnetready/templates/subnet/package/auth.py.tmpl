@@ -1,0 +1,63 @@
+"""Hotkey-signed HTTP (``btauth/1``), the v11 replacement for Axon and Dendrite."""
+
+from collections.abc import Callable, Generator, Mapping
+
+import bittensor as bt
+import httpx
+from fastapi import HTTPException, Request
+
+# Hotkeys allowed to call, and the signature scheme each one is registered with.
+TrustedSenders = Callable[[], Mapping[str, int]]
+
+
+def authenticator(
+    my_hotkey: str, trusted: TrustedSenders
+) -> Callable[[Request], "bt.http_auth.Caller"]:
+    """Build a FastAPI dependency that admits only signed calls from trusted hotkeys."""
+    nonces = bt.http_auth.InMemoryNonceStore()
+
+    async def authenticate(request: Request) -> bt.http_auth.Caller:
+        body = await request.body()  # The raw bytes: never re-serialize parsed JSON.
+        # ASGI's ``path`` is already decoded; the signature covers the encoded form.
+        target = request.scope["raw_path"].decode()
+        if request.scope["query_string"]:
+            target += "?" + request.scope["query_string"].decode()
+        # The scheme comes from our own registry, never from the request's header.
+        scheme = trusted().get(request.headers.get(bt.http_auth.HEADER_HOTKEY, ""))
+        if scheme is None:
+            raise HTTPException(status_code=403, detail="unknown sender")
+        try:
+            return bt.http_auth.verify(
+                request.headers,
+                body,
+                method=request.method,
+                path=target,
+                self_hotkey_ss58=my_hotkey,
+                expected_crypto_type=scheme,
+                nonce_store=nonces,
+            )
+        except bt.http_auth.AuthError as error:
+            raise HTTPException(status_code=401, detail=str(error)) from error
+
+    return authenticate
+
+
+class HotkeyAuth(httpx.Auth):
+    """Sign every httpx request for one receiving miner."""
+
+    requires_request_body = True
+
+    def __init__(self, wallet: "bt.Wallet", receiver: str) -> None:
+        self.wallet, self.receiver = wallet, receiver
+
+    def auth_flow(self, request: httpx.Request) -> Generator[httpx.Request, httpx.Response, None]:
+        request.headers.update(
+            bt.http_auth.sign(
+                self.wallet,
+                method=request.method,
+                path=request.url.raw_path.decode(),
+                body=request.content,
+                receiver_ss58=self.receiver,
+            )
+        )
+        yield request

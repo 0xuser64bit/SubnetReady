@@ -57,6 +57,26 @@ jobs:
       - name: Check that the recorded surface is current
         run: make surface-check
 
+  starter:
+    name: Generated subnet on a local chain
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: "3.12"
+    services:
+      subtensor:
+        image: ghcr.io/raofoundation/subtensor-localnet:testnet
+        ports:
+          - 9944:9944
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Wait for the chain
+        run: for i in $(seq 60); do nc -z 127.0.0.1 9944 && exit 0; sleep 1; done; exit 1
+      - name: Create a subnet, test it, and run a validation round
+        run: make test-starter LOCALNET=1
+
   action:
     name: The published action
     runs-on: ubuntu-latest

@@ -1,0 +1,96 @@
+"""Validator: challenge every miner, score the answers, set weights."""
+
+import argparse
+import asyncio
+import json
+import logging
+import time
+
+import bittensor as bt
+import httpx
+
+from @@package@@ import task
+from @@package@@.auth import HotkeyAuth
+
+logger = logging.getLogger("@@package@@.validator")
+TIMEOUT = 12.0
+
+
+async def challenge(wallet: "bt.Wallet", hotkey: str, url: str) -> float:
+    """Send one signed challenge and grade the answer. A broken miner scores 0."""
+    prompt = task.new_challenge()
+    started = time.monotonic()
+    answer = None
+    try:
+        async with httpx.AsyncClient(base_url=url, timeout=TIMEOUT) as http:
+            response = await http.post(
+                "/generate",
+                content=json.dumps({"prompt": prompt}),
+                headers={"content-type": "application/json"},
+                auth=HotkeyAuth(wallet, hotkey),
+            )
+            response.raise_for_status()
+            answer = response.json().get("answer")
+    except (httpx.HTTPError, ValueError, AttributeError) as error:
+        logger.info("miner %s failed: %s", hotkey, error)
+    return task.score(prompt, answer, time.monotonic() - started, TIMEOUT)
+
+
+async def evaluate(
+    client: "bt.Client", wallet: "bt.Wallet", netuid: int, miner_host: str | None = None
+) -> dict[int, float]:
+    """Challenge every serving miner at once and return scores by uid."""
+    me = wallet.hotkey.ss58_address
+    miners = [n for n in await client.subnets.metagraph(netuid) if n.axon and n.hotkey != me]
+
+    def url(announced: str) -> str:
+        host, _, port = announced.rpartition(":")
+        return f"http://{miner_host or host}:{port}"
+
+    scores = await asyncio.gather(*(challenge(wallet, m.hotkey, url(str(m.axon))) for m in miners))
+    return {miner.uid: score for miner, score in zip(miners, scores, strict=True)}
+
+
+async def set_weights(
+    client: "bt.Client", wallet: "bt.Wallet", netuid: int, scores: dict[int, float]
+) -> bool:
+    """Submit scores. The SDK normalizes them and picks plain or commit-reveal."""
+    if not any(score > 0 for score in scores.values()):
+        logger.warning("no miner scored above zero; keeping the previous weights")
+        return False
+    try:
+        result = await client.execute(bt.SetWeights(netuid=netuid, weights=scores), wallet)
+        result.raise_for_failure()
+    except bt.BittensorError as error:  # Includes the rate limit: try again next round.
+        logger.warning("weights not set: %s", error)
+        return False
+    logger.info("weights set for %d miners", len(scores))
+    return True
+
+
+async def run(options: argparse.Namespace) -> None:
+    wallet = bt.Wallet(name=options.wallet, hotkey=options.hotkey)
+    scores: dict[int, float] = {}
+    async with bt.Subtensor(options.network) as client:
+        while True:
+            latest = await evaluate(client, wallet, options.netuid, options.miner_host)
+            scores = task.moving_average(scores, latest)
+            await set_weights(client, wallet, options.netuid, scores)
+            await asyncio.sleep(options.interval)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--netuid", type=int, default=@@netuid@@)
+    parser.add_argument("--network", default="test")
+    parser.add_argument("--wallet", required=True)
+    parser.add_argument("--hotkey", default="default")
+    parser.add_argument("--interval", type=float, default=300.0, help="Seconds between rounds.")
+    parser.add_argument("--miner-host", help="Reach miners here instead (local testing).")
+    options = parser.parse_args()
+    logging.basicConfig(level=logging.INFO)
+    asyncio.run(run(options))
+
+
+if __name__ == "__main__":
+    main()

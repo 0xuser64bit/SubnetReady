@@ -1,0 +1,151 @@
+"""Prove the subnet works end to end on a private local chain.
+
+Start the chain first, then run this script:
+
+    docker run --rm --name local_chain -p 9944:9944 \\
+        ghcr.io/raofoundation/subtensor-localnet:testnet
+    uv run python scripts/localnet.py
+
+It creates a subnet, registers a miner and a validator, serves the miner over
+real HTTP, runs one validation round, and reads the weights back from the chain.
+It only ever connects to ``local`` and uses public development keys.
+"""
+
+import argparse
+import asyncio
+import contextlib
+import logging
+import sys
+import time
+from collections.abc import AsyncIterator, Awaitable, Callable
+
+import bittensor as bt
+import uvicorn
+from bittensor.keyfiles import Keypair
+
+from @@package@@ import validator
+from @@package@@.miner import Validators, create_app
+
+NETWORK = "local"
+PORT = 8091
+# The chain refuses loopback addresses, so announce a documentation address and
+# connect to 127.0.0.1 instead.
+ANNOUNCED_IP = "203.0.113.10"
+
+
+class Role:
+    """A development keypair in the shape the SDK expects from a wallet."""
+
+    def __init__(self, uri: str) -> None:
+        self.hotkey = self.coldkey = Keypair.create_from_uri(uri)
+        self.coldkeypub = self.coldkey
+        self.address = self.hotkey.ss58_address
+
+
+def step(message: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {message}", flush=True)
+
+
+async def until(label: str, attempt: Callable[[], Awaitable[str | None]], seconds: float = 60) -> None:
+    """Retry while rate limits and epochs pass. ``attempt`` returns why it failed, or None."""
+    deadline = time.monotonic() + seconds
+    shown = False
+    while reason := await attempt():
+        if time.monotonic() > deadline:
+            sys.exit(f"FAILED: not {label} after {seconds:.0f}s: {reason}")
+        if not shown:
+            step(f"   retrying: {reason}")
+            shown = True
+        await asyncio.sleep(1)
+    step(f"ok: {label}")
+
+
+async def submit(client: "bt.Client", intent: "bt.Intent", signer: Keypair) -> str | None:
+    try:
+        (await client.execute(intent, signer)).raise_for_failure()
+    except bt.BittensorError as error:
+        return str(error)
+    return None
+
+
+@contextlib.asynccontextmanager
+async def serving(role: Role, netuid: int) -> AsyncIterator[None]:
+    app = create_app(role.address, Validators(NETWORK, netuid, min_stake=0))
+    server = uvicorn.Server(uvicorn.Config(app, "127.0.0.1", PORT, log_level="warning"))
+    running = asyncio.create_task(server.serve())
+    while not server.started:
+        if running.done():
+            sys.exit(f"FAILED: the miner did not start; is port {PORT} free?")
+        await asyncio.sleep(0.05)
+    yield
+    server.should_exit = True
+    await running
+
+
+async def main(hold: float) -> None:
+    run = time.time_ns()
+    alice = Keypair.create_from_uri("//Alice")
+    # The subnet owner always holds a validator permit, so it validates here.
+    owner, miner = Role(f"//owner{run}"), Role(f"//miner{run}")
+
+    async with bt.Subtensor(NETWORK) as client:
+        step(f"connected to {client.endpoint} at block {await client.block()}")
+        # The price of a subnet doubles with each one created, then decays.
+        price = await client.subnets.subnet_registration_cost()
+        for role, amount in ((owner, price + bt.tao(100)), (miner, bt.tao(100))):
+            transfer = bt.Transfer(dest_ss58=role.address, amount_tao=amount)
+            await until(f"funded {role.address[:8]}", lambda t=transfer: submit(client, t, alice))
+
+        before = {subnet.netuid for subnet in await client.subnets.all()}
+        register = bt.RegisterSubnet(hotkey_ss58=owner.address)
+        await until("subnet registered", lambda: submit(client, register, owner.coldkey))
+        netuid = max({subnet.netuid for subnet in await client.subnets.all()} - before)
+        step(f"the new subnet is netuid {netuid}")
+        start = bt.StartCall(netuid=netuid)
+        await until("subnet started", lambda: submit(client, start, owner.coldkey))
+        # Commit-reveal hides weights until a drand round that a local chain may never
+        # receive. Turn it off here so the result can be read back.
+        plain = bt.SetHyperparameter(
+            netuid=netuid, name="commit_reveal_weights_enabled", value=False
+        )
+        await until("commit-reveal off", lambda: submit(client, plain, owner.coldkey))
+        join = bt.BurnedRegister(netuid=netuid, hotkey_ss58=miner.address)
+        await until("miner registered", lambda: submit(client, join, miner.coldkey))
+        axon = bt.ServeAxon(netuid=netuid, ip=ANNOUNCED_IP, port=PORT)
+        await until("miner announced", lambda: submit(client, axon, miner.hotkey))
+
+        async with serving(miner, netuid):
+            step(f"miner {miner.address} is serving http://127.0.0.1:{PORT}/generate")
+            scores = await validator.evaluate(client, owner, netuid, "127.0.0.1")
+            step(f"scores by uid: {scores}")
+            if not scores or min(scores.values()) <= 0:
+                sys.exit("FAILED: the miner did not answer correctly")
+            step("waiting for the chain's weight rate limit (100 blocks after registration)")
+
+            async def weigh() -> str | None:
+                done = await validator.set_weights(client, owner, netuid, scores)
+                return None if done else "the chain did not take the weights yet"
+
+            async def revealed() -> str | None:
+                return None if await client.weights.weights(netuid) else "no weights yet"
+
+            await until("weights submitted", weigh)
+
+            await until("weights visible on chain", revealed)
+            step(f"on-chain weights: {await client.weights.weights(netuid)}")
+            if hold:
+                step(f"miner stays up for {hold:.0f}s; attack it with:")
+                print(
+                    f"  subnetready btauth probe http://127.0.0.1:{PORT}/generate "
+                    f"--receiver {miner.address} --dev-uri //owner{run}",
+                    flush=True,
+                )
+                await asyncio.sleep(hold)
+    step("PASSED")
+
+
+if __name__ == "__main__":
+    logging.getLogger("@@package@@.validator").setLevel(logging.ERROR)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--hold", type=float, default=0, help="Keep the miner up afterwards.")
+    asyncio.run(main(parser.parse_args().hold))

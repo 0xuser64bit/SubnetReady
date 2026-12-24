@@ -1,0 +1,101 @@
+"""Miner: answer signed requests from validators."""
+
+import argparse
+import asyncio
+import contextlib
+import logging
+from collections.abc import AsyncIterator, Mapping
+
+import bittensor as bt
+import uvicorn
+from fastapi import Depends, FastAPI
+from pydantic import BaseModel, Field
+
+from @@package@@ import task
+from @@package@@.auth import authenticator
+
+logger = logging.getLogger("@@package@@.miner")
+REFRESH_SECONDS = 60
+
+
+class Challenge(BaseModel):
+    prompt: str = Field(max_length=4096)
+
+
+class Validators:
+    """Hotkeys with a validator permit, refreshed from the chain."""
+
+    def __init__(self, network: str, netuid: int, min_stake: float) -> None:
+        self.network, self.netuid = network, netuid
+        self.min_stake = bt.tao(min_stake)
+        self.schemes: Mapping[str, int] = {}
+
+    def current(self) -> Mapping[str, int]:
+        return self.schemes
+
+    async def refresh(self) -> None:
+        async with bt.Subtensor(self.network) as client:
+            neurons = await client.subnets.metagraph(self.netuid)
+        # Hotkeys are sr25519 unless their owner upgraded them; extend this
+        # mapping if you admit validators that use another scheme.
+        self.schemes = {
+            neuron.hotkey: bt.CRYPTO_SR25519
+            for neuron in neurons
+            if neuron.validator_permit and neuron.tao_stake >= self.min_stake
+        }
+
+    async def run(self) -> None:
+        while True:
+            await asyncio.sleep(REFRESH_SECONDS)
+            try:
+                await self.refresh()
+            except Exception:
+                logger.exception("metagraph refresh failed; keeping the previous validators")
+
+
+def create_app(my_hotkey: str, validators: Validators) -> FastAPI:
+    """Build the miner's HTTP app."""
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        await validators.refresh()
+        logger.info("admitting %d validators", len(validators.current()))
+        refresher = asyncio.create_task(validators.run())
+        yield
+        refresher.cancel()
+
+    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    signed = Depends(authenticator(my_hotkey, validators.current))
+
+    @app.post("/generate", dependencies=[signed])
+    async def generate(challenge: Challenge) -> dict[str, str]:
+        return {"answer": task.solve(challenge.prompt)}
+
+    return app
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--netuid", type=int, default=@@netuid@@)
+    parser.add_argument("--network", default="test")
+    parser.add_argument("--wallet", required=True)
+    parser.add_argument("--hotkey", default="default")
+    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--port", type=int, default=8091)
+    parser.add_argument("--announce-ip", help="Publish this public IP on chain before serving.")
+    parser.add_argument("--min-stake", type=float, default=0.0, help="Validator TAO stake floor.")
+    options = parser.parse_args()
+    logging.basicConfig(level=logging.INFO)
+
+    wallet = bt.Wallet(name=options.wallet, hotkey=options.hotkey)
+    if options.announce_ip:
+        with bt.Subtensor(options.network) as client:
+            axon = bt.ServeAxon(netuid=options.netuid, ip=options.announce_ip, port=options.port)
+            client.execute(axon, wallet).raise_for_failure()
+    validators = Validators(options.network, options.netuid, options.min_stake)
+    app = create_app(wallet.hotkey.ss58_address, validators)
+    uvicorn.run(app, host=options.host, port=options.port)
+
+
+if __name__ == "__main__":
+    main()

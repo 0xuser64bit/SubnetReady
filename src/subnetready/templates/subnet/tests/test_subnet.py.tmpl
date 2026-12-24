@@ -1,0 +1,88 @@
+"""Real signatures, in process: no chain, no wallet files, no network."""
+
+import asyncio
+
+import bittensor as bt
+import httpx
+import pytest
+from bittensor.keyfiles import Keypair
+
+from @@package@@ import task
+from @@package@@.auth import HotkeyAuth
+from @@package@@.miner import Validators, create_app
+
+# Publicly known development keys. Never use them outside tests.
+MINER, VALIDATOR, STRANGER = (Keypair.create_from_uri(uri) for uri in ("//Miner", "//Val", "//Eve"))
+
+
+class FixedValidators(Validators):
+    def __init__(self) -> None:
+        self.schemes = {VALIDATOR.ss58_address: bt.CRYPTO_SR25519}
+
+    async def refresh(self) -> None: ...
+
+
+APP = create_app(MINER.ss58_address, FixedValidators())
+
+
+def post(auth: httpx.Auth | None, **changes: object) -> httpx.Response:
+    async def send() -> httpx.Response:
+        transport = httpx.ASGITransport(app=APP)
+        async with httpx.AsyncClient(transport=transport, base_url="http://miner") as http:
+            return await http.post("/generate", json={"prompt": "abc"}, auth=auth, **changes)
+
+    return asyncio.run(send())
+
+
+def test_signed_validator_gets_an_answer() -> None:
+    response = post(HotkeyAuth(VALIDATOR, MINER.ss58_address))
+    assert response.json() == {"answer": "cba"}
+
+
+def test_encoded_targets_verify() -> None:
+    auth = HotkeyAuth(VALIDATOR, MINER.ss58_address)
+    assert post(auth, params={"tag": "a b/c"}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("auth", "status"),
+    [
+        (None, 403),
+        (HotkeyAuth(STRANGER, MINER.ss58_address), 403),
+        (HotkeyAuth(VALIDATOR, STRANGER.ss58_address), 401),
+    ],
+    ids=["unsigned", "not a validator", "addressed to another miner"],
+)
+def test_everyone_else_is_refused(auth: httpx.Auth | None, status: int) -> None:
+    assert post(auth).status_code == status
+
+
+def test_a_captured_request_cannot_be_replayed_or_altered() -> None:
+    body = b'{"prompt": "abc"}'
+    headers = bt.http_auth.sign(
+        VALIDATOR, method="POST", path="/generate", body=body, receiver_ss58=MINER.ss58_address
+    )
+
+    def send(content: bytes) -> int:
+        return post_raw(content, {**headers, "content-type": "application/json"})
+
+    assert send(b'{"prompt": "abd"}') == 401
+    assert send(body) == 200
+    assert send(body) == 401
+
+
+def post_raw(content: bytes, headers: dict[str, str]) -> int:
+    async def send() -> int:
+        transport = httpx.ASGITransport(app=APP)
+        async with httpx.AsyncClient(transport=transport, base_url="http://miner") as http:
+            response = await http.post("/generate", content=content, headers=headers)
+            return response.status_code
+
+    return asyncio.run(send())
+
+
+def test_scoring() -> None:
+    assert task.score("abc", "cba", 0.0, 12.0) == pytest.approx(1.0)
+    assert task.score("abc", "abc", 0.0, 12.0) == 0.0
+    assert task.score("abc", None, 0.0, 12.0) == 0.0
+    assert task.moving_average({1: 1.0, 9: 1.0}, {1: 0.0}) == {1: pytest.approx(0.7)}

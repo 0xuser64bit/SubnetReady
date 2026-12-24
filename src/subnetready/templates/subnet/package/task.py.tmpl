@@ -1,0 +1,31 @@
+"""The work this subnet pays for. Replace this module with your own.
+
+The example is deliberately small: a validator sends text, a miner returns it
+reversed. What matters is the shape. A validator must be able to check an answer
+more cheaply than a miner produces it, and scoring must be a pure function.
+"""
+
+import secrets
+
+
+def new_challenge() -> str:
+    """Return a challenge no miner can have cached."""
+    return secrets.token_hex(16)
+
+
+def solve(prompt: str) -> str:
+    """Do the work. Runs on the miner."""
+    return prompt[::-1]
+
+
+def score(prompt: str, answer: str | None, seconds: float, timeout: float) -> float:
+    """Grade one answer from 0 to 1. Runs on the validator."""
+    if answer is None or answer != prompt[::-1]:
+        return 0.0
+    speed = 1.0 - min(seconds / timeout, 1.0)
+    return 0.8 + 0.2 * speed
+
+
+def moving_average(previous: dict[int, float], latest: dict[int, float]) -> dict[int, float]:
+    """Blend new scores into old ones and forget miners that left."""
+    return {uid: 0.7 * previous.get(uid, value) + 0.3 * value for uid, value in latest.items()}
