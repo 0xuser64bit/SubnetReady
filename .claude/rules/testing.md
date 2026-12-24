@@ -10,8 +10,8 @@ paths:
 - Write tests that verify observable behavior, not implementation details.
 - Test the CLI through `typer.testing.CliRunner`; assert exit codes and output.
 - Use `pytest.MonkeyPatch` for deterministic environment/version edge cases.
-- Never mock a real Bittensor integration and claim it works. A future SDK test
-  must use isolated identities and `test`/localnet endpoints only.
+- Never mock a real Bittensor integration and claim it works. Tests that need the real
+  package go in `tests/sdk/`; use isolated identities and a local node only.
 - Keep tests offline, fast, and deterministic; no network, chain, or mainnet.
 - Use descriptive test names; one behavior per test where practical.
 - Run `uv run pytest` (or `make test`) after changes; `make check` is the gate.

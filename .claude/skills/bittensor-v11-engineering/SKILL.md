@@ -38,13 +38,10 @@ The single rule: **v11 is the only current API. Never assume v10 behavior.**
 
 ## Scope guard
 
-Implemented product capabilities are the static migration doctor and the
-btauth/1 payload inspector. Keep their catalogs (`src/subnetready/data/`) tied
-to primary sources. Do not add SDK-based signature verification, wallet access,
-or chain calls without an explicit requirement and isolated test identities;
-real verification belongs in `integrations/` using `bt.http_auth.verify`.
-Future capabilities (subnet starter, localnet integration, CI checks) remain
-planned data until implemented with tests and docs.
+Run `uv run subnetready explain SYMBOL` before using a v11 name, and
+`uv run subnetready scan FILE` on code you wrote. `data/sdk-surface.json` is the recorded
+API; regenerate it with `make surface`, never edit it. Signature checks and chain calls
+belong in `integrations/` or in `templates/subnet/`, with isolated test identities.
 
 ## Progressive reference
 

@@ -17,4 +17,5 @@ paths:
   output via Rich is fine).
 - Keep modules small and single-purpose; avoid speculative abstractions.
 - After editing Python files, rely on the format hook and `make check`.
-- Do not import `bittensor` in the foundation, even inside `TYPE_CHECKING`.
+- Import `bittensor` only inside functions in `integrations/` (ADR-0011), never at module
+  level or inside `TYPE_CHECKING`.
