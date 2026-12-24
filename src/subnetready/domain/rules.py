@@ -1,116 +1,74 @@
-"""Pure v10-to-v11 migration rule engine.
+"""Entry point of the analysis engine: route text to the right analyzer.
 
-Rules are loaded from the checked JSON catalog and applied to text. This module
-has no filesystem or network I/O so the same logic can be reused by the CLI and
-by tests.
+Everything here is pure, so the same code runs in the CLI, in CI, in the MCP
+server, and unmodified inside the browser playground.
 """
 
-import json
+import ast
+import contextlib
 import re
-from dataclasses import dataclass
-from importlib.resources import files
+from collections.abc import Iterable
+from dataclasses import replace
 
-from subnetready.domain.models import Finding, Severity
+from subnetready.domain.catalog import Rule, get_rules
+from subnetready.domain.models import Finding, sort_findings
+from subnetready.domain.pyscan import iter_python_blocks, scan_python
+from subnetready.domain.textscan import scan_environment, scan_text
 
-_CATALOG_PACKAGE = "subnetready.data"
-_CATALOG_NAME = "rules.json"
-
-
-@dataclass(frozen=True, slots=True)
-class Rule:
-    """A single migration rule compiled from the JSON catalog."""
-
-    id: str
-    title: str
-    severity: Severity
-    pattern: re.Pattern[str]
-    message: str
-    replacement: str
-    source: str
-    tags: tuple[str, ...]
+PYTHON_SUFFIXES = (".py", ".pyi")
+_IGNORE = re.compile(r"subnetready:\s*ignore(?:\[(?P<rules>[\w\s,-]+)\])?")
 
 
-def _load_catalog() -> tuple[Rule, ...]:
-    resource = files(_CATALOG_PACKAGE).joinpath(_CATALOG_NAME)
-    payload: dict[str, object] = json.loads(resource.read_text(encoding="utf-8"))
-    raw_rules = payload["rules"]
-    if not isinstance(raw_rules, list):
-        msg = "rules.json: 'rules' must be a list"
-        raise TypeError(msg)
-
-    rules: list[Rule] = []
-    seen: set[str] = set()
-    for raw in raw_rules:
-        if not isinstance(raw, dict):
-            msg = "rules.json: each rule must be an object"
-            raise TypeError(msg)
-        rule_id = str(raw["id"])
-        if rule_id in seen:
-            msg = f"rules.json: duplicate rule id {rule_id!r}"
-            raise ValueError(msg)
-        seen.add(rule_id)
-        rules.append(
-            Rule(
-                id=rule_id,
-                title=str(raw["title"]),
-                severity=Severity(str(raw["severity"])),
-                pattern=re.compile(str(raw["pattern"])),
-                message=str(raw["message"]),
-                replacement=str(raw["replacement"]),
-                source=str(raw["source"]),
-                tags=tuple(str(tag) for tag in raw.get("tags", ())),
-            )
-        )
-    return tuple(rules)
+def is_suppressed(finding: Finding, lines: list[str]) -> bool:
+    """Return whether the finding's line carries an ignore comment for it."""
+    if not 0 < finding.line <= len(lines):
+        return False
+    match = _IGNORE.search(lines[finding.line - 1])
+    if match is None:
+        return False
+    rules = match.group("rules")
+    return rules is None or finding.rule_id in {rule.strip() for rule in rules.split(",")}
 
 
-_RULES: tuple[Rule, ...] = _load_catalog()
+def analyze(text: str, *, source: str = "<text>") -> tuple[Finding, ...]:
+    """Return every finding, including suppressed ones.
+
+    Raises ``SyntaxError`` when ``source`` names a Python file that does not
+    parse. Text of unknown type is treated as Python if it parses, and is also
+    checked for pins, variables, and commands.
+    """
+    lowered = source.lower()
+    if lowered.endswith(PYTHON_SUFFIXES):
+        findings = [*scan_python(text, source=source), *scan_environment(text, source=source)]
+        if lowered.rsplit("/", 1)[-1] == "setup.py":
+            findings += scan_text(text, source=source)
+    elif source == "<text>":
+        findings = list(scan_text(text, source=source))
+        with contextlib.suppress(SyntaxError):
+            findings += scan_python(text, source=source)
+    else:
+        findings = list(scan_text(text, source=source))
+        if lowered.endswith((".md", ".mdx")):
+            findings += _scan_markdown_python(text, source)
+    unique = {(item.rule_id, item.line, item.column): item for item in findings}
+    return sort_findings(unique.values())
 
 
-def get_rules() -> tuple[Rule, ...]:
-    """Return all compiled rules from the checked catalog."""
-    return _RULES
+def _scan_markdown_python(text: str, source: str) -> Iterable[Finding]:
+    """Check fenced Python blocks in documentation; fragments are skipped."""
+    for first_line, code in iter_python_blocks(text):
+        try:
+            ast.parse(code)
+        except SyntaxError:
+            continue
+        for finding in scan_python(code, source=source):
+            yield replace(finding, line=finding.line + first_line - 1, edits=())
 
 
 def scan_content(text: str, *, source: str = "<text>") -> tuple[Finding, ...]:
-    """Scan source text and return deterministic, severity-ranked findings.
-
-    Each rule yields at most one finding per source line, using the first match
-    on that line. Findings are ordered by severity, then catalog order, then by
-    source line and column.
-    """
-    findings: list[Finding] = []
-    for rule in _RULES:
-        for line_number, line in enumerate(text.splitlines(), start=1):
-            match = rule.pattern.search(line)
-            if match is None:
-                continue
-            findings.append(
-                Finding(
-                    rule_id=rule.id,
-                    title=rule.title,
-                    severity=rule.severity,
-                    source=source,
-                    line=line_number,
-                    column=match.start() + 1,
-                    matched=match.group(0),
-                    message=rule.message,
-                    replacement=rule.replacement,
-                    rule_source=rule.source,
-                    tags=rule.tags,
-                )
-            )
-
-    catalog_order = {rule.id: index for index, rule in enumerate(_RULES)}
-    findings.sort(
-        key=lambda finding: (
-            finding.severity.rank,
-            catalog_order[finding.rule_id],
-            finding.line,
-            finding.column,
-        )
-    )
-    return tuple(findings)
+    """Scan one file's text and return its findings, most urgent first."""
+    lines = text.splitlines()
+    return tuple(f for f in analyze(text, source=source) if not is_suppressed(f, lines))
 
 
-__all__ = ["Rule", "get_rules", "scan_content"]
+__all__ = ["Rule", "analyze", "get_rules", "is_suppressed", "scan_content"]

@@ -1,137 +1,490 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "source": "https://www.bittensor.com/docs/migration",
-  "sdk_version": "11.3.15",
   "rules": [
+    {
+      "id": "pinned-v10",
+      "title": "Dependency pinned below v11",
+      "severity": "critical",
+      "category": "dependencies",
+      "message": "This constraint excludes every 11.x release, so the project stays on the v10 API without any signal.",
+      "replacement": "Pin bittensor>=11,<12 and migrate the calls below.",
+      "source": "https://www.bittensor.com/docs/migration#upgrading-an-existing-environment",
+      "tags": [
+        "packaging"
+      ],
+      "example": "bittensor==10.2.0"
+    },
+    {
+      "id": "open-pin",
+      "title": "Dependency range spans v10 and v11",
+      "severity": "low",
+      "category": "dependencies",
+      "message": "This constraint accepts both v10 and v11, so the installed API depends on when the environment was built.",
+      "replacement": "Pin bittensor>=11,<12 once the code targets v11.",
+      "source": "https://www.bittensor.com/docs/migration#packages-and-install",
+      "tags": [
+        "packaging"
+      ],
+      "example": "bittensor>=9.0"
+    },
     {
       "id": "legacy-cli-package",
       "title": "Separate CLI package is superseded",
       "severity": "high",
-      "pattern": "\\b(?:from\\s+bittensor_cli|import\\s+bittensor_cli|bittensor-cli|bittensor_cli)\\b",
-      "message": "The separate bittensor-cli package is superseded by the btcli command included in bittensor 11.x.",
-      "replacement": "Remove bittensor-cli from dependencies and use the btcli command installed with bittensor>=11.",
+      "category": "dependencies",
+      "message": "bittensor-cli and bittensor 11 both own the btcli command; installing them together breaks it.",
+      "replacement": "Remove bittensor-cli. The btcli command ships inside bittensor 11.",
       "source": "https://www.bittensor.com/docs/migration#packages-and-install",
-      "tags": ["packaging", "cli"]
+      "tags": [
+        "packaging",
+        "cli"
+      ],
+      "example": "bittensor-cli==9.4.0"
     },
     {
       "id": "legacy-wallet-package",
       "title": "Separate wallet package is superseded",
       "severity": "high",
-      "pattern": "\\b(?:from\\s+bittensor_wallet|import\\s+bittensor_wallet|bittensor-wallet|bittensor_wallet)\\b",
-      "message": "The separate bittensor_wallet package is superseded; wallet support ships in bittensor.wallet.",
-      "replacement": "Use bittensor.wallet.Wallet from the single bittensor 11.x package.",
-      "source": "https://www.bittensor.com/docs/migration#packages-and-install",
-      "tags": ["packaging", "wallet"]
-    },
-    {
-      "id": "pinned-v10",
-      "title": "Dependency pinned below v11",
-      "severity": "critical",
-      "pattern": "\\bbittensor\\s*(?:(?:==?|~=)\\s*(?:9|10)(?:\\.\\d+)*|<=?\\s*(?:(?:9|10)(?:\\.\\d+)*|11(?:\\.0+)*))\\b",
-      "message": "A bittensor pin below 11 keeps the project on the v10 API without any signal.",
-      "replacement": "Pin bittensor>=11,<12 (verified: 11.3.15) and migrate calls to the v11 API.",
-      "source": "https://www.bittensor.com/docs/migration#one-version-pitfall-fails-silently",
-      "tags": ["packaging", "version"]
+      "category": "dependencies",
+      "message": "Wallet support ships inside bittensor 11; keyfiles on disk stay compatible.",
+      "replacement": "Remove bittensor-wallet and import Wallet from bittensor.wallet.",
+      "source": "https://www.bittensor.com/docs/migration#wallets",
+      "tags": [
+        "packaging",
+        "wallet"
+      ],
+      "example": "from bittensor_wallet import Wallet"
     },
     {
       "id": "async-subtensor",
       "title": "AsyncSubtensor was removed",
       "severity": "high",
-      "pattern": "\\b(?:AsyncSubtensor|bt\\.initialize\\s*\\()",
-      "message": "v11 has one Subtensor class: blocking directly, async when awaited. AsyncSubtensor and bt.initialize are gone.",
-      "replacement": "Use `async with bt.Subtensor() as client:` for async code or `bt.Subtensor()` directly for blocking code.",
-      "source": "https://www.bittensor.com/docs/migration#the-model-change-in-one-example",
-      "tags": ["client", "async"]
+      "category": "legacy",
+      "message": "v11 has one client: blocking when used directly, async when awaited.",
+      "replacement": "Use `async with bt.Subtensor() as client:`.",
+      "source": "https://www.bittensor.com/docs/migration#connecting",
+      "tags": [
+        "client",
+        "async"
+      ],
+      "example": "async with bt.AsyncSubtensor() as sub: ..."
     },
     {
       "id": "removed-neuron-networking",
-      "title": "Axon/Dendrite/Synapse were removed",
+      "title": "Axon, Dendrite and Synapse were removed",
       "severity": "high",
-      "pattern": "\\b(?:bt\\.)?(?:Axon|Dendrite|Synapse|StreamingSynapse|Tensor)\\b",
-      "message": "v11 does not implement the neuron networking layer; these classes are gone.",
-      "replacement": "Bring your own HTTP server/client and use bt.http_auth.sign/verify for hotkey identity.",
-      "source": "https://www.bittensor.com/docs/guides/signed-requests",
-      "tags": ["networking", "http"]
+      "category": "legacy",
+      "message": "v11 contains no miner/validator networking stack.",
+      "replacement": "Serve and query over your own HTTP stack and sign requests with bt.http_auth.",
+      "source": "https://www.bittensor.com/docs/migration#axon-dendrite-and-synapse-are-gone",
+      "tags": [
+        "networking",
+        "http"
+      ],
+      "example": "axon = bt.Axon(wallet=wallet)"
     },
     {
       "id": "legacy-config",
-      "title": "bt.config / argparse plumbing was removed",
-      "severity": "medium",
-      "pattern": "\\b(?:bt\\.config|bt\\.Config|class\\s+\\w+\\(bt\\.Config\\)|add_args\\s*\\()",
-      "message": "The SDK no longer parses sys.argv or provides config objects.",
-      "replacement": "Own argument parsing (argparse/typer) in your script and pass values directly.",
+      "title": "SDK config and argparse plumbing was removed",
+      "severity": "high",
+      "category": "legacy",
+      "message": "The SDK no longer parses sys.argv or builds config objects.",
+      "replacement": "Own argument parsing in your script and pass values directly.",
       "source": "https://www.bittensor.com/docs/migration#environment-variables-and-configuration",
-      "tags": ["configuration"]
+      "tags": [
+        "configuration"
+      ],
+      "example": "config = bt.Config(parser)"
     },
     {
       "id": "legacy-logging",
       "title": "bt.logging was removed",
       "severity": "medium",
-      "pattern": "\\b(?:bt\\.logging|from\\s+bittensor\\s+import\\s+logging)",
-      "message": "v11 logs under the bittensor.* namespace via standard logging and configures no handlers.",
-      "replacement": "Use `import logging` and `logging.getLogger(__name__)` instead of bt.logging.",
+      "category": "legacy",
+      "message": "v11 logs through the standard library under the bittensor.* namespace.",
+      "replacement": "Use the standard logging module.",
       "source": "https://www.bittensor.com/docs/migration#environment-variables-and-configuration",
-      "tags": ["logging"]
+      "tags": [
+        "logging"
+      ],
+      "example": "bt.logging.info(\"ready\")"
     },
     {
       "id": "weight-utils",
-      "title": "weight_utils preprocessing was removed",
+      "title": "Weight preprocessing helpers were removed",
       "severity": "high",
-      "pattern": "\\b(?:weight_utils|normalize_weights|convert_weights_and_uids_for_emit)\\b",
-      "message": "v11 intents accept plain floats/dicts; v10 weight preprocessing helpers are gone.",
-      "replacement": "Build weight dictionaries directly and pass them to bt.SetWeights.",
+      "category": "legacy",
+      "message": "bt.SetWeights clips, normalizes and quantizes internally.",
+      "replacement": "Pass floats or a {uid: weight} dict to bt.SetWeights.",
       "source": "https://www.bittensor.com/docs/migration#weights-children-and-take",
-      "tags": ["weights"]
+      "tags": [
+        "weights"
+      ],
+      "example": "from bittensor.utils.weight_utils import process_weights_for_netuid"
+    },
+    {
+      "id": "removed-module",
+      "title": "Internal v10 module path",
+      "severity": "high",
+      "category": "legacy",
+      "message": "bittensor.core, bittensor.utils and bittensor.extras do not exist in v11.",
+      "replacement": "Import from the top-level bittensor package.",
+      "source": "https://www.bittensor.com/docs/migration#the-model-change-in-one-example",
+      "tags": [
+        "imports"
+      ],
+      "example": "from bittensor.core.settings import NETWORKS"
+    },
+    {
+      "id": "removed-export",
+      "title": "Name removed from the bittensor package",
+      "severity": "high",
+      "category": "legacy",
+      "message": "v10 exported this name; v11 does not.",
+      "replacement": "See the migration guide for the v11 equivalent.",
+      "source": "https://www.bittensor.com/docs/migration",
+      "tags": [
+        "imports"
+      ],
+      "example": "bt.NeuronInfoLite"
+    },
+    {
+      "id": "legacy-client-method",
+      "title": "v10 Subtensor method",
+      "severity": "high",
+      "category": "legacy",
+      "message": "The v10 client's flat methods are gone; this call raises AttributeError on v11.",
+      "replacement": "Use the typed namespaces or an intent.",
+      "source": "https://www.bittensor.com/docs/migration#reading-chain-state",
+      "tags": [
+        "client"
+      ],
+      "example": "sub = bt.Subtensor()\nsub.get_balance(address)"
+    },
+    {
+      "id": "legacy-metagraph-field",
+      "title": "v10 metagraph array or method",
+      "severity": "high",
+      "category": "legacy",
+      "message": "The v11 metagraph is a list of typed neuron records, without parallel arrays, sync or save.",
+      "replacement": "Iterate neurons and read their fields.",
+      "source": "https://www.bittensor.com/docs/migration#the-metagraph",
+      "tags": [
+        "metagraph"
+      ],
+      "example": "stake = subtensor.metagraph(1).S"
+    },
+    {
+      "id": "legacy-keyword",
+      "title": "Keyword only v10 accepted",
+      "severity": "high",
+      "category": "legacy",
+      "message": "v10 accepted this keyword; v11 raises TypeError.",
+      "replacement": "Pass values directly.",
+      "source": "https://www.bittensor.com/docs/migration#connecting",
+      "tags": [
+        "client"
+      ],
+      "example": "bt.Subtensor(config=config)"
     },
     {
       "id": "legacy-env-var",
-      "title": "Renamed v11 environment variable",
+      "title": "v10 environment variable",
       "severity": "medium",
-      "pattern": "\\b(?:BT_SUBTENSOR_NETWORK|BT_SUBTENSOR_CHAIN_ENDPOINT|BT_WALLET_NAME|BTCLI_CONFIG_PATH)\\b",
-      "message": "Several environment variables were renamed in v11.",
-      "replacement": "Use BT_NETWORK, a ws:// URL for the chain endpoint, BT_WALLET, and BTCLI_CONFIG.",
+      "category": "legacy",
+      "message": "v11 does not read this variable, so the setting is silently ignored.",
+      "replacement": "Use the v11 variable.",
       "source": "https://www.bittensor.com/docs/migration#environment-variables-and-configuration",
-      "tags": ["environment", "configuration"]
+      "tags": [
+        "environment",
+        "silent"
+      ],
+      "example": "BT_SUBTENSOR_NETWORK=test"
     },
     {
-      "id": "legacy-query-api",
-      "title": "Legacy chain query method",
-      "severity": "medium",
-      "pattern": "\\b(?:query_subtensor|query_map_subtensor|query_module|query_constant|query_runtime_api|state_call)\\b",
-      "message": "The v10 query method zoo was replaced by typed reads and generic accessors.",
-      "replacement": "Use client.read(name, ...), client.query(...), client.constant(...), or client.runtime(...).",
-      "source": "https://www.bittensor.com/docs/migration#chain-blocks-and-the-rest",
-      "tags": ["chain", "reads"]
-    },
-    {
-      "id": "legacy-get-balance",
-      "title": "Legacy method-style chain read",
-      "severity": "medium",
-      "pattern": "\\.(?:get_balance|get_subnet_info|all_subnets|get_current_block|neurons_lite|get_delegates)\\s*\\(",
-      "message": "v10 method-style reads moved to typed namespaces on the v11 client.",
-      "replacement": "Use namespace reads such as client.balances.get(...), client.subnets.info(...), or client.neurons.all(...).",
-      "source": "https://www.bittensor.com/docs/migration#reading-chain-state",
-      "tags": ["chain", "reads"]
-    },
-    {
-      "id": "legacy-balance-unit",
-      "title": "Untagged balance arithmetic",
+      "id": "legacy-btcli-command",
+      "title": "Removed or moved btcli command",
       "severity": "high",
-      "pattern": "\\.tao\\b.*\\balpha\\b|\\balpha\\b.*\\.tao\\b",
-      "message": "v11 balances are unit-tagged; TAO and alpha must never be mixed or summed.",
-      "replacement": "Use bt.Balance.from_tao/from_alpha and unit-specific reads such as stake_value_for_coldkey.",
-      "source": "https://www.bittensor.com/docs/migration#money-and-balance",
-      "tags": ["money", "types"]
+      "category": "cli",
+      "message": "This v9 command does not exist in the btcli shipped with v11.",
+      "replacement": "Use the v11 command.",
+      "source": "https://www.bittensor.com/docs/migration#command-mapping",
+      "tags": [
+        "cli"
+      ],
+      "example": "btcli subnets start --netuid 2"
     },
     {
-      "id": "legacy-result-handling",
-      "title": "Legacy extrinsic result handling",
+      "id": "legacy-btcli-option",
+      "title": "v9 btcli option",
+      "severity": "high",
+      "category": "cli",
+      "message": "This command rejects the v9 spelling and exits with an error.",
+      "replacement": "Use the v11 option.",
+      "source": "https://www.bittensor.com/docs/migration#global-flags",
+      "tags": [
+        "cli"
+      ],
+      "example": "btcli wallet list --wallet.name owner"
+    },
+    {
+      "id": "unknown-export",
+      "title": "Name does not exist in bittensor",
+      "severity": "high",
+      "category": "v11-api",
+      "message": "Neither v10 nor v11 exports this name.",
+      "replacement": "Check the name against the SDK.",
+      "source": "https://www.bittensor.com/docs/sdk",
+      "tags": [
+        "hallucination"
+      ],
+      "example": "bt.StakeAdd(netuid=1)"
+    },
+    {
+      "id": "unknown-member",
+      "title": "Attribute does not exist in v11",
+      "severity": "high",
+      "category": "v11-api",
+      "message": "The v11 object has no such attribute; this raises AttributeError.",
+      "replacement": "Use a name the SDK defines.",
+      "source": "https://www.bittensor.com/docs/sdk",
+      "tags": [
+        "hallucination"
+      ],
+      "example": "client = bt.Subtensor()\nclient.subnets.get_metagraph(1)"
+    },
+    {
+      "id": "unknown-keyword",
+      "title": "Keyword argument does not exist",
+      "severity": "high",
+      "category": "v11-api",
+      "message": "The v11 signature has no such parameter; this raises TypeError.",
+      "replacement": "Use a parameter from the real signature.",
+      "source": "https://www.bittensor.com/docs/sdk",
+      "tags": [
+        "hallucination"
+      ],
+      "example": "bt.AddStake(hotkey_ss58=hk, netuid=1, amount=5)"
+    },
+    {
+      "id": "missing-argument",
+      "title": "Required argument is missing",
+      "severity": "high",
+      "category": "v11-api",
+      "message": "The v11 signature requires this argument; the call raises TypeError.",
+      "replacement": "Pass every required argument.",
+      "source": "https://www.bittensor.com/docs/sdk",
+      "tags": [
+        "hallucination"
+      ],
+      "example": "bt.Transfer(dest_ss58=dest)"
+    },
+    {
+      "id": "too-many-arguments",
+      "title": "Too many positional arguments",
+      "severity": "high",
+      "category": "v11-api",
+      "message": "The v11 signature accepts fewer positional arguments. In v10 many reads took block positionally; v11 makes it keyword-only.",
+      "replacement": "Pass the extra values by keyword.",
+      "source": "https://www.bittensor.com/docs/sdk",
+      "tags": [
+        "hallucination"
+      ],
+      "example": "bt.Balance.from_tao(1.5, 7)"
+    },
+    {
+      "id": "unknown-read",
+      "title": "Unknown chain read name",
+      "severity": "high",
+      "category": "v11-api",
+      "message": "No read with this name or parameter is registered. Type checkers cannot see string-dispatched reads.",
+      "replacement": "Pick a name from bt.reads.list_reads().",
+      "source": "https://www.bittensor.com/docs/agents",
+      "tags": [
+        "hallucination",
+        "strings"
+      ],
+      "example": "client = bt.Subtensor()\nclient.read(\"subnet_metagraph\", netuid=1)"
+    },
+    {
+      "id": "unknown-operation",
+      "title": "Unknown intent operation",
+      "severity": "high",
+      "category": "v11-api",
+      "message": "No intent with this name or argument is registered. Type checkers cannot see string-dispatched operations.",
+      "replacement": "Pick a name from bt.intents.list_tools().",
+      "source": "https://www.bittensor.com/docs/agents",
+      "tags": [
+        "hallucination",
+        "strings"
+      ],
+      "example": "bt.intents.build(\"stake_add\", {\"netuid\": 1})"
+    },
+    {
+      "id": "unknown-chain-item",
+      "title": "Unknown pallet item",
+      "severity": "high",
+      "category": "v11-api",
+      "message": "The runtime bindings shipped with the SDK do not define this pallet, call, storage item or constant.",
+      "replacement": "Pick an item the bindings define.",
+      "source": "https://www.bittensor.com/docs/agents",
+      "tags": [
+        "hallucination",
+        "chain"
+      ],
+      "example": "bt.storage.SubtensorModule.TempoLength"
+    },
+    {
+      "id": "unknown-btcli-command",
+      "title": "btcli command does not exist",
+      "severity": "high",
+      "category": "v11-api",
+      "message": "The btcli shipped with v11 has no such command.",
+      "replacement": "Run btcli --help, or use the suggested command.",
+      "source": "https://www.bittensor.com/docs/cli",
+      "tags": [
+        "hallucination",
+        "cli"
+      ],
+      "example": "btcli subnets stats"
+    },
+    {
+      "id": "unknown-btcli-option",
+      "title": "btcli option does not exist here",
+      "severity": "high",
+      "category": "v11-api",
+      "message": "This command does not accept the option and exits with an error.",
+      "replacement": "Use an option the command defines.",
+      "source": "https://www.bittensor.com/docs/cli",
+      "tags": [
+        "hallucination",
+        "cli"
+      ],
+      "example": "btcli tx transfer --recipient alice"
+    },
+    {
+      "id": "missing-await",
+      "title": "Coroutine is never awaited",
+      "severity": "high",
+      "category": "behavior",
+      "message": "On an async client this expression is a coroutine object, not the result.",
+      "replacement": "Add await.",
+      "source": "https://www.bittensor.com/docs/migration#connecting",
+      "tags": [
+        "async"
+      ],
+      "example": "async with bt.Subtensor() as c:\n    price = c.prices.alpha_price(netuid=1) * 2"
+    },
+    {
+      "id": "await-on-blocking",
+      "title": "Blocking result is awaited",
+      "severity": "high",
+      "category": "behavior",
+      "message": "bt.Subtensor() used directly is blocking, so the call returns a value and awaiting it raises TypeError.",
+      "replacement": "Use `async with bt.Subtensor() as client:` or drop the await.",
+      "source": "https://www.bittensor.com/docs/migration#connecting",
+      "tags": [
+        "async"
+      ],
+      "example": "sub = bt.Subtensor()\nasync def f():\n    await sub.subnets.all()"
+    },
+    {
+      "id": "ignored-result",
+      "title": "Transaction result is discarded",
       "severity": "medium",
-      "pattern": "\\bExtrinsicResponse|\\.message\\b.*\\bsuccess\\b|if\\s+not\\s+result\\.success[^\\n]*message",
-      "message": "v11 returns ExtrinsicResult with a classified error code and remediation hint, not prose messages.",
-      "replacement": "Branch on result.error.code and surface result.error.remediation.",
+      "category": "behavior",
+      "message": "execute returns failures as data instead of raising, so a rejected transaction passes silently.",
+      "replacement": "Check result.success, or call result.raise_for_failure().",
       "source": "https://www.bittensor.com/docs/migration#results-and-errors",
-      "tags": ["results", "errors"]
+      "tags": [
+        "transactions",
+        "silent"
+      ],
+      "example": "bt.Subtensor().execute(bt.StartCall(netuid=2), wallet)"
+    },
+    {
+      "id": "alpha-as-tao",
+      "title": "Reading .tao on an alpha balance",
+      "severity": "high",
+      "category": "behavior",
+      "message": "Alpha balances raise UnitMismatchError on .tao; alpha is not TAO.",
+      "replacement": "Use .amount for the native value, or client.staking.stake_value_for_coldkey(...) to value it in TAO.",
+      "source": "https://www.bittensor.com/docs/migration#money-and-balance",
+      "tags": [
+        "money"
+      ],
+      "example": "bt.alpha(5, 12).tao"
+    },
+    {
+      "id": "u16-weight-math",
+      "title": "u16 scaling of weights",
+      "severity": "medium",
+      "category": "behavior",
+      "message": "v11 reads return weights and bonds as 0..1 floats and SetWeights quantizes internally, so scaling by 65535 corrupts values without an error.",
+      "replacement": "Drop the scaling, or pass raw_u16=True to bt.SetWeights when raw values are intended.",
+      "source": "https://www.bittensor.com/docs/migration#weights-children-and-take",
+      "tags": [
+        "weights",
+        "silent"
+      ],
+      "example": "import bittensor as bt\nscaled = weight / 65535"
+    },
+    {
+      "id": "auth-scheme-from-header",
+      "title": "Signature scheme taken from the request",
+      "severity": "critical",
+      "category": "security",
+      "message": "The X-Bittensor-Crypto header is attacker-controlled. Trusting it lets a caller choose how it is verified.",
+      "replacement": "Resolve expected_crypto_type from server configuration or the account registry.",
+      "source": "https://www.bittensor.com/docs/guides/signed-requests",
+      "tags": [
+        "http",
+        "btauth"
+      ],
+      "example": "bt.http_auth.verify(h, b, method=m, path=p, self_hotkey_ss58=k, expected_crypto_type=h[\"X-Bittensor-Crypto\"])"
+    },
+    {
+      "id": "auth-unpinned-scheme",
+      "title": "No trusted signature scheme configured",
+      "severity": "high",
+      "category": "security",
+      "message": "Without expected_crypto_type or configure_verifier, verify rejects every request with BadSignature.",
+      "replacement": "Pass expected_crypto_type, or call bt.http_auth.configure_verifier at startup.",
+      "source": "https://www.bittensor.com/docs/guides/signed-requests#keep-existing-verification-calls",
+      "tags": [
+        "http",
+        "btauth"
+      ],
+      "example": "bt.http_auth.verify(h, b, method=m, path=p, self_hotkey_ss58=k)"
+    },
+    {
+      "id": "auth-decoded-path",
+      "title": "Verifying against the decoded path",
+      "severity": "high",
+      "category": "security",
+      "message": "Signatures cover the percent-encoded target including the query. Framework path attributes are decoded and drop the query, so valid requests fail.",
+      "replacement": "Rebuild the target from scope[\"raw_path\"] and scope[\"query_string\"].",
+      "source": "https://www.bittensor.com/docs/guides/signed-requests#serving-fastapi",
+      "tags": [
+        "http",
+        "btauth"
+      ],
+      "example": "bt.http_auth.verify(h, b, method=m, path=request.url.path, self_hotkey_ss58=k, expected_crypto_type=s)"
+    },
+    {
+      "id": "auth-reserialized-body",
+      "title": "Verifying a re-serialized body",
+      "severity": "high",
+      "category": "security",
+      "message": "The signature covers the raw bytes received. Re-encoding parsed JSON changes key order and whitespace, so valid requests fail.",
+      "replacement": "Verify `await request.body()` before parsing.",
+      "source": "https://www.bittensor.com/docs/guides/signed-requests#serving-fastapi",
+      "tags": [
+        "http",
+        "btauth"
+      ],
+      "example": "bt.http_auth.verify(h, json.dumps(data).encode(), method=m, path=p, self_hotkey_ss58=k, expected_crypto_type=s)"
     }
   ]
 }
