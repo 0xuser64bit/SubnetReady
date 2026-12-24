@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from subnetready.infrastructure.scan import MAX_FILE_BYTES, fix_path, scan_path
+from subnetready.infrastructure.scan import MAX_FILE_BYTES, fix_path, iter_files, scan_path
 
 LEGACY = "import bittensor as bt\nbt.Axon()\n"
 
@@ -83,3 +83,11 @@ def test_fix_only_writes_when_asked_and_keeps_line_endings(tmp_path: Path) -> No
 def test_missing_path() -> None:
     with pytest.raises(FileNotFoundError):
         scan_path(Path("does-not-exist"))
+
+
+def test_virtualenvs_are_skipped_whatever_their_name(tmp_path: Path) -> None:
+    package = tmp_path / "my-env" / "lib"
+    package.mkdir(parents=True)
+    (tmp_path / "my-env" / "pyvenv.cfg").touch()
+    (package / "old.py").write_text(LEGACY)
+    assert list(iter_files(tmp_path)) == []

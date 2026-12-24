@@ -11,6 +11,7 @@ from rich.syntax import Syntax
 
 from subnetready.cli.commands.scan import ScanPath
 from subnetready.domain.fix import FixResult
+from subnetready.domain.report import plural
 from subnetready.infrastructure.scan import fix_path
 
 WriteFlag = Annotated[
@@ -62,8 +63,8 @@ def register(app: typer.Typer) -> None:
         # Status goes to stderr so stdout stays a patch that ``git apply`` accepts.
         status = Console(stderr=True)
         status.print(
-            f"{verb} {rewrites} rewrites in {len(changed)} files; "
-            f"{remaining} findings need a decision from you."
+            f"{verb} {plural(rewrites, 'rewrite')} in {plural(len(changed), 'file')}. "
+            f"Left for you to decide: {plural(remaining, 'finding')}."
         )
         for result in changed if write else ():
             status.print(f"  [green]rewrote[/] {escape(result.source)}")

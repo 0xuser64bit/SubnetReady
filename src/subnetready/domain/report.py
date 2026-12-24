@@ -23,6 +23,11 @@ _ANNOTATION = {"error": "error", "warning": "warning", "note": "notice"}
 PROJECT_URL = "https://github.com/0xuser64bit/subnetready"
 
 
+def plural(count: int, noun: str) -> str:
+    """Return ``1 file`` or ``2 files``."""
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
+
 def fingerprint(finding: Finding) -> str:
     """Identify a finding independently of its line, so edits elsewhere keep it stable."""
     key = "\0".join((finding.rule_id, finding.source, finding.matched, finding.message))
@@ -141,7 +146,7 @@ def to_markdown(result: ScanResult) -> str:
     lines = [
         "# SubnetReady report",
         "",
-        f"{len(result.findings)} finding(s) in {result.files_scanned} file(s)"
+        f"{plural(len(result.findings), 'finding')} in {plural(result.files_scanned, 'file')}"
         + (f": {counts}." if counts else "."),
         "",
     ]
@@ -160,4 +165,4 @@ def to_markdown(result: ScanResult) -> str:
     return "\n".join(lines)
 
 
-__all__ = ["fingerprint", "new_findings", "to_github", "to_markdown", "to_sarif"]
+__all__ = ["fingerprint", "new_findings", "plural", "to_github", "to_markdown", "to_sarif"]

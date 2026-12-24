@@ -13,6 +13,7 @@ from subnetready.domain.models import ScanResult, Severity
 from subnetready.domain.report import (
     fingerprint,
     new_findings,
+    plural,
     to_github,
     to_markdown,
     to_sarif,
@@ -103,15 +104,18 @@ def render_scan(result: ScanResult, *, console: Console) -> None:
 
     sdk = get_surface().version
     checked = (
-        f"{result.files_scanned} files and {result.references_checked} SDK references "
-        f"against bittensor {sdk}"
+        plural(result.files_scanned, "file")
+        + " and "
+        + plural(result.references_checked, "SDK reference")
+        + f" against bittensor {sdk}"
     )
     if not result.findings:
         console.print(f"[green]No problems found.[/] Checked {checked}.", soft_wrap=True)
         return
     counts = ", ".join(f"{count} {name}" for name, count in result.counts.items() if count)
     console.print(
-        f"\n[bold]{len(result.findings)} findings[/] ({counts}). Checked {checked}.", soft_wrap=True
+        f"\n[bold]{plural(len(result.findings), 'finding')}[/] ({counts}). Checked {checked}.",
+        soft_wrap=True,
     )
     fixable = sum(finding.fixable for finding in result.findings)
     if fixable:

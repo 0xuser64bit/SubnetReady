@@ -25,7 +25,7 @@ EXCLUDED_DIRS: frozenset[str] = frozenset(
     {
         ".git", ".hg", ".venv", "venv", "env", "node_modules", "dist", "build",
         "site-packages", "__pycache__", ".mypy_cache", ".pytest_cache", ".ruff_cache",
-        ".tox", ".nox", ".eggs",
+        ".tox", ".nox", ".eggs", ".cache", ".direnv",
     }
 )  # fmt: skip
 SCANNABLE_SUFFIXES: frozenset[str] = frozenset(
@@ -83,7 +83,12 @@ def iter_files(root: Path) -> Iterator[Path]:
         yield root
         return
     for directory, names, files in os.walk(root, followlinks=False):
-        names[:] = sorted(name for name in names if name not in EXCLUDED_DIRS)
+        # A virtualenv may have any name; its marker file does not change.
+        names[:] = sorted(
+            name
+            for name in names
+            if name not in EXCLUDED_DIRS and not (Path(directory) / name / "pyvenv.cfg").exists()
+        )
         for name in sorted(files):
             yield Path(directory) / name
 
