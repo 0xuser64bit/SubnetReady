@@ -1,6 +1,6 @@
 # ADR-0009: Hackathon product scope and shared catalogs
 
-**Status:** Accepted (2026-12-19)
+**Status:** Accepted (2026-12-19); scope extended by ADR-0010 to ADR-0013
 **Context:** The engineering foundation was complete but had no product. The
 2026 Bittensor Global Hackathon requires a working, demoable, open-source
 prototype. The repo's planned capabilities include a compatibility doctor and

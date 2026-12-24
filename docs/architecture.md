@@ -1,119 +1,90 @@
-# Architecture Overview
+# Architecture
 
-## Purpose
-
-This document is the map a new engineer or AI agent reads first. It describes
-the current product architecture. Two capabilities are implemented (migration
-doctor and btauth/1 payload inspector); the rest remain planned data in
-`domain/capabilities.py`.
-
-## System shape
-
-SubnetReady is a Python library plus a CLI and a static web playground. There
-is no server, no database, and no background service. The CLI is the primary
-automation interface; every capability is also reachable as a pure Python
-function so it can be tested and reused from scripts or GitHub Actions. The web
-playground is a client-side view of the same checked JSON catalogs.
+SubnetReady is a Python library, a CLI, an MCP server, a GitHub Action and a static web
+page. All five run the same pure engine over the same recorded data. There is no server,
+database or background service.
 
 ```
-┌──────────────────────────────────────────────┐
-│ CLI (Typer + Rich)   subnetready.cli         │  argument parsing, output
-├──────────────────────────────────────────────┤
-│ Domain               subnetready.domain     │  pure logic, no I/O, no SDK
-├──────────────────────────────────────────────┤
-│ Integrations         subnetready.integrations│  Bittensor / HTTP adapters
-│ Infrastructure       subnetready.infrastructure│ filesystem, subprocess, CI
-└──────────────────────────────────────────────┘
+CLI · MCP · Action · web worker      presentation
+        │
+        ▼
+domain/                              pure: text in, findings out
+        ▲
+        │
+infrastructure/ · integrations/      files · HTTP and the real SDK
 ```
 
-Dependency direction is strictly inward: `cli → domain`, and only
-`integrations`/`infrastructure` may touch external systems. Domain code never
-imports Typer, Rich, `bittensor`, `httpx`, or filesystem/process modules.
+## How a check works
+
+1. `scripts/build_surface.py` imports the released v11 package (and reads v10's source)
+   and records what exists: exports, client namespaces, signatures, chain reads,
+   transactions, storage items, environment variables and the `btcli` command tree. The
+   result is `data/sdk-surface.json`.
+2. `scripts/build_guide.py` parses the official migration guide into
+   `data/guide.json`, so replacements are quoted from the source.
+3. `domain/pyscan.py` parses Python with `ast`, resolves imports and aliases, follows
+   the types of clients, wallets and results through the file, and compares each
+   reference with the surface. `domain/textscan.py` does the same for dependency pins,
+   environment variables and `btcli` commands in other files.
+4. `domain/rules.py` joins both and attaches the rule text from `data/rules.json`.
+5. `domain/fix.py` applies the edits attached to findings, then parses and checks the
+   result again. An edit that breaks the file or adds a finding is dropped.
+
+A name that is in neither SDK is reported only when the object is known to come from
+Bittensor. When that is a guess, the finding says `likely`.
+
+## Layout
+
+```
+src/subnetready/
+├── cli/commands/     scan, fix, explain, doctor, init, mcp, btauth, probe
+├── domain/           pyscan, textscan, rules, fix, lookup, report, mcp, probe,
+│                     auth, surface, catalog, models, capabilities, version
+├── infrastructure/   scan (walk and read files), scaffold (write a new subnet)
+├── integrations/     btauth_probe (HTTP requests signed by the real SDK)
+├── data/             rules, migrations, guide, sdk-surface, auth-spec (JSON)
+└── templates/subnet/ files written by `subnetready init`
+scripts/              build_surface, build_guide, build_web, evidence
+tests/                offline tests; tests/sdk/ needs the real package
+web/                  static page; runs the engine in Pyodide
+action.yml            GitHub Action
+```
 
 ## Layering rules
 
 | Layer | May import | Must not import |
 | --- | --- | --- |
-| `cli` | domain, stdlib, Typer, Rich | integrations/infrastructure directly from command bodies where a domain function can be used; `bittensor` |
-| `domain` | stdlib only | CLI, integrations, infrastructure, third-party packages |
-| `integrations` | domain, stdlib, approved external SDKs | CLI |
-| `infrastructure` | domain, stdlib, approved I/O libraries | CLI |
+| `domain` | standard library | anything else in the package, third-party code; no file or network I/O |
+| `infrastructure` | domain | cli |
+| `integrations` | domain, and `bittensor` lazily inside functions | cli |
+| `cli` | all of the above, Typer, Rich | `bittensor` |
 
-`integrations` remains a reserved boundary (no SDK dependency is needed by the
-current capabilities). `infrastructure` now contains the filesystem scanner;
-all filesystem and catalog I/O lives there, never in `domain`.
+`domain` reads its own packaged JSON through `importlib.resources`; that is the only
+exception to "no I/O". `tests/test_imports.py` enforces the boundaries.
 
-## Package layout
+`bittensor` is never required to install or run the checker. Only `btauth probe` uses
+it, through the optional `live` extra (ADR-0011).
 
-```
-src/subnetready/
-├── __init__.py              # public __version__
-├── __main__.py              # python -m subnetready
-├── cli/
-│   ├── app.py               # Typer app, version callback, command registration
-│   └── commands/            # scan, doctor, btauth commands (presentation only)
-├── domain/
-│   ├── models.py            # Finding, ScanResult, Severity (immutable)
-│   ├── rules.py             # pure rule engine over the JSON catalog
-│   ├── auth.py              # pure btauth/1 payload builder + shape check
-│   ├── version.py           # version resolution
-│   └── capabilities.py      # capability status catalog (data only)
-├── data/
-│   ├── rules.json           # shared v10→v11 rule catalog
-│   └── auth-spec.json       # btauth/1 spec + official golden vectors
-├── integrations/__init__.py # reserved boundary for Bittensor/HTTP
-└── infrastructure/
-    └── scan.py              # filesystem walking + catalog loading (I/O)
-web/                         # static Vite + TypeScript playground
-```
+## Web page
 
-`py.typed` is included so type information ships to consumers. Tests live in a
-top-level `tests/` package. All configuration lives in `pyproject.toml`; there
-is no `setup.py`, `setup.cfg`, `tox.ini`, or duplicated tool config.
+`make web-data` writes the engine's source and data into `web/public/catalog/`. A web
+worker loads them into Pyodide and calls the same functions the MCP server uses, so the
+page cannot disagree with the CLI. `make check` fails if the bundle is stale. Example
+results are precomputed, so the page is useful before Python has loaded.
 
-## Runtime and build
+## Adding a rule
 
-- Python `>=3.10,<3.15` (the verified Bittensor v11 support window).
-- Local development pinned to Python 3.12 via `.python-version`.
-- `uv` manages environments and `uv.lock`; `uv_build` builds sdist and wheel.
-- Runtime deps: Typer, Rich. Dev deps: pytest, Ruff, mypy, type stubs.
-- `bittensor` is **not** a runtime dependency (ADR-0006). The btauth inspector
-  reimplements only the documented byte-level payload format, not signatures.
+1. Add the entry to `data/rules.json`, with an official source and an `example` that
+   triggers it. A test requires every example to produce its own rule.
+2. Emit it from `pyscan.py` or `textscan.py`.
+3. If the change is mechanical, attach an edit.
+4. Add a clean counterexample to the tests.
+5. Run `make web-data`, `make check` and `make test-sdk`.
 
-## Verification architecture
+## Following a new SDK release
 
-One command, `make check`, runs: format check → lint → typecheck → tests →
-build. The GitHub Actions workflow runs the same command on Python 3.10 and
-3.12. Local and CI commands are intentionally identical so there is no
-"works on my machine" gap.
+Change the pin in the `sdk` dependency group, run `uv lock` and `make surface`, review
+the diff of `sdk-surface.json`, then run `make test-sdk`. The weekly *SDK drift*
+workflow fails when a release changes the recorded API.
 
-## Extending the foundation
-
-The golden rule: **CLI functions call domain/application functions; domain
-never imports the CLI, the SDK, or any I/O library.** Filesystem, subprocess,
-Bittensor, and HTTP access belong only in `integrations/` or `infrastructure/`.
-The web playground consumes the same JSON catalogs but deliberately keeps a
-small client-side evaluator; rule text has one source of truth (`data/`).
-
-When a real capability is added:
-
-1. Declare or update it in `domain/capabilities.py` first, marking it
-   implemented only when real behavior exists.
-2. Define the capability's pure data/functions in `domain` first.
-3. Add external I/O (Bittensor client, HTTP, filesystem, subprocess) only in
-   `integrations` or `infrastructure`.
-4. Add a thin CLI command in `cli` that calls domain/application functions;
-   keep argument parsing and output in the CLI, not the domain.
-5. Add behavior-focused tests; never mock a real Bittensor integration and
-   claim it works. Use isolated test identities and `test`/localnet endpoints.
-6. Update this document, affected ADRs, `CLAUDE.md`, `README.md`, and
-   `docs/bittensor-references.md` if SDK facts change, in the same commit.
-
-The `project-context-maintenance` skill records this synchronization workflow
-for AI agents. See `docs/development.md` for the day-to-day extension steps and
-`docs/verification.md` for the command you must pass before committing.
-
-## Decisions
-
-Architecture decisions are recorded in `docs/decisions/`. Start with ADR-0001
-for the index and the context in which these decisions were made.
+Decisions and their reasons are in [decisions](decisions).

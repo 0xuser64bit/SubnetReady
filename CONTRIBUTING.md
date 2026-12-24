@@ -2,14 +2,15 @@
 
 ## Scope
 
-This repository is the engineering foundation. Contributions should keep it a
-clean, reproducible base. Product capabilities are planned but out of scope
-unless explicitly requested; see `docs/product-brief.md`.
+SubnetReady checks Bittensor v11 code against the real SDK. Good contributions add a
+rule with an official source, remove a false positive, or follow a new SDK release.
+[docs/architecture.md](docs/architecture.md) explains how to add a rule. A false positive
+report needs only the snippet and the SDK version.
 
 ## Development setup
 
 ```bash
-uv sync --all-groups
+uv sync
 make check
 ```
 
@@ -25,7 +26,7 @@ Use Conventional Commits with a coherent unit of work per commit:
 - `test:` — tests and quality tooling.
 - `ci:` — GitHub Actions and automation config.
 - `chore(ai):` — Claude Code context, rules, skills, hooks.
-- `feat:` / `fix:` — reserved for future product behavior.
+- `feat:` / `fix:` — product behavior.
 
 Every commit must:
 

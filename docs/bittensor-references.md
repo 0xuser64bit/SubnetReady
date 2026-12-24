@@ -1,6 +1,6 @@
 # Verified Bittensor Technical References
 
-**Last verified:** 2026-12-19
+**Last verified:** 2026-12-24
 **Rule:** Never rely on model memory or outdated tutorials for SDK APIs. Fetch
 the primary source, inspect the installed SDK interfaces, and record the fact
 here with its source URL and version context.
@@ -10,7 +10,7 @@ here with its source URL and version context.
 | Topic | Primary source | Verified fact |
 | --- | --- | --- |
 | v11 migration | https://www.bittensor.com/docs/migration | v11 replaces `bittensor` 10.x, `bittensor-cli` 9.x, and `bittensor_wallet` with a single `bittensor` 11.x package (library + `btcli`). |
-| Version and Python | https://pypi.org/project/bittensor/ | Latest verified: 11.3.15; `requires-python = ">=3.10,<3.15"`; Apache-2.0. |
+| Version and Python | https://pypi.org/project/bittensor/ | Latest verified: 11.3.17; `requires-python = ">=3.10,<3.15"`; Apache-2.0. |
 | Release context | https://www.bittensor.com/releases/v431-upgrade | v11 shipped with the V431 monorepo release (July 2026), built on a Rust core; chain/SDK/CLI/docs released together from `RaoFoundation/subtensor`. |
 | Install | https://www.bittensor.com/docs/migration | `uv pip install bittensor`; `[cli]` and `[evm]` extras are empty; do not pin `<11`. |
 
@@ -58,6 +58,20 @@ Source: https://www.bittensor.com/docs/guides/signed-requests
 - Golden test vectors exist in the guide; use them when implementing auth
   conformance, with isolated test identities only.
 
+## Behavior confirmed by running 11.3.17
+
+- `verify` needs a trusted scheme for the sender: pass `expected_crypto_type=...`, or set
+  `trusted_sender_schemes` with `bt.http_auth.configure_verifier`. 11.0.2 had neither.
+- The blocking client has no `collateral` namespace; the async client does.
+- `execute` returns most failures as data, but preflight failures raise `ChainError`.
+- `.tao` on an alpha balance raises `UnitMismatchError`. `Balance * int` raises
+  `TypeError`.
+- `ServeAxon` refuses loopback addresses.
+- On a local chain, weights are rate limited for 100 blocks after registration, and
+  owner operations are refused during the protected weights window.
+
+The complete recorded API is `src/subnetready/data/sdk-surface.json`.
+
 ## Environment variables (v11)
 
 Source: https://www.bittensor.com/docs/migration
@@ -87,9 +101,7 @@ inspector builds and compares payload bytes; it does not verify signatures.
 
 ## How to re-verify
 
-1. Fetch `https://www.bittensor.com/docs/migration` and
-   `https://www.bittensor.com/docs/sdk`.
-2. Check PyPI JSON: `curl -s https://pypi.org/pypi/bittensor/json`.
-3. When the SDK is installed, inspect actual interfaces in a REPL:
-   `import bittensor as bt; print(bt.__version__); print(bt.intents.list_tools())`.
-4. Update this file and ADR-0002 in the same commit if facts changed.
+1. `curl -s https://pypi.org/pypi/bittensor/json` for the newest release.
+2. `make surface-check` rebuilds the recorded API and guide and compares them.
+3. `make test-sdk` compares the checker's verdicts with the installed package.
+4. Update this file when a fact above changes.

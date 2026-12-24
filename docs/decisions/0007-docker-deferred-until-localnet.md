@@ -1,6 +1,6 @@
 # ADR-0007: Defer Docker until localnet integration is real
 
-- Status: Accepted
+- Status: Superseded by ADR-0011
 - Date: 2026-12-19
 
 ## Context

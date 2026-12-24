@@ -1,6 +1,6 @@
 # ADR-0006: Do not depend on Bittensor in the foundation
 
-- Status: Accepted
+- Status: Accepted; ADR-0011 adds one optional exception
 - Date: 2026-12-19
 
 ## Context

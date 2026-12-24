@@ -6,51 +6,35 @@
 - `uv` — https://docs.astral.sh/uv/
 - `make` (standard on macOS/Linux).
 
-No Bittensor node, wallet, API key, or hosted service is needed for foundation
-development.
+No Bittensor node, wallet, API key or hosted service is needed. Docker is needed only
+to run a generated subnet on a local chain.
 
 ## First-time setup
 
 ```bash
 git clone <repository-url>
 cd subnetready
-uv sync --all-groups
+uv sync
 make check
 ```
 
 `uv sync` reads `uv.lock` and creates a local `.venv/`; it is ignored by Git.
 Never commit `.venv/`, caches, or build artifacts.
 
-## Project structure tour
-
-```
-src/subnetready/
-  __init__.py            # __version__
-  __main__.py            # python -m subnetready
-  cli/app.py             # Typer app, version, diagnose placeholder
-  domain/version.py      # version resolution (pure)
-  domain/capabilities.py # planned capability catalog (data)
-  integrations/          # reserved boundary for Bittensor/HTTP adapters
-  infrastructure/        # reserved boundary for FS/subprocess/CI adapters
-tests/                   # behavior-focused tests
-docs/                    # brief, architecture, ADRs, references, principles
-.claude/                 # Claude Code context, rules, skills, hook
-```
-
-Dependency direction: `cli → domain`; only `integrations`/`infrastructure` may
-touch external systems. Domain code imports stdlib only.
+The layout and layering rules are in [architecture.md](architecture.md).
 
 ## Daily commands
 
 ```bash
-uv sync --all-groups   # refresh environment after dependency changes
+uv sync   # refresh environment after dependency changes
 uv run subnetready --help
 uv run subnetready --version
-make format            # apply Ruff formatting to src/ and tests/
-make test              # pytest
-make lint              # Ruff check
-make typecheck         # mypy
-make check             # all of the above + build (the verification gate)
+make format            # apply Ruff formatting
+make check             # format, lint, types, tests, web bundle, build (the gate)
+make test-sdk          # compare the checker with the real bittensor package
+make test-starter      # generate a subnet and run its tests (LOCALNET=1 for a chain)
+make surface           # rebuild the recorded SDK API and migration guide
+make web-data          # rebuild the browser bundle after changing src/ or data/
 make clean             # remove caches and build artifacts
 ```
 
@@ -58,10 +42,9 @@ make clean             # remove caches and build artifacts
 
 The Vercel project `subnetready` is connected to this GitHub repository with
 **Root Directory** set to `web` and uses `web/vercel.json`. Pushes to `main`
-deploy the static playground. The checked catalogs under
-`web/public/catalog/` are committed copies of `src/subnetready/data/*.json`;
-the build script refreshes them locally when the Python source tree is present
-and uses the committed copies in Vercel's isolated build.
+deploy the static playground. `web/public/catalog/` holds generated files: run
+`make web-data` after changing the engine, or `make check` will fail. Vercel sees only
+`web/`, so they are committed. The build copies Pyodide out of `node_modules`.
 
 ## Adding or changing a dependency
 
@@ -80,7 +63,7 @@ and uses the committed copies in Vercel's isolated build.
    only when real behavior exists.
 2. Implement pure logic in `domain/` first.
 3. Put external I/O in `integrations/` or `infrastructure/`.
-4. Add a thin CLI command in `cli/app.py`.
+4. Add a thin CLI command in `cli/commands/`.
 5. Write behavior tests; never mock a real Bittensor call as proof.
 6. Update architecture, ADRs, `CLAUDE.md`, and references as needed using the
    `project-context-maintenance` skill.

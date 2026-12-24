@@ -10,12 +10,20 @@
 - Never accept an authentication scheme from an untrusted request header. For
   `btauth/1`, pin the sender's trusted crypto scheme from server configuration.
 - Hash raw request bytes before parsing; re-encoding changes the signature.
-- SubnetReady's btauth tool is a payload inspector: it never accepts, stores, or
-  prints signatures, private keys, or wallet material, and it never claims to
-  replace `bt.http_auth.verify`. Real verification stays server-side with
-  trusted sender schemes.
-- The scanner is static analysis only. It reads source text and never executes
-  the scanned project or imports `bittensor`.
+- `btauth payload` and `golden` build and compare bytes. They never verify signatures or
+  claim to replace `bt.http_auth.verify`.
+- `scan`, `fix`, `explain`, `doctor` and `mcp` never execute the project, import
+  `bittensor`, open a wallet or use the network.
+- `btauth probe` is the one live command. It contacts only the URL given, signs with a
+  throwaway key unless the user names a wallet, and never prints keys or signatures.
+  Probe only miners you operate.
+- The generated local chain script refuses networks other than a local one and uses
+  development keys that exist only there.
+- The MCP server is read-only and confined to the directory it was started in.
+- The web page sets a content security policy that allows its own origin only, and
+  escapes everything it renders from pasted code.
+- The GitHub Action passes inputs through environment variables, never into shell source,
+  and needs only `contents: read`.
 - Keep `.env` ignored; commit only `.env.example` with placeholder values.
 - Review GitHub Actions permissions: workflows use `contents: read` unless a
   documented need requires more.
@@ -27,8 +35,8 @@
 - Test CLI behavior through `CliRunner` (help text, version output, exit codes).
 - Use `pytest.MonkeyPatch` for deterministic environment/version edge cases;
   do not mock a real Bittensor integration and claim it works.
-- Any future Bittensor test must use isolated test identities and `test`/
-  localnet endpoints, never mainnet funds or identities.
+- `tests/sdk/` runs against the real package. Any test that touches a chain uses isolated
+  test identities and a local node, never mainnet funds or identities.
 - Prefer a failing test before implementation (TDD) for non-trivial behavior.
 - One assertion per behavior where practical; descriptive test names.
 - Keep tests fast and offline; `make check` must work without network or chain.

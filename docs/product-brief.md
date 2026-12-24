@@ -1,45 +1,33 @@
-# SubnetReady — Product Brief
+# Product brief
 
-## Identity
+**Problem.** Bittensor v11 replaced most of the SDK. Subnet teams must migrate, and the
+code they and their agents write is shaped by years of v10 examples. A call that does
+not exist in v11 fails only when it runs, which on a validator means missed weights.
 
-SubnetReady is a developer infrastructure toolkit for the Bittensor SDK v11.
-It is Python-first, CLI-oriented, open-source, and local-first. It is built
-for solo developers shipping subnets and for AI coding agents that need a
-stable, verifiable foundation to work against.
+**Users.** Subnet owners migrating a v10 repository; developers starting on v11; coding
+agents writing either.
 
-## Hackathon positioning
+**Position.** Other tools match v10 patterns. SubnetReady also checks that the v11 code
+is real, against the API recorded from the released package, and then proves the result
+on a local chain. Migrate, verify, prove.
 
-2026 Bittensor Global Hackathon — **Developer Tools & Infrastructure** track.
-The shipped prototype is the v11 Migration Workbench: a static migration
-scanner, a machine-readable doctor report, a btauth/1 payload inspector, and a
-static web playground. All share checked JSON catalogs and cite primary docs.
+## Implemented
 
-## Implemented capabilities
+| Capability | Surface |
+| --- | --- |
+| Find v10 code and v11 mistakes | `scan`, web page |
+| Rewrite mechanical changes | `fix`, web page |
+| Look up a symbol | `explain`, `mcp`, web page |
+| Create a working v11 subnet | `init` |
+| Run it on a local chain | generated `scripts/localnet.py` |
+| Probe a miner's request signing checks | `btauth probe` |
+| Inspect `btauth/1` payloads | `btauth payload`, `btauth golden`, web page |
+| Check in CI | GitHub Action, SARIF, baseline, pre-commit |
+| Serve coding agents | `mcp` |
 
-1. **SDK compatibility and migration diagnostics** — `subnetready scan` detects
-   v10-era SDK assumptions and gives documented v11 fixes with source URLs.
-2. **btauth/1 payload inspection** — `subnetready btauth` builds the canonical
-   signed-request payload and validates shape and the official golden vectors.
+## Not planned
 
-## Planned capabilities (not implemented)
-
-1. **v11-compatible subnet starter** — scaffold a subnet project correct for
-   v11 from day one.
-2. **Localnet integration testing** — verify a subnet against a local node.
-3. **GitHub Actions readiness checks** — reusable CI checks for v11 readiness.
-
-## Product surfaces
-
-- Python library with a pure domain layer and thin CLI/infrastructure adapters.
-- `subnetready` CLI (Typer + Rich) with stable JSON output for agents and CI.
-- Static web playground (`web/`) built with Vite + TypeScript and deployed to
-  Vercel as static files; no backend, database, or secrets.
-
-## Non-goals / anti-goals
-
-- No paid APIs, hosted infrastructure, databases, or backend services.
-- No wallet secrets, seed phrases, private keys, or mainnet transactions.
-- No outdated v10 assumptions presented as current API.
-- No mocks that claim a real Bittensor integration works. The btauth tool is a
-  payload inspector, not a signature verifier.
-- No AI runtime dependency; coding agents are a development tool, not runtime.
+- Hosted services, accounts, databases, telemetry or paid APIs.
+- Mainnet transactions, or storing keys.
+- An AI model inside the tool. Results are deterministic.
+- Replacing `bt.http_auth.verify`.

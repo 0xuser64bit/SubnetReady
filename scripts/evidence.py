@@ -1,6 +1,6 @@
 """Measure SubnetReady on real public subnets, pinned to exact commits.
 
-    uv run python scripts/evidence.py > docs/evidence-data.md
+    uv run python scripts/evidence.py > docs/evidence/public-subnets.md
 
 Clones are read, never executed. Pass --pin to print the newest commits instead.
 """

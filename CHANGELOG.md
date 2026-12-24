@@ -1,6 +1,33 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-24
+
+### Added
+
+- `scan` checks v11 code against the API recorded from `bittensor` 11.3.17: names,
+  arguments, chain reads, transactions, `btcli` commands and options, missing `await`,
+  ignored results and unsafe request signing. 36 rules, up from 13.
+- `fix` rewrites mechanical changes and keeps only rewrites that check clean.
+- `explain` looks up a v10 or v11 symbol.
+- `init` creates a v11 subnet with a signed miner, a validator, tests and a script that
+  runs it on a local chain.
+- `btauth probe` sends 14 valid, forged and replayed requests to a running miner.
+- `mcp` serves lookup, check and migrate to coding agents.
+- GitHub Action, pre-commit hook, SARIF, GitHub and Markdown reports, baselines.
+- Tests against the real SDK, and a weekly check for SDK changes.
+- The web page runs the Python engine in the browser, applies fixes and looks up symbols.
+
+### Changed
+
+- **`scan` exits 1 when it finds a high or critical problem.** Use `--fail-on never` for
+  the old behavior.
+- Matches come from parsed code, so names in comments, strings and unrelated objects are
+  no longer reported.
+- Rules `legacy-query-api`, `legacy-get-balance` and `legacy-balance-unit` are now part of
+  `legacy-client-method` and `removed-export`; `legacy-result-handling` became
+  `ignored-result`.
+
+## Before 0.2.0
 
 ### Added
 
