@@ -6,6 +6,7 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
+from subnetready.cli.commands import probe
 from subnetready.domain.auth import (
     AuthInput,
     check_shape,
@@ -130,6 +131,7 @@ def register(app: typer.Typer) -> None:
         else:
             render_payload(request, console=console)
 
+    probe.register(btauth_app)
     app.add_typer(btauth_app)
 
 
