@@ -1,7 +1,7 @@
 """Ensure documentation links point to files that exist.
 
-This keeps architecture docs, ADRs, and AI context from silently drifting
-away from the repository structure.
+This keeps the README, contributing guide, changelog and docs from silently
+drifting away from the repository structure.
 """
 
 import re
@@ -16,7 +16,8 @@ def _sorted_docs() -> list[Path]:
 
 
 def _markdown_files() -> list[Path]:
-    return [_REPO_ROOT / "README.md", *_sorted_docs()]
+    root_docs = [_REPO_ROOT / name for name in ("README.md", "CONTRIBUTING.md", "CHANGELOG.md")]
+    return [*root_docs, *_sorted_docs()]
 
 
 def test_documented_paths_exist() -> None:

@@ -5,6 +5,7 @@
 - Python 3.10–3.14 (local development uses 3.12 via `.python-version`).
 - `uv` — https://docs.astral.sh/uv/
 - `make` (standard on macOS/Linux).
+- Node.js 22 and `npm` only to build or change the web page.
 
 No Bittensor node, wallet, API key or hosted service is needed. Docker is needed only
 to run a generated subnet on a local chain.
@@ -37,7 +38,7 @@ The layout and layering rules are in [architecture.md](architecture.md).
 | `make test-starter` | Generate a subnet and run its tests (`LOCALNET=1` for a local chain). |
 | `make surface` | Re-record the SDK API and migration guide after changing the pin. |
 | `make web-data` | Rebuild the browser bundle after changing `src/` or `data/`. |
-| `make clean` | Remove caches and build artifacts. |
+| `make clean` | Remove build output and Python test/lint caches. |
 
 ## Verification gate
 
@@ -78,9 +79,9 @@ Run individual steps with `make format-check`, `make lint`, `make typecheck`,
   and fails on `tests/fixtures/v10_subnet`, writing a SARIF report.
 - `web` — installs and builds the Vite site in `web/`.
 
-Workflows use `permissions: contents: read` and cancel superseded runs via a
-concurrency group. `.github/workflows/sdk-drift.yml` runs weekly to compare the
-newest SDK release with the recorded surface.
+Both workflows use `permissions: contents: read`; `verify.yml` cancels superseded
+runs via a concurrency group. `.github/workflows/sdk-drift.yml` runs weekly to
+compare the newest SDK release with the recorded surface.
 
 To reproduce a matrix leg locally:
 
@@ -145,7 +146,7 @@ Beyond `make check`, verify the shipped behavior directly:
 uv run subnetready doctor --json
 uv run subnetready scan .                   # expects zero findings on this repo
 uv run subnetready btauth golden --scheme ed25519
-cd web && npm install && npm run build
+cd web && npm ci && npm run build
 ```
 
 The golden command must show body hash
