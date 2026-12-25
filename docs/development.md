@@ -23,19 +23,70 @@ Never commit `.venv/`, caches, or build artifacts.
 
 The layout and layering rules are in [architecture.md](architecture.md).
 
-## Daily commands
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `uv sync` | Refresh the environment after dependency changes. |
+| `uv run subnetready --help` | Show the CLI commands. |
+| `uv run subnetready --version` | Print the installed version. |
+| `make format` | Apply Ruff formatting. |
+| `make check` | Format check, lint, typecheck, tests, web bundle check, build. |
+| `make test-sdk` | Compare the checker with the real `bittensor` package. |
+| `make surface-check` | Confirm the recorded SDK API matches the pinned release. |
+| `make test-starter` | Generate a subnet and run its tests (`LOCALNET=1` for a local chain). |
+| `make surface` | Re-record the SDK API and migration guide after changing the pin. |
+| `make web-data` | Rebuild the browser bundle after changing `src/` or `data/`. |
+| `make clean` | Remove caches and build artifacts. |
+
+## Verification gate
+
+`make check` is the single verification gate, run identically locally and in CI.
+It runs, in order:
+
+| Step | Command | What it proves |
+| --- | --- | --- |
+| Format check | `uv run ruff format --check src tests scripts` | Code matches the configured format. |
+| Lint | `uv run ruff check src tests scripts` | No enabled lint violations. |
+| Typecheck | `uv run mypy` | Strict type checking passes. |
+| Tests | `uv run pytest` | Behavior tests pass, offline. |
+| Web bundle | `uv run python scripts/build_web.py --check` | The browser runs this exact engine. |
+| Build | `uv build` | sdist and wheel build into `dist/`. |
+
+These need the network and run as separate CI jobs:
+
+| Command | What it proves |
+| --- | --- |
+| `make test-sdk` | The checker agrees with the installed `bittensor` package. |
+| `make surface-check` | The recorded API matches the pinned release. |
+| `make test-starter LOCALNET=1` | A generated subnet completes a validation round on a chain. |
+
+Run individual steps with `make format-check`, `make lint`, `make typecheck`,
+`make test`, `make web-check`, and `make build`. Apply formatting with `make format`.
+
+### CI equivalent
+
+`.github/workflows/verify.yml` runs on push and pull request:
+
+- `verify` — matrix on Python 3.10 and 3.12. Uses `uv sync --frozen` and runs
+  `make check`. It exports `UV_PYTHON=<matrix version>` so every `uv` invocation
+  uses the matrix interpreter rather than the 3.12 pinned in `.python-version`.
+- `sdk` — runs `make test-sdk` and `make surface-check` against the pinned package.
+- `starter` — starts the local Subtensor service container and runs
+  `make test-starter LOCALNET=1`.
+- `action` — checks the composite action passes on `tests/fixtures/v11_subnet`
+  and fails on `tests/fixtures/v10_subnet`, writing a SARIF report.
+- `web` — installs and builds the Vite site in `web/`.
+
+Workflows use `permissions: contents: read` and cancel superseded runs via a
+concurrency group. `.github/workflows/sdk-drift.yml` runs weekly to compare the
+newest SDK release with the recorded surface.
+
+To reproduce a matrix leg locally:
 
 ```bash
-uv sync   # refresh environment after dependency changes
-uv run subnetready --help
-uv run subnetready --version
-make format            # apply Ruff formatting
-make check             # format, lint, types, tests, web bundle, build (the gate)
-make test-sdk          # compare the checker with the real bittensor package
-make test-starter      # generate a subnet and run its tests (LOCALNET=1 for a chain)
-make surface           # rebuild the recorded SDK API and migration guide
-make web-data          # rebuild the browser bundle after changing src/ or data/
-make clean             # remove caches and build artifacts
+UV_PYTHON=3.10 uv sync --frozen
+UV_PYTHON=3.10 make check
 ```
 
 ## Web deployment
@@ -46,24 +97,68 @@ deploy the static playground. `web/public/catalog/` holds generated files: run
 `make web-data` after changing the engine, or `make check` will fail. Vercel sees only
 `web/`, so they are committed. The build copies Pyodide out of `node_modules`.
 
-## Adding or changing a dependency
+## Changing a dependency
 
 1. Use `uv add <package>` for a runtime dependency or
    `uv add --group dev <package>` for a dev dependency.
-2. Record the reason in the relevant ADR (`docs/decisions/`).
-3. Update `docs/architecture.md` if the dependency changes the architecture or
+2. Update `docs/architecture.md` if the dependency changes the architecture or
    layer rules, and record non-obvious decisions there.
-4. If it is a Bittensor/SDK dependency, verify v11 facts from primary sources
-   and update `docs/bittensor-references.md` first.
-5. Commit `pyproject.toml` and `uv.lock` together.
+3. If it is a Bittensor/SDK dependency, verify v11 facts from primary sources in
+   [bittensor-references.md](bittensor-references.md) and update it.
+4. Commit `pyproject.toml` and `uv.lock` together.
 
-## Adding a capability
+## Adding or changing a capability
 
-1. Add the capability entry to `domain/capabilities.py` and mark it implemented
-   only when real behavior exists.
+1. Add or update the capability entry in `domain/capabilities.py`, and mark it
+   implemented only when real behavior exists.
 2. Implement pure logic in `domain/` first.
 3. Put external I/O in `integrations/` or `infrastructure/`.
 4. Add a thin CLI command in `cli/commands/`.
 5. Write behavior tests; never mock a real Bittensor call as proof.
 6. Update architecture, references and other affected documentation as needed.
 
+## Local chain testing
+
+Generate a subnet, run its tests, and optionally run it against a local Subtensor
+node:
+
+```bash
+docker run --rm -d --name subtensor -p 9944:9944 ghcr.io/raofoundation/subtensor-localnet:testnet
+make test-starter LOCALNET=1
+```
+
+The generated `scripts/localnet.py` refuses any network other than a local one.
+
+## Verifying the distributable
+
+After `make build`, install the wheel in a clean environment and use it:
+
+```bash
+uvx --from dist/subnetready-*.whl subnetready scan src
+```
+
+## Smoke checks
+
+Beyond `make check`, verify the shipped behavior directly:
+
+```bash
+uv run subnetready doctor --json
+uv run subnetready scan .                   # expects zero findings on this repo
+uv run subnetready btauth golden --scheme ed25519
+cd web && npm install && npm run build
+```
+
+The golden command must show body hash
+`341c57448e531310fbbe83f44cea2a5e838bd9e8a6b82b269f01d0dbbc23c3cc` and
+`Golden vector match: yes`.
+
+## Interpreting failures
+
+- **Format check fails:** run `make format`, then review the diff.
+- **Lint fails:** fix the reported rule; do not disable rules globally.
+- **Typecheck fails:** add precise annotations; do not use `Any` to silence.
+- **Tests fail:** reproduce with `uv run pytest -q`; fix behavior, not the test
+  expectation, unless the test is wrong.
+- **Docs link test fails:** a relative Markdown link points to a missing file;
+  add the file or fix the link.
+- **Build fails:** usually stale metadata; run `uv lock` and `uv sync`.

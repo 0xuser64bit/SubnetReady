@@ -14,8 +14,7 @@ uv sync
 make check
 ```
 
-See `docs/development.md` for the full workflow and `docs/verification.md` for
-exact commands.
+See `docs/development.md` for the full workflow, commands and CI details.
 
 ## Commit conventions
 
