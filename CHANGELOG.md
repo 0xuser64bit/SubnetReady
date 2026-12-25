@@ -37,7 +37,8 @@
 - `subnetready btauth payload|golden`: btauth/1 payload builder, raw-body SHA-256,
   shape checks, and official golden-vector verification.
 - Checked catalogs in `src/subnetready/data/` shared with the web playground.
-- Product design spec and implementation plan under `docs/superpowers/`.
+- Static documentation of `bittensor`'s data (the official guide and the API surface
+  of the released wheel).
 - Static web playground under `web/` (Vite + TypeScript), deployed at
   https://subnetready.vercel.app — see README. Editorial field-manual design
   with self-hosted fonts (SIL OFL, zero third-party requests): migration
@@ -49,8 +50,8 @@
 ### Changed
 
 - Capability catalog now marks the doctor and btauth inspector implemented.
-- README, product brief, architecture, verification, security principles, and
-  agent context refreshed for the hackathon product.
+- README, architecture, verification and security documentation refreshed for the
+  product release.
 - Web playground rebuilt from scratch as a warm paper editorial interface
   (Instrument Serif/Sans, IBM Plex Mono) with real interactions, responsive
   layouts down to 390 px, keyboard tabs, and live regions.
@@ -66,5 +67,5 @@
 ## 0.1.0
 
 - Foundation established: installable package, minimal CLI, reproducible `uv`
-  environment, aligned local/CI verification, architecture docs, ADRs, and
-  verified Bittensor v11 references.
+  environment, aligned local/CI verification, architecture docs, and verified
+  Bittensor v11 references.

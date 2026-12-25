@@ -3,7 +3,7 @@
 **Move a Bittensor subnet to SDK v11, then prove the v11 code is real.**
 
 [![Verify](https://github.com/0xuser64bit/SubnetReady/actions/workflows/verify.yml/badge.svg)](https://github.com/0xuser64bit/SubnetReady/actions/workflows/verify.yml)
-[Try it in your browser](https://subnetready.vercel.app) · [Watch the demo](https://subnetready.vercel.app/demo.mp4) · [Measured results](docs/evidence.md) · [Pitch](docs/hackathon/pitch.md)
+[Try it in your browser](https://subnetready.vercel.app) · [Watch the demo](https://subnetready.vercel.app/demo.mp4) · [Measured results](docs/evidence.md)
 
 Bittensor v11 removed `AsyncSubtensor`, `Axon`, `Dendrite`, `Synapse`, `bt.config`
 and `bt.logging`, and replaced about 165 client methods. Most Bittensor code online
@@ -131,9 +131,10 @@ Everything here can be regenerated; see [docs/evidence.md](docs/evidence.md).
 `scan`, `fix`, `explain`, `doctor` and `mcp` read files and nothing else: no network,
 no wallet, no `bittensor` import. Only `btauth probe` sends requests, to the address
 you give it, and it opens a wallet only if you name one. The local chain script refuses
-any network but a local one. The [web playground](https://subnetready.vercel.app) runs
-the same Python in your browser, under a content security policy that blocks requests
-to other origins.
+any network but a local one. There is no server, account, database, telemetry or AI
+model: results are deterministic. The [web playground](https://subnetready.vercel.app)
+runs the same Python in your browser, under a content security policy that blocks
+requests to other origins.
 
 ## Development
 
@@ -145,12 +146,7 @@ make test-sdk   # compare the checker with the real bittensor package
 
 Start with [docs/architecture.md](docs/architecture.md),
 [docs/development.md](docs/development.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
-Decisions are in [docs/decisions](docs/decisions).
-
-## Hackathon disclosure
-
-SubnetReady was built for the 2026 Bittensor Global Hackathon, Developer Tools &
-Infrastructure track. The first commit is from December 19, 2026, during the hackathon. The recorded API
-and migration data are derived from the open-source `bittensor` package and documentation.
+Verified SDK facts and primary-source URLs are in
+[docs/bittensor-references.md](docs/bittensor-references.md).
 
 Licensed under [Apache-2.0](LICENSE).

@@ -62,8 +62,44 @@ action.yml            GitHub Action
 `domain` reads its own packaged JSON through `importlib.resources`; that is the only
 exception to "no I/O". `tests/test_imports.py` enforces the boundaries.
 
-`bittensor` is never required to install or run the checker. Only `btauth probe` uses
-it, through the optional `live` extra (ADR-0011).
+## Design constraints
+
+- Supports Python `>=3.10,<3.15`; local development uses 3.12. Packaging uses `uv`,
+  `uv_build` and the `src/` layout, with `uv.lock` committed. Runtime dependencies stay
+  minimal: Typer, Rich (and `tomli` below 3.11). Dev tooling is pytest, Ruff, mypy and
+  types-click.
+- `bittensor` is never required to install or run the checker. Only `btauth probe`
+  uses it, through the optional `live` extra, imported inside functions in
+  `integrations/`. A separate `sdk` dependency group pins 11.3.17 for differential
+  tests and surface generation.
+- The recorded surface is generated from the released wheel by `make surface`; the
+  checker knows one SDK release at a time. `.github/workflows/sdk-drift.yml` reports
+  when a new release changes the recorded API.
+- Docker is needed only for the generated subnet's local chain script and the
+  `starter` CI job. No Dockerfile is shipped.
+- `subnetready mcp` implements the needed JSON-RPC stdio methods directly with the
+  standard library, so the server adds no dependencies. It is read-only and confined
+  to the directory it starts in.
+- The composite GitHub Action runs this repository at the version the calling workflow
+  names, passes inputs through environment variables, and needs only `contents: read`.
+
+## Security model
+
+- `scan`, `fix`, `explain`, `doctor` and `mcp` read files and package data only: no
+  network, no wallet and no `bittensor` import. The scanner parses with `ast` and never
+  executes the target project.
+- `btauth payload` and `btauth golden` build and compare the documented eight-line
+  payload. They do not verify signatures; server-side verification belongs to
+  `bt.http_auth.verify`, hashing the raw received bytes and pinning the sender's trusted
+  crypto scheme from configuration. Golden vectors are pinned from the official guide
+  in `data/auth-spec.json`.
+- `btauth probe` is the only live command. It contacts only the given URL, signs with a
+  throwaway key unless the user names a wallet, never prints keys or signatures, and is
+  meant only for miners the operator runs.
+- The generated local chain script refuses any non-local network and uses development
+  keys that exist only there.
+- The web page runs the packaged engine in Pyodide under a content security policy that
+  allows its own origin only, and escapes everything rendered from pasted code.
 
 ## Web page
 
@@ -87,4 +123,5 @@ Change the pin in the `sdk` dependency group, run `uv lock` and `make surface`, 
 the diff of `sdk-surface.json`, then run `make test-sdk`. The weekly *SDK drift*
 workflow fails when a release changes the recorded API.
 
-Decisions and their reasons are in [decisions](decisions).
+Verified v11 facts and primary-source URLs are recorded in
+[bittensor-references.md](bittensor-references.md).
