@@ -21,7 +21,7 @@ exact commands.
 
 Use Conventional Commits with a coherent unit of work per commit:
 
-- `docs:` — documentation, ADRs, reference material.
+- `docs:` — documentation and reference material.
 - `build:` — packaging, dependencies, lockfile, CLI bootstrap.
 - `test:` — tests and quality tooling.
 - `ci:` — GitHub Actions and automation config.
@@ -58,9 +58,3 @@ not add tests that merely restate implementation details.
 - Keep CI permissions minimal and review dependency updates.
 
 See `docs/security-and-testing-principles.md` for the full policy.
-
-## Claude Code contributors
-
-If you use Claude Code in this repo, read `CLAUDE.md` first. After any change
-that could make context stale, apply the `project-context-maintenance` skill.
-For Bittensor-related work, apply `bittensor-v11-engineering`.

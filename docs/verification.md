@@ -92,5 +92,4 @@ The golden command must show body hash
 ## Definition of done
 
 A change is done only when `make check` passes, the staged diff has been
-reviewed, and affected context files are updated in the same commit. See
-`CLAUDE.md` and the `project-context-maintenance` skill.
+reviewed, and affected documentation is updated in the same commit.

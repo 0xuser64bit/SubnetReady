@@ -51,10 +51,10 @@ deploy the static playground. `web/public/catalog/` holds generated files: run
 1. Use `uv add <package>` for a runtime dependency or
    `uv add --group dev <package>` for a dev dependency.
 2. Record the reason in the relevant ADR (`docs/decisions/`).
-3. Update `CLAUDE.md` conventions and `docs/architecture.md` if the dependency
-   changes the architecture or layer rules.
-4. If it is a Bittensor/SDK dependency, first apply the
-   `bittensor-v11-engineering` skill and supersede ADR-0006.
+3. Update `docs/architecture.md` if the dependency changes the architecture or
+   layer rules, and record non-obvious decisions there.
+4. If it is a Bittensor/SDK dependency, verify v11 facts from primary sources
+   and update `docs/bittensor-references.md` first.
 5. Commit `pyproject.toml` and `uv.lock` together.
 
 ## Adding a capability
@@ -65,14 +65,5 @@ deploy the static playground. `web/public/catalog/` holds generated files: run
 3. Put external I/O in `integrations/` or `infrastructure/`.
 4. Add a thin CLI command in `cli/commands/`.
 5. Write behavior tests; never mock a real Bittensor call as proof.
-6. Update architecture, ADRs, `CLAUDE.md`, and references as needed using the
-   `project-context-maintenance` skill.
+6. Update architecture, references and other affected documentation as needed.
 
-## Claude Code integration
-
-- `CLAUDE.md` is loaded every session; keep it short and current.
-- `.claude/rules/` files load contextually by path.
-- `/bittensor-v11-engineering` — verify current SDK work against primary sources.
-- `/project-context-maintenance` — sync docs/context after changes.
-- One `PostToolUse` hook formats changed Python files with Ruff when available;
-  it is not a verification gate. `make check` remains authoritative.
