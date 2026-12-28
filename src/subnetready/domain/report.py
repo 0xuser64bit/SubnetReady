@@ -1,8 +1,10 @@
 """Render scan results for machines: SARIF, GitHub annotations, and Markdown."""
 
 import hashlib
+import posixpath
 from collections import Counter
 from collections.abc import Iterable
+from urllib.parse import quote
 
 from subnetready.domain.catalog import get_rules
 from subnetready.domain.models import Finding, ScanResult, Severity
@@ -49,8 +51,12 @@ def new_findings(findings: Iterable[Finding], baseline: Iterable[str]) -> tuple[
     return fresh, known
 
 
-def to_sarif(result: ScanResult, *, version: str) -> dict[str, object]:
-    """Return a SARIF 2.1.0 log for GitHub code scanning and other consumers."""
+def to_sarif(result: ScanResult, *, version: str, base: str = "") -> dict[str, object]:
+    """Return a SARIF 2.1.0 log for GitHub code scanning and other consumers.
+
+    ``base`` leads from the repository root to the scanned directory, because
+    findings name files relative to what was scanned.
+    """
     rules = get_rules()
     index = {rule.id: position for position, rule in enumerate(rules)}
     seen: Counter[str] = Counter()
@@ -68,7 +74,7 @@ def to_sarif(result: ScanResult, *, version: str) -> dict[str, object]:
                     {
                         "physicalLocation": {
                             "artifactLocation": {
-                                "uri": finding.source,
+                                "uri": quote(posixpath.join(base, finding.source)),
                                 "uriBaseId": "%SRCROOT%",
                             },
                             "region": {
@@ -123,13 +129,17 @@ def _escape(text: str, *, prop: bool = False) -> str:
     return text.replace(":", "%3A").replace(",", "%2C") if prop else text
 
 
-def to_github(result: ScanResult) -> str:
-    """Return GitHub Actions workflow commands, one annotation per finding."""
+def to_github(result: ScanResult, *, base: str = "") -> str:
+    """Return GitHub Actions workflow commands, one annotation per finding.
+
+    ``base`` is the same as for :func:`to_sarif`.
+    """
     lines = []
     for finding in result.findings:
+        path = posixpath.join(base, finding.source)
         level = _ANNOTATION[_SARIF_LEVEL[finding.severity]]
         lines.append(
-            f"::{level} file={_escape(finding.source, prop=True)},line={finding.line},"
+            f"::{level} file={_escape(path, prop=True)},line={finding.line},"
             f"col={finding.column},title={_escape(finding.title, prop=True)}::"
             f"{_escape(f'{finding.message} Fix: {finding.replacement} [{finding.rule_id}]')}"
         )

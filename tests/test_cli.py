@@ -218,3 +218,17 @@ def test_an_unwritable_baseline_is_a_usage_error(tmp_path: Path) -> None:
     target = tmp_path / "missing" / "baseline.json"
     result = runner.invoke(app, ["scan", str(tmp_path), "--write-baseline", str(target)])
     assert (result.exit_code, type(result.exception)) == (2, SystemExit)
+
+
+@pytest.mark.parametrize("target", ["sub nets/one", "sub nets/one/legacy.py"])
+def test_ci_formats_name_files_from_the_repository_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target: str
+) -> None:
+    (tmp_path / "sub nets" / "one").mkdir(parents=True)
+    (tmp_path / "sub nets" / "one" / "legacy.py").write_text(LEGACY)
+    monkeypatch.chdir(tmp_path)
+    annotations = runner.invoke(app, ["scan", target, "--format", "github"]).stdout
+    assert annotations.startswith("::error file=sub nets/one/legacy.py,line=2,")
+    log = json.loads(runner.invoke(app, ["scan", target, "--format", "sarif"]).stdout)
+    location = log["runs"][0]["results"][0]["locations"][0]["physicalLocation"]
+    assert location["artifactLocation"]["uri"] == "sub%20nets/one/legacy.py"
