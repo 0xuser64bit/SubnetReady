@@ -76,3 +76,12 @@ def test_logging_is_left_alone_when_the_name_is_taken(code: str) -> None:
     result = fix_content(code, source="a.py")
     assert (result.after, result.applied) == (code, ())
     assert "legacy-logging" in {finding.rule_id for finding in result.remaining}
+
+
+@pytest.mark.parametrize(
+    "pin", ["bittensor==10.1.0 --hash=sha256:ab\n", "bittensor==10.1.0 \\\n    --hash=sha256:ab\n"]
+)
+def test_a_hash_pinned_requirement_is_reported_not_rewritten(pin: str) -> None:
+    result = fix_content(pin, source="requirements.txt")
+    assert not result.changed
+    assert [finding.rule_id for finding in result.remaining] == ["pinned-v10"]

@@ -220,7 +220,9 @@ class TextScanner:
         if kind == "open" and not self.is_dependency_file:
             return
         edits = ()
-        if match.group("spec") is not None:
+        # New versions need new hashes, which only the user's tool can compute.
+        hashed = "--hash" in self.continued(number, content)
+        if match.group("spec") is not None and not hashed:
             begin = len(content[: match.start("spec")].encode("utf-8"))
             end = len(content[: match.end("spec")].encode("utf-8"))
             edits = (Edit(offset + begin, offset + end, ">=11,<12"),)
