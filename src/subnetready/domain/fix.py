@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from subnetready.domain.models import Edit, Finding
 from subnetready.domain.pyscan import parse
 from subnetready.domain.rules import PYTHON_SUFFIXES, scan_content
+from subnetready.domain.text import BOM
 
 _MAX_ROUNDS = 12
 
@@ -81,7 +82,8 @@ def _acceptable(source: str, text: str, before: tuple[Finding, ...]) -> bool:
 
 def fix_content(text: str, *, source: str) -> FixResult:
     """Rewrite everything mechanical in one file, to a fixed point."""
-    current = text
+    bom = BOM if text.startswith(BOM) else ""
+    current = text.removeprefix(BOM)
     applied: list[Finding] = []
     rejected: set[tuple[str, str, int]] = set()
     for _ in range(_MAX_ROUNDS):
@@ -111,7 +113,7 @@ def fix_content(text: str, *, source: str) -> FixResult:
     return FixResult(
         source=source,
         before=text,
-        after=current,
+        after=bom + current,
         applied=tuple(applied),
         remaining=scan_content(current, source=source),
     )

@@ -12,6 +12,7 @@ from dataclasses import replace
 from subnetready.domain.catalog import Rule, get_rules
 from subnetready.domain.models import Finding, sort_findings
 from subnetready.domain.pyscan import iter_python_blocks, scan_python
+from subnetready.domain.text import BOM, split_lines
 from subnetready.domain.textscan import scan_environment, scan_text
 
 PYTHON_SUFFIXES = (".py", ".pyi")
@@ -34,8 +35,9 @@ def analyze(text: str, *, source: str = "<text>") -> tuple[Finding, ...]:
 
     Raises ``SyntaxError`` when ``source`` names a Python file that does not
     parse. Text of unknown type is treated as Python if it parses, and is also
-    checked for pins, variables, and commands.
+    checked for pins, variables, and commands. Positions ignore a leading BOM.
     """
+    text = text.removeprefix(BOM)
     lowered = source.lower()
     if lowered.endswith(PYTHON_SUFFIXES):
         findings = [*scan_python(text, source=source), *scan_environment(text, source=source)]
@@ -66,7 +68,7 @@ def _scan_markdown_python(text: str, source: str) -> Iterable[Finding]:
 
 def scan_content(text: str, *, source: str = "<text>") -> tuple[Finding, ...]:
     """Scan one file's text and return its findings, most urgent first."""
-    lines = text.splitlines()
+    lines = split_lines(text)
     return tuple(f for f in analyze(text, source=source) if not is_suppressed(f, lines))
 
 

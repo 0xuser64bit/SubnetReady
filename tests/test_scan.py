@@ -107,3 +107,17 @@ def test_a_bad_python_block_does_not_hide_the_rest_of_a_document(tmp_path: Path)
     text = block.format("x = '\0'") + block.format(LEGACY.strip())
     (tmp_path / "README.md").write_text(text)
     assert [finding.line for finding in scan_path(tmp_path).findings] == [6]
+
+
+def test_a_byte_order_mark_is_kept_and_does_not_hide_the_file(tmp_path: Path) -> None:
+    path = tmp_path / "a.py"
+    path.write_bytes(
+        b"\xef\xbb\xbfimport bittensor as bt; b = bt.Subtensor().get_current_block()\n"
+    )
+    result = scan_path(tmp_path)
+    assert (result.issues, result.references_checked > 0) == ((), True)
+    assert [(finding.line, finding.column) for finding in result.findings] == [(1, 29)]
+    fix_path(tmp_path, write=True)
+    assert path.read_bytes().startswith(
+        b"\xef\xbb\xbfimport bittensor as bt; b = bt.Subtensor().block"
+    )

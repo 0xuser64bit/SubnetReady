@@ -42,3 +42,13 @@ def test_environment_migrations_point_at_variables_v11_reads() -> None:
     for legacy, renamed in get_migrations()["env"].items():
         assert legacy not in surface.env
         assert renamed in surface.env
+
+
+def test_form_feeds_do_not_shift_line_numbers() -> None:
+    ignored = "import bittensor as bt\n\x0c\nbt.Axon()  # subnetready: ignore\n"
+    code = f"{ignored}x = 'BT_SUBTENSOR_NETWORK'\n"
+    assert [(f.rule_id, f.line) for f in scan_content(code, source="a.py")] == [
+        ("legacy-env-var", 4)
+    ]
+    shell = "\x0c\nexport BT_SUBTENSOR_NETWORK=test\n"
+    assert [f.line for f in scan_content(shell, source="a.sh")] == [2]

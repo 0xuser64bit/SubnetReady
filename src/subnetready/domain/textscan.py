@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from subnetready.domain.catalog import get_migrations, make_finding
 from subnetready.domain.models import Edit, Finding
 from subnetready.domain.surface import closest, get_surface
+from subnetready.domain.text import split_lines
 
 _OPERATORS = r"===|==|~=|!=|<=|>=|<|>|\^"
 _CLAUSE = rf"(?:{_OPERATORS})\s*v?\d[\w.*+!-]*"
@@ -119,7 +120,7 @@ class TextScanner:
         self.findings: list[Finding] = []
         self.surface = get_surface()
         self.migrations = get_migrations()
-        self.lines = text.splitlines(keepends=True)
+        self.lines = split_lines(text)
         self.name = source.rsplit("/", 1)[-1]
         self.is_markdown = self.name.lower().endswith((".md", ".mdx", ".rst"))
         self.table = self.key = ""
@@ -392,7 +393,7 @@ def environment_finding(
 def scan_environment(text: str, *, source: str) -> Iterator[Finding]:
     """Yield environment-variable findings from any text, including Python."""
     offset = 0
-    for number, line in enumerate(text.splitlines(keepends=True), start=1):
+    for number, line in enumerate(split_lines(text), start=1):
         for match in _ENV_NAME.finditer(line):
             finding = environment_finding(match, source, number, offset, line)
             if finding is not None:
