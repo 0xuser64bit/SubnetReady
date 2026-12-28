@@ -52,7 +52,9 @@ def fetch(item: tuple[str, str]) -> Path:
         target.mkdir(parents=True)
         git("init", "--quiet", cwd=target)
         git("remote", "add", "origin", f"https://github.com/{name}", cwd=target)
-    git("fetch", "--quiet", "--depth", "1", "origin", commit, cwd=target)
+    head = target / ".git" / "HEAD"  # Detached, so it holds the commit itself.
+    if not head.exists() or not head.read_text(encoding="utf-8").startswith(commit):
+        git("fetch", "--quiet", "--depth", "1", "origin", commit, cwd=target)
     git("checkout", "--quiet", "--force", commit, cwd=target)
     return target
 

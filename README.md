@@ -109,7 +109,7 @@ Only probe a miner you operate. By default it signs with a throwaway key.
 Everything here can be regenerated; see [docs/evidence.md](docs/evidence.md).
 
 - **18 public subnet repositories:** 6,332 SDK references checked, 4,288 findings,
-  2,722 of them cleared by `fix`.
+  2,721 of them cleared by `fix`.
 - **Compared with the real package:** CI installs `bittensor` and confirms that what
   the checker accepts and rejects matches what the SDK accepts and rejects.
 - **A real chain:** the subnet from `init` registers, serves, scores and sets weights
