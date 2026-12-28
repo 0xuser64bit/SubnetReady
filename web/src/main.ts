@@ -197,7 +197,7 @@ function renderHero(catalog: RulesCatalog, sample: Sample): void {
             ${sevPill(finding.severity)}
             <span class="report__loc">line ${finding.line}</span>
           </div>
-          <h3>${escapeHtml(finding.title)}</h3>
+          <h2>${escapeHtml(finding.title)}</h2>
           <code class="report__old">${escapeHtml(line)}</code>
           <p class="report__fix">${formatInline(finding.replacement)}</p>
         </li>`;
@@ -769,7 +769,7 @@ async function main(): Promise<void> {
   } catch (error) {
     const message = escapeHtml(errorText(error));
     el("hero-count").textContent = "catalog unavailable";
-    el("hero-findings").innerHTML = `<li class="report__item"><h3>Could not load the rule catalog.</h3><p class="report__fix">Reload the page, or use the CLI from the repository.</p></li>`;
+    el("hero-findings").innerHTML = `<li class="report__item"><h2>Could not load the rule catalog.</h2><p class="report__fix">Reload the page, or use the CLI from the repository.</p></li>`;
     el("scan-summary").textContent = "Catalog unavailable";
     el("findings").innerHTML = `<div class="empty empty--idle"><div><h4>Catalog failed to load</h4><p>${message}</p></div></div>`;
     el("rule-list").innerHTML = `<p class="results__note">Rule catalog failed to load: ${message}</p>`;
