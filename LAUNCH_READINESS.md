@@ -1,0 +1,58 @@
+# Launch readiness
+
+Status of 0.3.0 on 2026-12-28. Details: [QA_REPORT.md](QA_REPORT.md),
+[TECH_DEBT.md](TECH_DEBT.md), [docs/architecture.md](docs/architecture.md),
+[CHANGELOG.md](CHANGELOG.md).
+
+**Product:** a CLI, MCP server and GitHub Action that check Bittensor code against the real
+SDK v11, plus a static page that runs the same Python in the browser. No server, database,
+account, model call or on-chain program.
+
+## Phases
+
+| Phase | Decision | Result |
+| --- | --- | --- |
+| map | ran | `docs/architecture.md` was accurate; it gained the risky areas. My call: no second architecture file at the root. |
+| spec | skipped | nothing unfinished or ambiguous was planned |
+| qa | ran | [QA_REPORT.md](QA_REPORT.md) |
+| backend-audit | ran | CLI, MCP server, file handling and the probe |
+| frontend-audit, ux-flows | ran | failure states, slow start, undo, 320 px to desktop |
+| a11y | ran | axe: 3 rules failing before, 0 after, on all three tabs; keyboard path checked |
+| seo | ran | canonical link, sitemap, robots, structured data, real 404 |
+| copy | ran | error and loading messages, social card, 404 page |
+| refactor | ran, narrow | rewrite selection in `fix.py`; hero report moved to build time |
+| test-gap | ran | 187 → 298 offline tests, 86% → 93% coverage, 8 web tests |
+| deps | ran | `npm audit` and `pip-audit`: no known vulnerabilities |
+| ci | ran | pinned actions, time limits, Python 3.14, web tests, a drift job that works |
+| tech-debt | ran | [TECH_DEBT.md](TECH_DEBT.md) |
+| docs-refresh | ran | documented commands run from the built wheel |
+| ship | ran | gates below |
+| ai-audit | skipped | no model is called; MCP input handling was part of the backend audit |
+| db-audit, solana-audit | skipped | no database, no on-chain program |
+| incident | skipped | no live symptoms |
+| redesign, logo-loader | skipped | the design is consistent and legible in the browser; no loader exists |
+
+## Gates
+
+| Gate | Command |
+| --- | --- |
+| Format, lint, types, tests, bundle, build | `make check` |
+| Agreement with the SDK | `make test-sdk`, `make surface-check` |
+| Generated subnet | `make test-starter`, and with `LOCALNET=1` in CI |
+| Web page | `cd web && npm ci && npm test && npm run build` |
+| Action | the `action` job in CI |
+
+A release is ready when all of them pass in CI on `main` and the live page works.
+Rollback steps are in [docs/development.md](docs/development.md#rolling-back).
+
+## Needs the owner
+
+- Publishing to PyPI. The documented install uses the Git address and works without it.
+- The hackathon registration, video upload and submission.
+
+## Accepted limits
+
+- `@main` is the documented action version, because no release tag exists yet.
+- The page and the CLI know one SDK release at a time; the weekly drift job says when to move.
+- There is no error reporting from the page or the CLI. That is deliberate: neither sends
+  anything anywhere.
