@@ -26,6 +26,7 @@ const PAYLOAD_FIELDS = [
 ];
 const MAX_RENDERED_FINDINGS = 150;
 const MAX_FILE_BYTES = 200 * 1024;
+const SLOW_CHECK_MS = 150;
 
 const TOOLS = ["scan", "lookup", "auth"] as const;
 type ToolName = (typeof TOOLS)[number];
@@ -56,6 +57,10 @@ function escapeHtml(value: string): string {
 /** Escape copy and turn `backticked` spans into inline code. */
 function formatInline(text: string): string {
   return escapeHtml(text).replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function prefersReducedMotion(): boolean {
@@ -247,7 +252,7 @@ function setupScan(catalog: RulesCatalog, samples: Sample[], engine: Engine): vo
     .join("");
   const chips = Array.from(chipsHost.querySelectorAll<HTMLButtonElement>("[data-sample]"));
 
-  let current: CheckResult = { ok: true, findings: [] };
+  let current: CheckResult | null = null;
   let fileName = "";
   let beforeFixes: string | null = null;
   let ticket = 0;
@@ -263,8 +268,19 @@ function setupScan(catalog: RulesCatalog, samples: Sample[], engine: Engine): vo
   const empty = (title: string, body: string, ok: boolean): string =>
     `<div class="empty${ok ? "" : " empty--idle"}">${ok ? '<span class="empty__check" aria-hidden="true">✓</span>' : ""}<div><h4>${escapeHtml(title)}</h4><p>${escapeHtml(body)}</p></div></div>`;
 
+  // Never leave the previous result next to code it does not describe.
+  const showNoResult = (status: string, title: string, body: string): void => {
+    current = null;
+    copyReport.disabled = true;
+    applyFixes.hidden = true;
+    tally.innerHTML = "";
+    summary.textContent = status;
+    findingsHost.innerHTML = empty(title, body, false);
+  };
+
   const render = (result: CheckResult): void => {
     current = result;
+    copyReport.disabled = false;
     const findings = result.findings ?? [];
     const counts = countSeverities(findings);
     const fixable = findings.filter((finding) => finding.fixable).length;
@@ -305,13 +321,20 @@ function setupScan(catalog: RulesCatalog, samples: Sample[], engine: Engine): vo
 
   const check = async (): Promise<void> => {
     const mine = (ticket += 1);
+    const slow = window.setTimeout(() => {
+      if (mine === ticket) showNoResult("Checking…", "Checking your code", "Results appear here in a moment.");
+    }, SLOW_CHECK_MS);
     try {
       const result = await engine.check(input.value, fileName);
       if (mine === ticket) render(result);
     } catch (error) {
       if (mine !== ticket) return;
-      summary.textContent = "The engine did not start";
-      findingsHost.innerHTML = empty("Not checked", `${String(error)} Reload the page, or use the CLI.`, false);
+      const [status, advice] = engine.unavailable
+        ? ["The engine did not start", "Reload the page, or use the CLI."]
+        : ["This code could not be checked", "Try the CLI."];
+      showNoResult(status, "Not checked", `${errorText(error)} ${advice}`);
+    } finally {
+      window.clearTimeout(slow);
     }
   };
 
@@ -359,7 +382,7 @@ function setupScan(catalog: RulesCatalog, samples: Sample[], engine: Engine): vo
   input.addEventListener("scroll", () => (gutter.scrollTop = input.scrollTop), { passive: true });
 
   applyFixes.addEventListener("click", () => {
-    if (beforeFixes !== null && !(current.findings ?? []).some((finding) => finding.fixable)) {
+    if (beforeFixes !== null && !(current?.findings ?? []).some((finding) => finding.fixable)) {
       input.value = beforeFixes;
       beforeFixes = null;
       updateGutter();
@@ -380,7 +403,7 @@ function setupScan(catalog: RulesCatalog, samples: Sample[], engine: Engine): vo
         showToast(`${result.rewrites} ${verb} applied, ${left.length} left for you`);
         return check();
       })
-      .catch((error: unknown) => showToast(String(error)))
+      .catch((error: unknown) => showToast(errorText(error)))
       .finally(() => (applyFixes.disabled = false));
   });
 
@@ -428,7 +451,7 @@ function setupScan(catalog: RulesCatalog, samples: Sample[], engine: Engine): vo
   copyReport.addEventListener("click", () => {
     void copyWithFeedback(
       copyReport,
-      JSON.stringify({ file: fileName, findings: current.findings ?? [] }, null, 2),
+      JSON.stringify({ file: fileName, findings: current?.findings ?? [] }, null, 2),
       "JSON report copied",
     );
   });
@@ -476,7 +499,7 @@ function setupLookup(engine: Engine): void {
       const answer = await engine.explain(query);
       if (mine === ticket) render(answer);
     } catch (error) {
-      if (mine === ticket) host.textContent = String(error);
+      if (mine === ticket) host.textContent = `${errorText(error)} Reload the page, or use the CLI.`;
     }
   };
 
@@ -651,7 +674,7 @@ function setupAuth(spec: AuthSpec): void {
       render(result, input.body);
     } catch (error) {
       if (ticket !== latestRequest) return;
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorText(error);
       badges.innerHTML = `<span class="badge badge--bad">${escapeHtml(message)}</span>`;
     }
   };
@@ -744,7 +767,7 @@ async function main(): Promise<void> {
     setupRulebook(catalog);
     setupAuth(spec);
   } catch (error) {
-    const message = escapeHtml(error instanceof Error ? error.message : String(error));
+    const message = escapeHtml(errorText(error));
     el("hero-count").textContent = "catalog unavailable";
     el("hero-findings").innerHTML = `<li class="report__item"><h3>Could not load the rule catalog.</h3><p class="report__fix">Reload the page, or use the CLI from the repository.</p></li>`;
     el("scan-summary").textContent = "Catalog unavailable";

@@ -45,12 +45,18 @@ ready.then(
   (error: unknown) => post({ type: "failed", error: String(error) }),
 );
 
+// Python runs on the browser's stack here, which is smaller than the command line's.
+function describe(error: unknown): string {
+  if (error instanceof RangeError) return "This code is nested too deeply to check in a browser.";
+  return error instanceof Error ? error.message : String(error);
+}
+
 self.addEventListener("message", async (event: MessageEvent<EngineRequest>) => {
   const { id, kind, text, name } = event.data;
   try {
     const run = await ready;
     post({ type: "result", id, value: JSON.parse(run(kind, text, name)) });
   } catch (error) {
-    post({ type: "error", id, error: String(error) });
+    post({ type: "error", id, error: describe(error) });
   }
 });
