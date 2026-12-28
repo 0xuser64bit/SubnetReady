@@ -23,7 +23,7 @@ from subnetready.domain.models import Confidence, Edit, Finding
 from subnetready.domain.surface import MIGRATION_URL, Signature, Surface, closest, get_surface
 from subnetready.domain.text import BOM, split_lines
 
-_NETWORKING = {"Axon", "Dendrite", "Synapse", "StreamingSynapse", "Tensor", "SubnetsAPI"}
+NETWORKING = {"Axon", "Dendrite", "Synapse", "StreamingSynapse", "Tensor", "SubnetsAPI"}
 _LOGGING_LEVELS = {"debug", "info", "warning", "error", "critical", "exception"}
 _LOGGING_FIXES = {
     **{level: level for level in _LOGGING_LEVELS},
@@ -423,7 +423,7 @@ class PythonAnalyzer:
             names = [a.name for a in node.names] if isinstance(node, ast.ImportFrom) else []
             if "weight_utils" in names:
                 rule = "weight-utils"
-            if any(name in _NETWORKING for name in names):
+            if any(name in NETWORKING for name in names):
                 rule = "removed-neuron-networking"
             elif rule == "removed-module" and names == ["logging"]:
                 rule = "legacy-logging"
@@ -434,7 +434,7 @@ class PythonAnalyzer:
                 for name in names
                 if name in self.surface.exports
                 and self.surface.exports[name]["kind"] != "module"
-                and name not in _NETWORKING
+                and name not in NETWORKING
             ]
             if names and len(available) == len(names):
                 replacement = f"from bittensor import {', '.join(names)}"
@@ -1130,7 +1130,7 @@ class PythonAnalyzer:
             )
             self.report("async-subtensor", node, matched, edits=edits)
             return Type("export", "AsyncSubtensor")
-        if canonical in _NETWORKING:
+        if canonical in NETWORKING:
             self.report("removed-neuron-networking", node, matched)
         elif canonical == "Config":
             self.report("legacy-config", node, matched)
@@ -1490,6 +1490,7 @@ def iter_python_blocks(markdown: str) -> Iterator[tuple[int, str]]:
 
 
 __all__ = [
+    "NETWORKING",
     "PythonAnalyzer",
     "count_references",
     "describe_error",
