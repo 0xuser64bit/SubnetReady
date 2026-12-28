@@ -52,3 +52,12 @@ def test_is_idempotent_and_preserves_bytes_around_edits() -> None:
 
 def test_apply_edits_uses_byte_offsets() -> None:
     assert apply_edits("τabc", [Edit(2, 3, "X"), Edit(4, 5, "Z")]) == "τXbZ"
+
+
+def test_an_added_import_keeps_the_top_of_the_file_intact() -> None:
+    top = "#!/usr/bin/env python3\r\n# -*- coding: utf-8 -*-\r\n"
+    code = f"{top}import bittensor as bt\r\nbt.logging.info('x')\r\n"
+    fixed = fix_content(code, source="a.py").after
+    assert fixed == f"{top}import logging\r\nimport bittensor as bt\r\nlogging.info('x')\r\n"
+    decorated = "@wrap\ndef f():\n    import bittensor as bt\n    bt.logging.info('x')\n"
+    assert fix_content(decorated, source="a.py").after.startswith("import logging\n@wrap\n")
