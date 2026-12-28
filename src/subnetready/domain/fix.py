@@ -91,6 +91,8 @@ def fix_content(text: str, *, source: str) -> FixResult:
         if not chosen:
             break
         updated = apply_edits(current, edits)
+        if updated == current:
+            break  # Nothing would change, so nothing was rewritten.
         if _acceptable(source, updated, findings):
             current = updated
             applied.extend(chosen)

@@ -16,6 +16,7 @@ import re
 import warnings
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
+from functools import cached_property
 
 from subnetready.domain.catalog import get_migrations, make_finding
 from subnetready.domain.models import Confidence, Edit, Finding
@@ -1157,6 +1158,8 @@ class PythonAnalyzer:
     def logging_call(self, node: ast.Call, func: ast.Attribute, level: str) -> None:
         target = _LOGGING_FIXES.get(level)
         edits: tuple[Edit, ...] = ()
+        if self.rebinds_logging:
+            target = None  # ``logging`` would not mean the standard library here.
         # v10 joined a second argument as a prefix; only one-argument calls are identical.
         if target and len(node.args) == 1 and not node.keywords:
             start, end = self.span(func)
@@ -1168,6 +1171,26 @@ class PythonAnalyzer:
             replacement=f"logging.{target}(...)" if target else None,
             edits=edits,
         )
+
+    @cached_property
+    def rebinds_logging(self) -> bool:
+        """Whether the module uses the name ``logging`` for something else."""
+        for node in ast.walk(self.tree):
+            if isinstance(node, ast.ImportFrom):
+                names = [alias.asname or alias.name for alias in node.names]
+            elif isinstance(node, ast.Import):
+                names = [alias.asname for alias in node.names if alias.asname]
+            elif isinstance(node, ast.Name):
+                names = [node.id] if isinstance(node.ctx, ast.Store) else []
+            elif isinstance(node, ast.arg):
+                names = [node.arg]
+            elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+                names = [node.name]
+            else:
+                continue
+            if "logging" in names:
+                return True
+        return False
 
     def import_edit(self, module: str) -> tuple[Edit, ...]:
         """Insert ``import module`` after the docstring and ``__future__`` imports.

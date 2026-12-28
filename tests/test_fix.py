@@ -61,3 +61,18 @@ def test_an_added_import_keeps_the_top_of_the_file_intact() -> None:
     assert fixed == f"{top}import logging\r\nimport bittensor as bt\r\nlogging.info('x')\r\n"
     decorated = "@wrap\ndef f():\n    import bittensor as bt\n    bt.logging.info('x')\n"
     assert fix_content(decorated, source="a.py").after.startswith("import logging\n@wrap\n")
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "from bittensor import logging\nlogging.info('x')\n",
+        "import bittensor as bt\nlogging = bt.logging\nlogging.info('x')\n",
+        "import bittensor as bt\ndef f(logging):\n    bt.logging.info('x')\n",
+    ],
+    ids=["imported from bittensor", "alias", "parameter"],
+)
+def test_logging_is_left_alone_when_the_name_is_taken(code: str) -> None:
+    result = fix_content(code, source="a.py")
+    assert (result.after, result.applied) == (code, ())
+    assert "legacy-logging" in {finding.rule_id for finding in result.remaining}
