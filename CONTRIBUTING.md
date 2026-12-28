@@ -51,7 +51,7 @@ not add tests that merely restate implementation details.
   isolated test identities and a local node, never mainnet funds or identities.
 - Keep tests fast and offline; `make check` must work without network or chain.
 - Use descriptive test names; one behavior per test where practical.
-- CI runs Python 3.10 and 3.12. Avoid version-specific assumptions; keep
+- CI runs Python 3.10, 3.12 and 3.14. Avoid version-specific assumptions; keep
   `filterwarnings = error` meaningful.
 - Documentation that describes behavior must be covered by the documentation
   link test or a behavior test where applicable.

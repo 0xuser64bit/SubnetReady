@@ -62,6 +62,19 @@ action.yml            GitHub Action
 `domain` reads its own packaged JSON through `importlib.resources`; that is the only
 exception to "no I/O". `tests/test_imports.py` enforces the boundaries.
 
+## Where a change is risky
+
+- `domain/pyscan.py` infers types for every check. A wrong inference is a false positive
+  in somebody's CI. Run `make test-sdk` and `scripts/evidence.py`, and explain any change
+  in the totals.
+- `domain/fix.py` edits other people's code. It keeps a rewrite only after checking the
+  result again; do not add a path around `_acceptable`.
+- `infrastructure/scan.py` decides what is read and written. `fix --write` must never
+  leave the project or touch an environment.
+- `integrations/btauth_probe.py` and `domain/probe.py` judge security. A case that could
+  not be tested must come out as unknown, never as a pass.
+- `data/sdk-surface.json` is generated. Never edit it by hand.
+
 ## Design constraints
 
 - Supports Python `>=3.10,<3.15`; local development uses 3.12. Packaging uses `uv`,
@@ -79,7 +92,7 @@ exception to "no I/O". `tests/test_imports.py` enforces the boundaries.
   `starter` CI job. No Dockerfile is shipped.
 - `subnetready mcp` implements the needed JSON-RPC stdio methods directly with the
   standard library, so the server adds no dependencies. It is read-only and confined
-  to the directory it starts in.
+  to the directory it starts in, or the one given with `--root`.
 - The composite GitHub Action runs this repository at the version the calling workflow
   names, passes inputs through environment variables, and needs only `contents: read`.
 
@@ -107,6 +120,9 @@ exception to "no I/O". `tests/test_imports.py` enforces the boundaries.
 worker loads them into Pyodide and calls the same functions the MCP server uses, so the
 page cannot disagree with the CLI. `make check` fails if the bundle is stale. Example
 results are precomputed, so the page is useful before Python has loaded.
+
+The btauth inspector is the exception: `web/src/auth.ts` builds the payload in TypeScript,
+and `web/tests/auth.test.ts` holds it to the published vectors.
 
 ## Adding a rule
 
