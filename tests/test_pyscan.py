@@ -116,3 +116,64 @@ def test_markdown_python_blocks_are_checked_at_their_real_line() -> None:
 def test_unparsable_python_raises() -> None:
     with pytest.raises(SyntaxError):
         scan_content("import bittensor as bt\nprint 'x'\n", source="a.py")
+
+
+@pytest.mark.parametrize(
+    ("line", "rule", "fixable"),
+    [
+        ("from bittensor_wallet import Wallet", "legacy-wallet-package", True),
+        ("from bittensor_wallet import Keypair", "legacy-wallet-package", True),
+        # The two names live in different v11 modules, so no single rewrite is right.
+        ("from bittensor_wallet import Wallet, Keypair", "legacy-wallet-package", False),
+        ("import bittensor_cli", "legacy-cli-package", False),
+        ("from bittensor.core.subtensor import Subtensor", "removed-module", True),
+        ("from bittensor.core.axon import Axon", "removed-neuron-networking", False),
+        ("from bittensor.utils.btlogging import logging", "legacy-logging", False),
+        ("from bittensor.utils.weight_utils import process_weights", "weight-utils", False),
+        ("import bittensor.nonsense", "unknown-export", False),
+        ("from bittensor.http_auth import verifyy", "unknown-member", False),
+    ],
+)
+def test_reports_imports_v11_does_not_have(line: str, rule: str, fixable: bool) -> None:
+    (finding,) = scan_content(line + "\n", source="a.py")
+    assert (finding.rule_id, bool(finding.edits)) == (rule, fixable)
+
+
+@pytest.mark.parametrize(
+    ("line", "rule", "matched"),
+    [
+        ("bt.ErrorCode.NOPE_X", "unknown-member", "bt.ErrorCode.NOPE_X"),
+        ("bt.Subtensor.add_args(parser)", "legacy-config", "Subtensor.add_args"),
+        ("bt.config()", "legacy-config", "bt.config(...)"),
+        ("bt.metagraph(1)", "legacy-metagraph-field", "bt.metagraph(...)"),
+        ("bt.http_auth(1)", "unknown-export", "bt.http_auth(...)"),
+        ("bt.storage.SubtensorModul", "unknown-chain-item", "bt.storage.SubtensorModul"),
+        ("bt.storage.SubtensorModule.X", "unknown-chain-item", "bt.storage.SubtensorModule.X"),
+        ("bt.calls.SubtensorModule.set_weights(nope=1)", "unknown-keyword", "nope="),
+        ("client.subnets.metagraph(1).S", "legacy-metagraph-field", None),
+        ("client.subnets.metagraph(1).nope", "unknown-member", None),
+        ("bt.intents.build('set_weightz', {})", "unknown-operation", "'set_weightz'"),
+        ("bt.intents.build('set_weights', {'net_uid': 1})", "unknown-operation", "'net_uid'"),
+        ("bt.intents.build('set_weights', {})", "missing-argument", None),
+        ("client.read('subnet', net=1)", "unknown-read", "net="),
+        ("n = client.subnets.metagraph(1).neurons[0]\nn.emission.tao", "alpha-as-tao", None),
+        ("match client:\n    case bt.Nope: ...", "unknown-export", "bt.Nope"),
+    ],
+)
+def test_names_the_part_that_is_wrong(line: str, rule: str, matched: str | None) -> None:
+    found = {item.rule_id: item.matched for item in scan_content(CLIENT + line, source="a.py")}
+    assert rule in found
+    assert matched is None or found[rule] == matched
+
+
+def test_conflicting_attribute_types_are_not_guessed() -> None:
+    code = (
+        "class Miner:\n"
+        "    def __init__(self, other):\n"
+        "        self.chain = bt.Subtensor('test')\n"
+        "        {}\n"
+        "    def run(self):\n"
+        "        self.chain.nope()\n"
+    )
+    assert ids(CLIENT + code.format("pass")) == ["unknown-member"]
+    assert ids(CLIENT + code.format("self.chain = bt.Wallet()")) == []
