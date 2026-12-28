@@ -38,3 +38,25 @@ def test_existing_work_is_never_overwritten(tmp_path: Path) -> None:
     with pytest.raises(FileExistsError):
         create_subnet(root, netuid=1)
     assert [path.name for path in root.iterdir()] == ["keep.txt"]
+
+
+@pytest.mark.parametrize("name", ["class", "tests", "scripts", "json", "bittensor", "fastapi"])
+def test_names_that_would_break_the_generated_code_are_refused(tmp_path: Path, name: str) -> None:
+    with pytest.raises(ValueError, match="choose another name"):
+        create_subnet(tmp_path / name, netuid=1)
+    assert not (tmp_path / name).exists()
+
+
+def test_every_package_the_template_imports_is_protected(tmp_path: Path) -> None:
+    written = create_subnet(tmp_path / "my-subnet", netuid=1)
+    imported = {
+        (node.module or "").split(".")[0] if isinstance(node, ast.ImportFrom) else alias.name
+        for path in written
+        if path.suffix == ".py"
+        for node in ast.walk(ast.parse(path.read_text()))
+        if isinstance(node, ast.Import | ast.ImportFrom)
+        for alias in node.names
+    }
+    for name in {module.split(".")[0] for module in imported} - {"my_subnet"}:
+        with pytest.raises(ValueError, match="choose another name"):
+            create_subnet(tmp_path / name, netuid=1)

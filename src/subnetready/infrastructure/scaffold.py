@@ -1,12 +1,16 @@
 """Write the bundled v11 subnet starter to disk."""
 
+import keyword
 import re
+import sys
 from collections.abc import Iterator
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
 _NAME = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
+# Packages the generated subnet imports, and directories it creates.
+_TAKEN = {"bittensor", "fastapi", "httpx", "pydantic", "pytest", "uvicorn", "scripts", "tests"}
 _RENAMES = {"gitignore": ".gitignore", "github": ".github"}
 
 
@@ -29,10 +33,13 @@ def create_subnet(target: Path, *, netuid: int) -> list[Path]:
     if not _NAME.fullmatch(name):
         msg = f"{name!r} is not a valid name: use lowercase letters, digits and single hyphens"
         raise ValueError(msg)
+    package = name.replace("-", "_")
+    if package in _TAKEN or keyword.iskeyword(package) or package in sys.stdlib_module_names:
+        msg = f"{name!r} would hide a Python module the subnet needs; choose another name"
+        raise ValueError(msg)
     if target.exists() and (not target.is_dir() or any(target.iterdir())):
         msg = f"{target} already exists and is not empty"
         raise FileExistsError(msg)
-    package = name.replace("-", "_")
     written: list[Path] = []
     for parts, text in _walk(files("subnetready").joinpath("templates").joinpath("subnet")):
         renamed = [package if part == "package" else _RENAMES.get(part, part) for part in parts]
