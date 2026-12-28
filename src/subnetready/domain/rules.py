@@ -6,7 +6,7 @@ server, and unmodified inside the browser playground.
 
 import contextlib
 import re
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import replace
 
 from subnetready.domain.catalog import Rule, get_rules
@@ -66,10 +66,19 @@ def _scan_markdown_python(text: str, source: str) -> Iterable[Finding]:
             yield replace(finding, line=finding.line + first_line - 1, edits=())
 
 
-def scan_content(text: str, *, source: str = "<text>") -> tuple[Finding, ...]:
-    """Scan one file's text and return its findings, most urgent first."""
+def scan_content(
+    text: str, *, source: str = "<text>", ignore: Collection[str] = ()
+) -> tuple[Finding, ...]:
+    """Scan one file's text and return its findings, most urgent first.
+
+    ``ignore`` holds the ids of rules the project has turned off.
+    """
     lines = split_lines(text)
-    return tuple(f for f in analyze(text, source=source) if not is_suppressed(f, lines))
+    return tuple(
+        finding
+        for finding in analyze(text, source=source)
+        if finding.rule_id not in ignore and not is_suppressed(finding, lines)
+    )
 
 
 __all__ = ["Rule", "analyze", "get_rules", "is_suppressed", "scan_content"]

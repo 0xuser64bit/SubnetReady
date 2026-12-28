@@ -7,7 +7,7 @@ v11 names and signatures, a wrong rewrite is rejected rather than shipped.
 
 from bisect import bisect_left, insort
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from itertools import islice
 
@@ -90,25 +90,30 @@ def _signature(findings: Iterable[Finding]) -> Counter[tuple[str, str]]:
     )
 
 
-def _acceptable(source: str, text: str, before: tuple[Finding, ...]) -> bool:
+def _acceptable(
+    source: str, text: str, before: tuple[Finding, ...], ignore: Collection[str]
+) -> bool:
     """Return whether ``text`` parses and adds no new class of problem."""
     if source.lower().endswith(PYTHON_SUFFIXES):
         try:
             parse(text)
         except SyntaxError:
             return False
-    after = scan_content(text, source=source)
+    after = scan_content(text, source=source, ignore=ignore)
     return len(after) <= len(before) and not (_signature(after) - _signature(before))
 
 
-def fix_content(text: str, *, source: str) -> FixResult:
-    """Rewrite everything mechanical in one file, to a fixed point."""
+def fix_content(text: str, *, source: str, ignore: Collection[str] = ()) -> FixResult:
+    """Rewrite everything mechanical in one file, to a fixed point.
+
+    Findings of the rules in ``ignore`` are neither rewritten nor reported.
+    """
     bom = BOM if text.startswith(BOM) else ""
     current = text.removeprefix(BOM)
     applied: list[Finding] = []
     rejected: set[tuple[str, str, int]] = set()
     for _ in range(_MAX_ROUNDS):
-        findings = scan_content(current, source=source)
+        findings = scan_content(current, source=source, ignore=ignore)
         candidates = [f for f in findings if (f.rule_id, f.matched, f.line) not in rejected]
         chosen, edits = _select(candidates)
         if not chosen:
@@ -116,7 +121,7 @@ def fix_content(text: str, *, source: str) -> FixResult:
         updated = apply_edits(current, edits)
         if updated == current:
             break  # Nothing would change, so nothing was rewritten.
-        if _acceptable(source, updated, findings):
+        if _acceptable(source, updated, findings, ignore):
             current = updated
             applied.extend(chosen)
             continue
@@ -124,7 +129,7 @@ def fix_content(text: str, *, source: str) -> FixResult:
         progress = False
         for finding in chosen:
             alone = apply_edits(current, finding.edits)
-            if not progress and _acceptable(source, alone, findings):
+            if not progress and _acceptable(source, alone, findings, ignore):
                 current, progress = alone, True
                 applied.append(finding)
             elif not progress:
@@ -136,7 +141,7 @@ def fix_content(text: str, *, source: str) -> FixResult:
         before=text,
         after=bom + current,
         applied=tuple(applied),
-        remaining=scan_content(current, source=source),
+        remaining=scan_content(current, source=source, ignore=ignore),
     )
 
 

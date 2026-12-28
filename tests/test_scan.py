@@ -1,10 +1,17 @@
 """Filesystem scanning."""
 
+import os
 from pathlib import Path
 
 import pytest
 
-from subnetready.infrastructure.scan import MAX_FILE_BYTES, fix_path, iter_files, scan_path
+from subnetready.infrastructure.scan import (
+    MAX_FILE_BYTES,
+    ConfigError,
+    fix_path,
+    iter_files,
+    scan_path,
+)
 
 LEGACY = "import bittensor as bt\nbt.Axon()\n"
 
@@ -74,7 +81,7 @@ def test_fix_only_writes_when_asked_and_keeps_line_endings(tmp_path: Path) -> No
     path = tmp_path / "a.py"
     before = b"import bittensor as bt\r\nb = bt.Subtensor().get_current_block()\r\n"
     path.write_bytes(before)
-    assert fix_path(tmp_path, write=False)[0].changed
+    assert fix_path(tmp_path, write=False).results[0].changed
     assert path.read_bytes() == before
     fix_path(tmp_path, write=True)
     assert path.read_bytes() == before.replace(b"get_current_block()", b"block")
@@ -121,3 +128,39 @@ def test_a_byte_order_mark_is_kept_and_does_not_hide_the_file(tmp_path: Path) ->
     assert path.read_bytes().startswith(
         b"\xef\xbb\xbfimport bittensor as bt; b = bt.Subtensor().block"
     )
+
+
+def test_fix_follows_the_configuration_and_reports_what_it_could_not_read(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text('[tool.subnetready]\nignore = ["legacy-logging"]\n')
+    code = "import bittensor as bt\nbt.logging.info('x')\nbt.http_auth.verify(h, b, path='/')\n"
+    (tmp_path / "a.py").write_text(code)
+    (tmp_path / "main.py").write_text("configure_verifier('sr25519')\n")
+    (tmp_path / "broken.py").write_text("def (\n")
+    run = fix_path(tmp_path, write=True)
+    assert (tmp_path / "a.py").read_text() == code
+    assert {f.rule_id for result in run.results for f in result.remaining} == {
+        f.rule_id for f in scan_path(tmp_path).findings
+    }
+    assert [issue.source for issue in run.issues] == ["broken.py"]
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        ('[tool.subnetready]\nexclude = "tests/"\n', "list of strings"),
+        ('[tool.subnetready]\nignore = ["legacy-loging"]\n', "unknown rule"),
+        ("[tool.subnetready]\nexcludes = []\n", "unknown setting"),
+        ("[tool]\nsubnetready = 1\n", "must be a table"),
+        ("[tool.subnetready\n", "cannot read"),
+    ],
+)
+def test_a_configuration_mistake_is_an_error(tmp_path: Path, text: str, problem: str) -> None:
+    (tmp_path / "pyproject.toml").write_text(text)
+    with pytest.raises(ConfigError, match=problem):
+        scan_path(tmp_path)
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs named pipes")
+def test_a_named_pipe_does_not_hang_the_scan(tmp_path: Path) -> None:
+    os.mkfifo(tmp_path / "pipe.py")
+    assert scan_path(tmp_path).files_scanned == 0

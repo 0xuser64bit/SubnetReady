@@ -20,7 +20,7 @@ from subnetready.domain.report import (
 )
 from subnetready.domain.surface import get_surface
 from subnetready.domain.version import get_version
-from subnetready.infrastructure.scan import scan_path
+from subnetready.infrastructure.scan import ConfigError, scan_path
 
 ScanPath = Annotated[
     Path,
@@ -139,7 +139,10 @@ def run_scan(
     console: Console,
 ) -> None:
     """Implementation shared by the ``scan`` and ``diagnose`` commands."""
-    result = scan_path(path)
+    try:
+        result = scan_path(path)
+    except ConfigError as error:
+        raise typer.BadParameter(str(error)) from error
     if write_baseline is not None:
         prints = sorted(fingerprint(finding) for finding in result.findings)
         write_baseline.write_text(json.dumps({"fingerprints": prints}, indent=2) + "\n")

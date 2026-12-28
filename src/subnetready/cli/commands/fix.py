@@ -12,7 +12,7 @@ from rich.syntax import Syntax
 from subnetready.cli.commands.scan import ScanPath
 from subnetready.domain.fix import FixResult
 from subnetready.domain.report import plural
-from subnetready.infrastructure.scan import fix_path
+from subnetready.infrastructure.scan import ConfigError, fix_path
 
 WriteFlag = Annotated[
     bool, typer.Option("--write", help="Change files. Without it, only the diff is shown.")
@@ -48,7 +48,11 @@ def register(app: typer.Typer) -> None:
             msg = "--write and --check cannot be combined"
             raise typer.BadParameter(msg)
         console = Console()
-        results = fix_path(path, write=write)
+        try:
+            run = fix_path(path, write=write)
+        except ConfigError as error:
+            raise typer.BadParameter(str(error)) from error
+        results = run.results
         changed = [result for result in results if result.changed]
         if not write and not check:
             for result in changed:
@@ -68,6 +72,10 @@ def register(app: typer.Typer) -> None:
         )
         for result in changed if write else ():
             status.print(f"  [green]rewrote[/] {escape(result.source)}")
+        for issue in run.issues:
+            status.print(
+                f"[yellow]Not analyzed:[/] {escape(issue.source)}: {escape(issue.problem)}"
+            )
         if check and changed:
             raise typer.Exit(1)
 
