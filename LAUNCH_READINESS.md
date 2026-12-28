@@ -17,7 +17,7 @@ account, model call or on-chain program.
 | qa | ran | [QA_REPORT.md](QA_REPORT.md) |
 | backend-audit | ran | CLI, MCP server, file handling and the probe |
 | frontend-audit, ux-flows | ran | failure states, slow start, undo, 320 px to desktop |
-| a11y | ran | axe: 3 rules failing before, 0 after, on all three tabs; keyboard path checked |
+| a11y | ran | axe: 2 rules failing before, 0 after, on all three tabs; keyboard path checked |
 | seo | ran | canonical link, sitemap, robots, structured data, real 404 |
 | copy | ran | error and loading messages, social card, 404 page |
 | refactor | ran, narrow | rewrite selection in `fix.py`; hero report moved to build time |
