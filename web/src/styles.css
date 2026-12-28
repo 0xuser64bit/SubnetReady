@@ -1680,6 +1680,11 @@ textarea {
   line-height: 1.55;
 }
 
+.rule__fix > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .rule__fix-label {
   color: var(--green);
   font-family: var(--font-mono);
