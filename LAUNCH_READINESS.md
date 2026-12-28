@@ -1,6 +1,6 @@
 # Launch readiness
 
-Status of 0.3.0 on 2026-12-28. Details: [QA_REPORT.md](QA_REPORT.md),
+Status on 2026-12-28. The version stays at v0 until the hackathon is over. Details: [QA_REPORT.md](QA_REPORT.md),
 [TECH_DEBT.md](TECH_DEBT.md), [docs/architecture.md](docs/architecture.md),
 [CHANGELOG.md](CHANGELOG.md).
 
@@ -42,17 +42,17 @@ account, model call or on-chain program.
 | Web page | `cd web && npm ci && npm test && npm run build` |
 | Action | the `action` job in CI |
 
-A release is ready when all of them pass in CI on `main` and the live page works.
+`main` is ready when all of them pass in CI and the live page works.
 Rollback steps are in [docs/development.md](docs/development.md#rolling-back).
 
 ## Needs the owner
 
-- Publishing to PyPI. The documented install uses the Git address and works without it.
 - The hackathon registration, video upload and submission.
 
 ## Accepted limits
 
-- `@main` is the documented action version, because no release tag exists yet.
+- `@main` is the documented action version, because there are no releases before the hackathon is over.
+  The same goes for PyPI: the documented install uses the Git address.
 - The page and the CLI know one SDK release at a time; the weekly drift job says when to move.
 - There is no error reporting from the page or the CLI. That is deliberate: neither sends
   anything anywhere.

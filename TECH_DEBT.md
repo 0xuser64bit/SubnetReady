@@ -1,6 +1,6 @@
 # Technical debt
 
-Surveyed 2026-12-28 at 0.3.0, ranked by cost if ignored. Tools: Ruff C901/PLR0912, vulture,
+Surveyed 2026-12-28, ranked by cost if ignored. Tools: Ruff C901/PLR0912, vulture,
 coverage, an unused-selector check, `uv pip list --outdated`, `npm outdated`, `npm audit`,
 `pip-audit`.
 
@@ -13,7 +13,7 @@ coverage, an unused-selector check, `uv pip list --outdated`, `npm outdated`, `n
 | 3 | Typer is locked at 0.29.1 on Python 3.10 and 0.29.5 elsewhere, and Dependabot skips newer ones | later releases need Python 3.11 | No fixes from newer versions | Python 3.10 support ends |
 | 4 | The demo video shows an older SDK version | `web/public/demo.mp4` shows 11.3.17 | Cosmetic | The next recording |
 
-## Paid in 0.3.0
+## Paid on 2026-12-28
 
 - Removed `domain/capabilities.py`, which nothing used, and two stale package docstrings.
 - Vite 6 → 8, TypeScript 5 → 7, bittensor 11.3.17 → 11.3.18, actions pinned by commit.

@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.3.0 — 2026-12-28
+The version stays at v0, with no releases, until the hackathon is over. Entries are by date.
+
+## 2026-12-28
 
 Checks against `bittensor` 11.3.18.
 
@@ -40,7 +42,7 @@ Checks against `bittensor` 11.3.18.
 - The web page showed old findings while the engine loaded, and forever if it failed.
 - Web page: contrast, heading order, layout shift and scrolling at 320 px.
 
-## 0.2.0 — 2026-12-24
+## 2026-12-24
 
 ### Added
 
@@ -67,7 +69,7 @@ Checks against `bittensor` 11.3.18.
   `legacy-client-method` and `removed-export`; `legacy-result-handling` became
   `ignored-result`.
 
-## Before 0.2.0
+## Earlier
 
 ### Added
 
