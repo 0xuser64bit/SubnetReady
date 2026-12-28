@@ -62,7 +62,7 @@ def measure(item: tuple[str, str]) -> tuple[str, Counter[str], Counter[str]]:
     name, commit = item
     target = CACHE / name.replace("/", "__")
     result = scan_path(target)
-    after = sum(len(fixed.remaining) for fixed in fix_path(target, write=False))
+    after = sum(len(fixed.remaining) for fixed in fix_path(target, write=False).results)
     totals = Counter(
         files=result.files_scanned,
         references=result.references_checked,

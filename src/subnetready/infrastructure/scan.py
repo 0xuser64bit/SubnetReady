@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from subnetready.domain.catalog import get_rule_index
 from subnetready.domain.fix import FixResult, fix_content
 from subnetready.domain.models import Finding, Issue, ScanResult, sort_findings
 from subnetready.domain.pyscan import count_references, describe_error
@@ -51,18 +52,49 @@ class ScanConfig:
     ignore: frozenset[str] = field(default_factory=frozenset)
 
 
+@dataclass(frozen=True, slots=True)
+class FixRun:
+    """The files that changed or still need work, and those that were not read."""
+
+    results: tuple[FixResult, ...]
+    issues: tuple[Issue, ...]
+
+
+class ConfigError(ValueError):
+    """``[tool.subnetready]`` does not say what the user thinks it says."""
+
+
 def load_config(root: Path) -> ScanConfig:
     """Read ``[tool.subnetready]`` from the scanned project's ``pyproject.toml``."""
     path = (root if root.is_dir() else root.parent) / "pyproject.toml"
     try:
         payload: dict[str, Any] = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+    except FileNotFoundError:
         return ScanConfig()
-    table = payload.get("tool", {}).get("subnetready", {})
-    return ScanConfig(
-        exclude=tuple(str(item) for item in table.get("exclude", ())),
-        ignore=frozenset(str(item) for item in table.get("ignore", ())),
-    )
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+        msg = f"cannot read {path}: {error}"
+        raise ConfigError(msg) from error
+    tool = payload.get("tool", {})
+    table = tool.get("subnetready", {}) if isinstance(tool, dict) else {}
+    if not isinstance(table, dict):
+        msg = f"{path}: tool.subnetready must be a table"
+        raise ConfigError(msg)
+    if unknown := sorted(set(table) - {"exclude", "ignore"}):
+        msg = f"{path}: unknown setting in [tool.subnetready]: {', '.join(unknown)}"
+        raise ConfigError(msg)
+    ignore = _strings(path, table, "ignore")
+    if unknown := sorted(set(ignore) - set(get_rule_index())):
+        msg = f"{path}: unknown rule in ignore: {', '.join(unknown)}"
+        raise ConfigError(msg)
+    return ScanConfig(exclude=_strings(path, table, "exclude"), ignore=frozenset(ignore))
+
+
+def _strings(path: Path, table: dict[str, Any], key: str) -> tuple[str, ...]:
+    value = table.get(key, [])
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        msg = f"{path}: {key} in [tool.subnetready] must be a list of strings"
+        raise ConfigError(msg)
+    return tuple(value)
 
 
 def _is_scannable(path: Path) -> bool:
@@ -104,7 +136,12 @@ def _sources(
 ) -> Iterator[tuple[Path, str, str]]:
     for path in iter_files(root):
         name = relative_name(path, root)
-        if path.is_symlink() or not _is_scannable(path) or _is_excluded(name, config.exclude):
+        if (
+            path.is_symlink()
+            or not path.is_file()
+            or not _is_scannable(path)
+            or _is_excluded(name, config.exclude)
+        ):
             skipped.append(name)
             continue
         try:
@@ -121,6 +158,11 @@ def _sources(
         except OSError as error:
             skipped.append(name)
             issues.append(Issue(name, error.strerror or "unreadable"))
+
+
+def _configures_verifier(name: str, text: str) -> bool:
+    """Return whether this file sets the project's trusted signature scheme."""
+    return name.endswith(PYTHON_SUFFIXES) and "configure_verifier(" in text
 
 
 def scan_path(root: Path, config: ScanConfig | None = None) -> ScanResult:
@@ -141,7 +183,7 @@ def scan_path(root: Path, config: ScanConfig | None = None) -> ScanResult:
     configures_verifier = False
     for _, name, text in _sources(root, config, issues, skipped):
         scanned += 1
-        configures_verifier |= name.endswith(PYTHON_SUFFIXES) and "configure_verifier(" in text
+        configures_verifier |= _configures_verifier(name, text)
         try:
             found = analyze(text, source=name)
         except SyntaxError as error:
@@ -168,27 +210,39 @@ def scan_path(root: Path, config: ScanConfig | None = None) -> ScanResult:
     )
 
 
-def fix_path(root: Path, *, write: bool, config: ScanConfig | None = None) -> list[FixResult]:
-    """Fix every file under ``root``; files are only written when ``write`` is set."""
+def fix_path(root: Path, *, write: bool, config: ScanConfig | None = None) -> FixRun:
+    """Fix every file under ``root``; files are only written when ``write`` is set.
+
+    Honors the same configuration as :func:`scan_path`, so nothing is rewritten
+    that a scan would not report.
+    """
     root = root.resolve()
     config = config or load_config(root)
     results: list[FixResult] = []
-    for path, name, text in _sources(root, config, [], []):
+    issues: list[Issue] = []
+    sources = list(_sources(root, config, issues, []))
+    ignore = set(config.ignore)
+    if any(_configures_verifier(name, text) for _, name, text in sources):
+        ignore.add("auth-unpinned-scheme")
+    for path, name, text in sources:
         try:
-            result = fix_content(text, source=name)
-        except SyntaxError:
+            result = fix_content(text, source=name, ignore=ignore)
+        except SyntaxError as error:
+            issues.append(Issue(name, f"does not parse: {describe_error(error)}"))
             continue
         if result.changed or result.remaining:
             results.append(result)
         if write and result.changed:
             with path.open("w", encoding="utf-8", newline="") as handle:
                 handle.write(result.after)
-    return results
+    return FixRun(tuple(results), tuple(issues))
 
 
 __all__ = [
     "EXCLUDED_DIRS",
     "MAX_FILE_BYTES",
+    "ConfigError",
+    "FixRun",
     "ScanConfig",
     "fix_path",
     "iter_files",

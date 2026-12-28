@@ -142,3 +142,10 @@ def test_btauth_payload_unbound_receiver() -> None:
 def test_unknown_command_fails() -> None:
     result = runner.invoke(app, ["not-a-command"])
     assert result.exit_code != 0
+
+
+def test_a_configuration_mistake_exits_2_without_a_traceback(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text("[tool.subnetready]\nexclude = 'a'\n")
+    for command in ("scan", "fix"):
+        result = runner.invoke(app, [command, str(tmp_path)])
+        assert (result.exit_code, type(result.exception)) == (2, SystemExit)
