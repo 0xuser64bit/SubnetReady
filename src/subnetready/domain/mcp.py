@@ -74,7 +74,10 @@ TOOLS: tuple[Json, ...] = (
         "Scan a Bittensor project",
         "Scan a local file or directory and return its findings, most severe first.",
         {
-            "path": {"type": "string", "description": "Absolute path of the project."},
+            "path": {
+                "type": "string",
+                "description": "Project path, inside the directory the server was started for.",
+            },
             "limit": {"type": "integer", "default": 50, "minimum": 1, "maximum": 500},
         },
         ["path"],
@@ -156,30 +159,46 @@ class McpServer:
         tool = next((tool for tool in TOOLS if tool["name"] == params.get("name")), None)
         if tool is None or not isinstance(arguments, dict):
             return _error(identifier, -32602, f"Unknown tool: {params.get('name')}")
-        missing = [name for name in tool["inputSchema"]["required"] if name not in arguments]
-        if missing:
-            return _content(identifier, {"error": f"missing {', '.join(missing)}"}, failed=True)
+        if problem := _argument_problem(tool["inputSchema"], arguments):
+            return _content(identifier, {"error": problem}, failed=True)
         try:
             return _content(identifier, self._run(tool["name"], arguments))
-        except (OSError, ValueError) as error:
-            return _content(identifier, {"error": str(error)}, failed=True)
+        except Exception as error:
+            # One bad snippet must not end the agent's session with the server.
+            message = str(error) or type(error).__name__
+            return _content(identifier, {"error": message}, failed=True)
 
     def _run(self, name: str, arguments: Mapping[str, Any]) -> Json:
         if name == "check_code":
-            return check_source(str(arguments["code"]), _filename(arguments))
+            return check_source(arguments["code"], _filename(arguments))
         if name == "explain_symbol":
-            return explain(str(arguments["symbol"]))
+            return explain(arguments["symbol"])
         if name == "migrate_code":
-            return migrate_source(str(arguments["code"]), _filename(arguments))
-        limit = max(1, min(int(arguments.get("limit") or 50), 500))
-        payload = self._scan_path(Path(str(arguments["path"])).expanduser()).as_dict()
+            return migrate_source(arguments["code"], _filename(arguments))
+        limit = max(1, min(arguments.get("limit") or 50, 500))
+        payload = self._scan_path(Path(arguments["path"]).expanduser()).as_dict()
         findings = payload["findings"]
         assert isinstance(findings, list)
         return {**payload, "findings": findings[:limit], "total_findings": len(findings)}
 
 
 def _filename(arguments: Mapping[str, Any]) -> str:
-    return str(arguments.get("filename") or "snippet.py")
+    filename: str = arguments.get("filename") or "snippet.py"
+    return filename
+
+
+def _argument_problem(schema: Json, arguments: Mapping[str, Any]) -> str | None:
+    """Compare arguments with a tool's own input schema."""
+    if missing := [name for name in schema["required"] if name not in arguments]:
+        return f"missing {', '.join(missing)}"
+    for name, value in arguments.items():
+        wanted = schema["properties"].get(name, {}).get("type")
+        python_type = {"string": str, "integer": int}.get(wanted)
+        if value is None and name not in schema["required"]:
+            continue
+        if python_type and (not isinstance(value, python_type) or isinstance(value, bool)):
+            return f"{name} must be of type {wanted}"
+    return None
 
 
 def _result(identifier: object, result: Json) -> Json:
@@ -201,4 +220,11 @@ def _content(identifier: object, payload: Json, *, failed: bool = False) -> Json
     )
 
 
-__all__ = ["PROTOCOL_VERSIONS", "TOOLS", "McpServer", "check_source", "migrate_source"]
+__all__ = [
+    "PROTOCOL_VERSIONS",
+    "TOOLS",
+    "McpServer",
+    "PathScanner",
+    "check_source",
+    "migrate_source",
+]

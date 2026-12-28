@@ -8,16 +8,16 @@ from typing import Any
 from subnetready.cli.commands.mcp import serve
 
 
-def exchange(*messages: Any) -> list[Any]:
+def exchange(*messages: Any, root: Path = Path("/")) -> list[Any]:
     lines = [m if isinstance(m, str) else json.dumps({"jsonrpc": "2.0", **m}) for m in messages]
     output = io.StringIO()
-    serve(io.StringIO("\n".join(lines) + "\n"), output)
+    serve(io.StringIO("\n".join(lines) + "\n"), output, root)
     return [json.loads(line) for line in output.getvalue().splitlines()]
 
 
-def call(name: str, **arguments: Any) -> Any:
+def call(name: str, *, root: Path = Path("/"), **arguments: Any) -> Any:
     params = {"name": name, "arguments": arguments}
-    (response,) = exchange({"id": 1, "method": "tools/call", "params": params})
+    (response,) = exchange({"id": 1, "method": "tools/call", "params": params}, root=root)
     return response["result"]
 
 
@@ -60,3 +60,32 @@ def test_bad_input_never_stops_the_server() -> None:
     )
     assert [r["error"]["code"] for r in responses[:4]] == [-32700, -32600, -32601, -32602]
     assert responses[4]["result"] == {}
+
+
+def test_scan_project_stays_inside_its_directory(tmp_path: Path) -> None:
+    root, outside = tmp_path / "root", tmp_path / "outside"
+    for directory in (root / "app", outside):
+        directory.mkdir(parents=True)
+        (directory / "a.py").write_text("import bittensor as bt\nbt.Axon()\n")
+    (root / "link").symlink_to(outside)
+    for path in (str(outside), "../outside", "link", "/"):
+        result = call("scan_project", root=root, path=path)
+        assert result["isError"] is True, path
+        assert "a.py" not in json.dumps(result), path
+    for path in ("app", str(root / "app"), "."):
+        result = call("scan_project", root=root, path=path)
+        assert result["structuredContent"]["total_findings"] == 1, path
+
+
+def test_wrongly_typed_arguments_are_refused(tmp_path: Path) -> None:
+    wrong: list[Any] = [{"limit": [1]}, {"limit": "5"}, {"limit": True}, {"path": 3}]
+    for arguments in wrong:
+        result = call("scan_project", **{"path": str(tmp_path), **arguments})
+        assert "must be of type" in result["structuredContent"]["error"]
+    assert call("check_code", code={"a": 1})["isError"] is True
+    assert call("check_code", code="x = 1", filename=None)["isError"] is False
+
+
+def test_hostile_json_does_not_stop_the_server() -> None:
+    first, second = exchange("[" * 200_000, {"id": 1, "method": "ping"})
+    assert (first["error"]["code"], second["result"]) == (-32700, {})
