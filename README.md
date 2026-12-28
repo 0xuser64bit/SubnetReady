@@ -24,7 +24,7 @@ agent.py
 ```
 
 SubnetReady does not guess what v11 looks like. It carries the API recorded from the
-released `bittensor` 11.3.17 package (every export, method, argument, chain read,
+released `bittensor` 11.3.18 package (every export, method, argument, chain read,
 transaction and `btcli` option) and checks your code against that.
 
 ## Try it
@@ -121,7 +121,7 @@ Everything here can be regenerated; see [docs/evidence.md](docs/evidence.md).
 - It follows types within a file. An SDK object passed in from another module is
   checked only when its name or annotation makes the type clear; such findings are
   marked `likely`.
-- It knows one SDK release at a time (11.3.17 here). A weekly job reports when a new
+- It knows one SDK release at a time (11.3.18 here). A weekly job reports when a new
   release changes the recorded API.
 - `btauth payload` builds and compares bytes. It does not verify signatures;
   `bt.http_auth.verify` does that, on your server.

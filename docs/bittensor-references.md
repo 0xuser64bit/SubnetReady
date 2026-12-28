@@ -10,7 +10,7 @@ here with its source URL and version context.
 | Topic | Primary source | Verified fact |
 | --- | --- | --- |
 | v11 migration | https://www.bittensor.com/docs/migration | v11 replaces `bittensor` 10.x, `bittensor-cli` 9.x, and `bittensor_wallet` with a single `bittensor` 11.x package (library + `btcli`). |
-| Version and Python | https://pypi.org/project/bittensor/ | Latest verified: 11.3.17; `requires-python = ">=3.10,<3.15"`; Apache-2.0. |
+| Version and Python | https://pypi.org/project/bittensor/ | Latest verified: 11.3.18; `requires-python = ">=3.10,<3.15"`; Apache-2.0. |
 | Release context | https://www.bittensor.com/releases/v431-upgrade | v11 shipped with the V431 monorepo release (July 2026), built on a Rust core; chain/SDK/CLI/docs released together from `RaoFoundation/subtensor`. |
 | Install | https://www.bittensor.com/docs/migration | `uv pip install bittensor`; `[cli]` and `[evm]` extras are empty; do not pin `<11`. |
 

@@ -1,4 +1,4 @@
-Checked against bittensor 11.3.17.
+Checked against bittensor 11.3.18.
 
 | Repository | Commit | Files | SDK references | Findings | Cleared by `fix` |
 | --- | --- | ---: | ---: | ---: | ---: |

@@ -1,7 +1,7 @@
 # Evidence
 
-What was measured, how, and how to repeat it. Results are for `bittensor` 11.3.17,
-recorded on 2026-12-24.
+What was measured, how, and how to repeat it. Results are for `bittensor` 11.3.18,
+recorded on 2026-12-28.
 
 ## 1. The checker agrees with the real SDK
 
@@ -31,7 +31,7 @@ v11", not "this is broken today".
 Two results from projects already on v11:
 
 - **kubetee-subnet** documents `btcli tx set-min-collateral --amount-alpha`. The option
-  in 11.3.17 is `--min-alpha`.
+  in 11.3.18 is `--min-alpha`.
 - **bitcast-x** pins 11.0.2 and calls `bt.http_auth.verify` without a trusted signature
   scheme. That is correct on 11.0.2, which had no such setting. Current releases reject
   the request, so it would break on upgrade.

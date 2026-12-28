@@ -48,7 +48,7 @@ dev = [
     "types-click>=7,<9",
 ]
 # The real SDK, for `make test-sdk` and `make surface` only. Never a runtime dependency.
-sdk = ["bittensor==11.3.17"]
+sdk = ["bittensor==11.3.18"]
 
 [build-system]
 requires = ["uv_build>=0.14,<0.15"]
