@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.3.0 — 2026-12-28
+
+Checks against `bittensor` 11.3.18.
+
+### Added
+
+- `explain` knows class members, pallet items and v11's environment variables.
+- `mcp --root` and `btauth probe --timeout`.
+- Python 3.14 is tested in CI.
+- The web page has a real 404, `robots.txt`, a sitemap and link metadata.
+
+### Changed
+
+- **The MCP server only scans projects inside the directory it starts in.** Use `--root`
+  to name another one.
+- **`btauth probe` can fail miners that passed before.** It sends both copies of a replayed
+  request at once, so a slow miner without a nonce store no longer passes because the
+  second copy had expired. An inconclusive run exits 2.
+- **Mistakes in `[tool.subnetready]` are errors.** Unknown keys and rules used to be ignored.
+- `fix` follows `[tool.subnetready]`, as `scan` does.
+- GitHub and SARIF reports name files from the repository root, so annotations appear when
+  the action checks a subdirectory.
+
+### Fixed
+
+- `fix` could change a version pinned by hash, place an import above a shebang, rewrite
+  logging calls when `logging` already meant something else, and print a patch that
+  `git apply` refused.
+- One rejected rewrite kept `fix` from applying most of the others in the same file.
+- Files with thousands of findings took seconds. 8,000 findings: 12.99 s before, 0.31 s after.
+- Long expressions, deep nesting, byte order marks and form feeds no longer stop a scan or
+  shift its line numbers.
+- Narrow v11 version ranges are no longer reported as v10.
+- `init` refuses names that would shadow a module the subnet imports.
+- The action failed when a report was larger than a job summary allows.
+- `btauth payload` accepts every scheme, and reports a line break that would shift the
+  signed payload.
+- The web page showed old findings while the engine loaded, and forever if it failed.
+- Web page: contrast, heading order, layout shift and scrolling at 320 px.
+
 ## 0.2.0 — 2026-12-24
 
 ### Added
