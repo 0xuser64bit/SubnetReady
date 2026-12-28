@@ -21,7 +21,7 @@ fixed commits, scans them, applies `fix` in memory and scans again.
 | Files read | 1,900 |
 | SDK references checked | 6,332 |
 | Findings | 4,288 |
-| Cleared by `fix` | 2,722 |
+| Cleared by `fix` | 2,721 |
 
 `bt.logging` accounts for 2,588 of the findings, so the total overstates how varied the
 work is. The [full table](evidence/public-subnets.md) lists every repository and rule.

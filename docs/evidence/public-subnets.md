@@ -8,7 +8,7 @@ Checked against bittensor 11.3.17.
 | [bitcast-network/bitcast-x](https://github.com/bitcast-network/bitcast-x/tree/ee25334bb643c96e5a0208e6fe79df4402265e66) | `ee25334` | 124 | 88 | 1 | 0 |
 | [RaoFoundation/bittensor-subnet-template](https://github.com/RaoFoundation/bittensor-subnet-template/tree/539b77c30d60dea236ab1c48a3bde7f495caf516) | `539b77c` | 50 | 351 | 381 | 217 |
 | [macrocosm-os/data-universe](https://github.com/macrocosm-os/data-universe/tree/45adf5a142a19194b30f438f26bb050812911a3e) | `45adf5a` | 165 | 1612 | 801 | 698 |
-| [endure-network/endure-subnet](https://github.com/endure-network/endure-subnet/tree/a1625e2a5271edbe9ea0acc4c1df3564c37a34d9) | `a1625e2` | 344 | 831 | 728 | 190 |
+| [endure-network/endure-subnet](https://github.com/endure-network/endure-subnet/tree/a1625e2a5271edbe9ea0acc4c1df3564c37a34d9) | `a1625e2` | 344 | 831 | 728 | 189 |
 | [hanlinai/engy](https://github.com/hanlinai/engy/tree/6764ce044a3d16f1db1c9b18ed81cd31a1ddab4e) | `6764ce0` | 45 | 9 | 8 | 7 |
 | [KubeTEE-AI/kubetee-subnet](https://github.com/KubeTEE-AI/kubetee-subnet/tree/5c982d97e3eb168fa8972f485c0a5813a52505a9) | `5c982d9` | 81 | 29 | 1 | 0 |
 | [microtensor-io/microtensor-subnet](https://github.com/microtensor-io/microtensor-subnet/tree/366c4bc729f451cde70e5d18827289aa8b1179b0) | `366c4bc` | 206 | 2 | 8 | 7 |
@@ -20,7 +20,7 @@ Checked against bittensor 11.3.17.
 | [Swap-Subnet/swap-subnet](https://github.com/Swap-Subnet/swap-subnet/tree/75d7bd9057edb5201ff79d8ceccf369d441ecff6) | `75d7bd9` | 33 | 307 | 187 | 152 |
 | [latent-to/taohash](https://github.com/latent-to/taohash/tree/1d75f40250102337dc0651a5e762698dbcbd75e4) | `1d75f40` | 80 | 192 | 205 | 31 |
 | [taoshidev/time-series-prediction-subnet](https://github.com/taoshidev/time-series-prediction-subnet/tree/5660ff464526daaf2fe2d63e6d0a5ad1416071f5) | `5660ff4` | 112 | 294 | 172 | 131 |
-| **Total** | | **1900** | **6332** | **4288** | **2722** |
+| **Total** | | **1900** | **6332** | **4288** | **2721** |
 
 | Rule | Findings |
 | --- | ---: |
