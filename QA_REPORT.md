@@ -1,6 +1,6 @@
 # QA report
 
-0.3.0, 2026-12-28. Every defect below was reproduced before it was fixed.
+2026-12-28. Every defect below was reproduced before it was fixed.
 
 ## Coverage
 

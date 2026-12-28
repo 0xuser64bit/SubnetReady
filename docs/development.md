@@ -104,6 +104,12 @@ the `{{...}}` slots in `index.html` from the catalog.
 send the headers from `vercel.json`, so check a change to the content security policy on
 the preview deployment of its pull request.
 
+## Versioning
+
+The version is `0` and stays there until the hackathon is over: no bumps, tags, GitHub
+releases or PyPI uploads. (`web/package.json` says `0.0.0`, because npm needs three
+parts.) Record changes in `CHANGELOG.md` under the date.
+
 ## Rolling back
 
 - **Web page:** in Vercel, open Deployments and promote the last good one. Then revert the
