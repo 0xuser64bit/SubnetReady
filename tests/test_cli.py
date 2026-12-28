@@ -9,7 +9,9 @@ import pytest
 from typer.testing import CliRunner
 
 from subnetready.cli.app import app
+from subnetready.cli.commands import probe
 from subnetready.domain.catalog import get_rules
+from subnetready.domain.probe import CASES, Statuses
 from subnetready.domain.version import get_version
 
 runner = CliRunner()
@@ -232,3 +234,37 @@ def test_ci_formats_name_files_from_the_repository_root(
     log = json.loads(runner.invoke(app, ["scan", target, "--format", "sarif"]).stdout)
     location = log["runs"][0]["results"][0]["locations"][0]["physicalLocation"]
     assert location["artifactLocation"]["uri"] == "sub%20nets/one/legacy.py"
+
+
+ANSWERS = {"signed": (200,), "whitespace": (200,), "encoded-query": (200,), "replay": (200, 401)}
+
+
+@pytest.mark.parametrize(
+    ("changed", "code"),
+    [({}, 0), ({"body": (200,)}, 1), ({"signed": (None,)}, 2)],
+)
+def test_probe_exit_code_follows_the_verdicts(
+    monkeypatch: pytest.MonkeyPatch, changed: dict[str, Statuses], code: int
+) -> None:
+    answers = {**ANSWERS, **changed}
+    assert set(answers) <= {case.id for case in CASES}
+    monkeypatch.setattr(probe, "check_target", lambda target: None)
+    monkeypatch.setattr(probe, "load_signer", lambda *args: None)
+    monkeypatch.setattr(
+        probe, "send_probe", lambda *args: [(c, answers.get(c.id, (401,))) for c in CASES]
+    )
+    command = ["btauth", "probe", "http://127.0.0.1:1/x", "--receiver", "5F"]
+    text, data = runner.invoke(app, command), runner.invoke(app, [*command, "--json"])
+    assert (text.exit_code, data.exit_code) == (code, code)
+    assert f"of {len(CASES)} checks passed" in text.stdout
+    assert len(json.loads(data.stdout)["results"]) == len(CASES)
+
+
+def test_init_creates_a_project_once(tmp_path: Path) -> None:
+    target = str(tmp_path / "my-subnet")
+    first = runner.invoke(app, ["init", target, "--netuid", "7"])
+    assert first.exit_code == 0, first.output
+    assert "uv run pytest" in first.stdout
+    again = runner.invoke(app, ["init", target])
+    assert again.exit_code == 2
+    assert runner.invoke(app, ["scan", target]).exit_code == 0
