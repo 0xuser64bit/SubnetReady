@@ -21,6 +21,7 @@ from functools import cached_property
 from subnetready.domain.catalog import get_migrations, make_finding
 from subnetready.domain.models import Confidence, Edit, Finding
 from subnetready.domain.surface import MIGRATION_URL, Signature, Surface, closest, get_surface
+from subnetready.domain.text import BOM, split_lines
 
 _NETWORKING = {"Axon", "Dendrite", "Synapse", "StreamingSynapse", "Tensor", "SubnetsAPI"}
 _LOGGING_LEVELS = {"debug", "info", "warning", "error", "critical", "exception"}
@@ -1434,6 +1435,7 @@ def _keyword_guess(name: str, signature: Signature, given: Iterable[str]) -> str
 
 
 def _analyzed(text: str, source: str) -> PythonAnalyzer:
+    text = text.removeprefix(BOM)
     analyzer = PythonAnalyzer(text, parse(text), source)
     try:
         analyzer.run()
@@ -1473,7 +1475,7 @@ def parse(text: str) -> ast.Module:
 
 def iter_python_blocks(markdown: str) -> Iterator[tuple[int, str]]:
     """Yield ``(first line number, code)`` for fenced Python blocks."""
-    lines = markdown.splitlines()
+    lines = [line.rstrip("\r\n") for line in split_lines(markdown)]
     start: int | None = None
     for number, line in enumerate(lines, start=1):
         fence = line.strip()

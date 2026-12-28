@@ -15,6 +15,7 @@ from subnetready.domain.fix import FixResult, fix_content
 from subnetready.domain.models import Finding, Issue, ScanResult, sort_findings
 from subnetready.domain.pyscan import count_references, describe_error
 from subnetready.domain.rules import PYTHON_SUFFIXES, analyze, is_suppressed
+from subnetready.domain.text import split_lines
 
 if sys.version_info >= (3, 11):
     import tomllib
@@ -148,7 +149,7 @@ def scan_path(root: Path, config: ScanConfig | None = None) -> ScanResult:
             continue
         if name.endswith(PYTHON_SUFFIXES) and "bittensor" in text:
             references += count_references(text)
-        lines = text.splitlines()
+        lines = split_lines(text)
         for finding in found:
             if finding.rule_id in config.ignore or is_suppressed(finding, lines):
                 suppressed += 1
