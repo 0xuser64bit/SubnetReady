@@ -51,7 +51,7 @@ def render_payload(request: AuthInput, *, console: Console) -> None:
 
     console.print("[bold]btauth/1 canonical payload[/bold]")
     for index, line in enumerate(payload.split("\n"), start=1):
-        console.print(f"  {index}. {line}")
+        console.print(f"  {index}. {line}", markup=False, emoji=False, soft_wrap=True)
     console.print("[dim]no trailing newline · lowercase hex body hash[/dim]")
     console.print(f"Body SHA-256: [cyan]{shape.body_sha256}[/cyan]")
     if shape.valid:
@@ -59,7 +59,7 @@ def render_payload(request: AuthInput, *, console: Console) -> None:
     else:
         console.print("[red]Shape: invalid[/red]")
         for issue in shape.issues:
-            console.print(f"  - {issue.field}: {issue.problem}")
+            console.print(f"  - {issue.field}: {issue.problem}", markup=False)
     golden_label = "[green]yes[/green]" if matches_golden(request) else "[yellow]no[/yellow]"
     console.print(f"Golden vector match: {golden_label}")
     console.print(

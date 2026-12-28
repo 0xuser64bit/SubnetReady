@@ -161,6 +161,8 @@ def golden_request(scheme: str) -> AuthInput:
 
 def matches_golden(request: AuthInput) -> bool:
     """Return whether the request reproduces the published golden payload/hash."""
+    if request.scheme not in {"sr25519", "ed25519"}:
+        return False  # Vectors are published for these two schemes only.
     expected = golden_request(request.scheme)
     return (
         build_payload(request) == build_payload(expected)
