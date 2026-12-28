@@ -69,6 +69,7 @@ class PythonAnalyzer:
         self.surface: Surface = get_surface()
         self.migrations = get_migrations()
         self.text = text
+        self.data = text.encode("utf-8")
         self.tree = tree
         self.source = source
         self.findings: dict[tuple[str, int, int], Finding] = {}
@@ -81,7 +82,7 @@ class PythonAnalyzer:
         self.memo: dict[int, Type | None] = {}
         self.parents: dict[int, ast.AST] = {}
         self.line_offsets = [0]
-        for line in text.encode("utf-8").splitlines(keepends=True):
+        for line in self.data.splitlines(keepends=True):
             self.line_offsets.append(self.line_offsets[-1] + len(line))
         for parent in ast.walk(tree):
             for child in ast.iter_child_nodes(parent):
@@ -159,7 +160,7 @@ class PythonAnalyzer:
     def column(self, node: ast.AST) -> int:
         line = getattr(node, "lineno", 1)
         start = self.line_offsets[line - 1]
-        prefix = self.text.encode("utf-8")[start : start + getattr(node, "col_offset", 0)]
+        prefix = self.data[start : start + getattr(node, "col_offset", 0)]
         return len(prefix.decode("utf-8", errors="ignore")) + 1
 
     def span(self, node: ast.expr | ast.keyword | ast.stmt | ast.alias) -> tuple[int, int]:
@@ -172,7 +173,7 @@ class PythonAnalyzer:
 
     def segment(self, node: ast.expr | ast.keyword) -> str:
         start, end = self.span(node)
-        return self.text.encode("utf-8")[start:end].decode("utf-8")
+        return self.data[start:end].decode("utf-8")
 
     def attribute_edit(self, node: ast.Attribute, text: str) -> Edit:
         """Replace just the ``.name`` part, leaving the receiver untouched."""
@@ -395,7 +396,7 @@ class PythonAnalyzer:
 
     def module_edit(self, node: ast.ImportFrom, module: str) -> Edit:
         start, _ = self.span(node)
-        prefix = self.text.encode("utf-8")[start:].split(b"import", 1)[0]
+        prefix = self.data[start:].split(b"import", 1)[0]
         old = (node.module or "").encode("utf-8")
         offset = start + prefix.index(old)
         return Edit(offset, offset + len(old), module)
@@ -1175,7 +1176,7 @@ class PythonAnalyzer:
         # v10 joined a second argument as a prefix; only one-argument calls are identical.
         if target and len(node.args) == 1 and not node.keywords:
             start, end = self.span(func)
-            edits = (Edit(start, end, f"logging.{target}"), *self.import_edit("logging"))
+            edits = (Edit(start, end, f"logging.{target}"), *self.logging_import)
         self.report(
             "legacy-logging",
             func,
@@ -1204,8 +1205,9 @@ class PythonAnalyzer:
                 return True
         return False
 
-    def import_edit(self, module: str) -> tuple[Edit, ...]:
-        """Insert ``import module`` after the docstring and ``__future__`` imports.
+    @cached_property
+    def logging_import(self) -> tuple[Edit, ...]:
+        """Insert ``import logging`` after the docstring and ``__future__`` imports.
 
         Without either, it goes right before the first statement, so a shebang,
         an encoding line or a license header stays at the top.
@@ -1213,7 +1215,7 @@ class PythonAnalyzer:
         after: ast.stmt | None = None
         for statement in self.tree.body:
             if isinstance(statement, ast.Import) and any(
-                alias.name == module and alias.asname is None for alias in statement.names
+                alias.name == "logging" and alias.asname is None for alias in statement.names
             ):
                 return ()
             is_docstring = (
@@ -1232,7 +1234,7 @@ class PythonAnalyzer:
             line = min(n.lineno for n in (first, *getattr(first, "decorator_list", ()))) - 1
         offset = self.line_offsets[line]
         newline = "\r\n" if "\r\n" in self.text else "\n"
-        return (Edit(offset, offset, f"import {module}{newline}"),)
+        return (Edit(offset, offset, f"import logging{newline}"),)
 
     def metagraph_field(self, node: ast.Attribute, base: Type) -> None:
         guide = self.surface.guide["metagraph"].get(node.attr, {})

@@ -1,9 +1,12 @@
 """The fixer: correct rewrites, and refusal when a rewrite does not verify."""
 
+import random
+
 import pytest
 
-from subnetready.domain.fix import apply_edits, fix_content
-from subnetready.domain.models import Edit
+from subnetready.domain.catalog import make_finding
+from subnetready.domain.fix import _select, apply_edits, fix_content
+from subnetready.domain.models import Edit, Finding
 
 HEAD = "import bittensor as bt\nsub = bt.Subtensor()\n"
 
@@ -85,3 +88,29 @@ def test_a_hash_pinned_requirement_is_reported_not_rewritten(pin: str) -> None:
     result = fix_content(pin, source="requirements.txt")
     assert not result.changed
     assert [finding.rule_id for finding in result.remaining] == ["pinned-v10"]
+
+
+def test_selected_edits_never_overlap_and_none_is_dropped_needlessly() -> None:
+    """Compare the sorted search with a plain comparison of every pair."""
+
+    def overlap(a: Edit, b: Edit) -> bool:
+        same_span = (a.start, a.end) == (b.start, b.end)
+        return (a.start < b.end and b.start < a.end) or (same_span and a.text != b.text)
+
+    rng = random.Random(11)
+    for _ in range(300):
+        findings: list[Finding] = []
+        for line in range(12):
+            start = rng.randrange(20)
+            edit = Edit(start, start + rng.randrange(4), rng.choice("ab"))
+            findings.append(
+                make_finding(
+                    "legacy-logging", source="a", line=line, column=1, matched="", edits=(edit,)
+                )
+            )
+        expected: list[Edit] = []
+        for finding in findings:
+            (edit,) = finding.edits
+            if edit not in expected and not any(overlap(edit, old) for old in expected):
+                expected.append(edit)
+        assert set(_select(findings)[1]) == set(expected)
