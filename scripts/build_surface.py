@@ -23,6 +23,7 @@ import re
 import sys
 import textwrap
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -373,6 +374,26 @@ def v10_surface(root: Path) -> dict[str, Any]:
     }
 
 
+def changes(old: Any, new: Any, path: str = "") -> Iterator[str]:
+    """Describe how two catalogs differ, one line per name."""
+    if isinstance(old, dict) and isinstance(new, dict):
+        for key in sorted(old.keys() | new.keys()):
+            where = f"{path}.{key}".lstrip(".")
+            if key not in old:
+                yield f"added    {where}"
+            elif key not in new:
+                yield f"removed  {where}"
+            else:
+                yield from changes(old[key], new[key], where)
+    elif isinstance(old, list) and isinstance(new, list) and old != new:
+        yield from (f"added    {path}: {item}" for item in new if item not in old)
+        yield from (f"removed  {path}: {item}" for item in old if item not in new)
+        if sorted(map(str, old)) == sorted(map(str, new)):
+            yield f"reordered {path}"
+    elif old != new:
+        yield f"changed  {path}: {old} -> {new}"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--v10", type=Path, required=True, help="Directory holding the v10 wheel.")
@@ -387,7 +408,9 @@ def main() -> None:
     }
     text = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n"
     if options.check:
-        if options.out.read_text(encoding="utf-8") != text:
+        recorded = options.out.read_text(encoding="utf-8")
+        if recorded != text:
+            print("\n".join(changes(json.loads(recorded), payload)))
             raise SystemExit(f"{options.out} is stale: run `make surface` and review the diff")
         print(f"{options.out} matches bittensor {payload['v11']['version']}")
         return
