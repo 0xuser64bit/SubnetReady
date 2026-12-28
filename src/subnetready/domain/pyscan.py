@@ -1170,7 +1170,11 @@ class PythonAnalyzer:
         )
 
     def import_edit(self, module: str) -> tuple[Edit, ...]:
-        """Insert ``import module`` after the docstring and ``__future__`` imports."""
+        """Insert ``import module`` after the docstring and ``__future__`` imports.
+
+        Without either, it goes right before the first statement, so a shebang,
+        an encoding line or a license header stays at the top.
+        """
         after: ast.stmt | None = None
         for statement in self.tree.body:
             if isinstance(statement, ast.Import) and any(
@@ -1186,9 +1190,14 @@ class PythonAnalyzer:
             is_future = isinstance(statement, ast.ImportFrom) and statement.module == "__future__"
             if is_docstring or is_future:
                 after = statement
-        line = (after.end_lineno or 0) if after is not None else 0
+        if after is not None:
+            line = after.end_lineno or 0
+        else:
+            first = self.tree.body[0]
+            line = min(n.lineno for n in (first, *getattr(first, "decorator_list", ()))) - 1
         offset = self.line_offsets[line]
-        return (Edit(offset, offset, f"import {module}\n"),)
+        newline = "\r\n" if "\r\n" in self.text else "\n"
+        return (Edit(offset, offset, f"import {module}{newline}"),)
 
     def metagraph_field(self, node: ast.Attribute, base: Type) -> None:
         guide = self.surface.guide["metagraph"].get(node.attr, {})
