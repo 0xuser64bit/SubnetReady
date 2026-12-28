@@ -43,7 +43,7 @@ def apply_edits(text: str, edits: Iterable[Edit]) -> str:
     return data.decode("utf-8")
 
 
-def _select(findings: Iterable[Finding]) -> tuple[list[Finding], list[Edit]]:
+def _select(findings: Iterable[Finding]) -> list[Finding]:
     """Pick findings whose edits do not overlap; the rest wait for the next round."""
     chosen: list[Finding] = []
     edits: list[Edit] = []  # Sorted and free of overlaps, so only neighbours can clash.
@@ -53,7 +53,7 @@ def _select(findings: Iterable[Finding]) -> tuple[list[Finding], list[Edit]]:
             chosen.append(finding)
             for edit in fresh:
                 insort(edits, edit, key=_position)
-    return chosen, edits
+    return chosen
 
 
 def _position(edit: Edit) -> tuple[int, int]:
@@ -103,6 +103,35 @@ def _acceptable(
     return len(after) <= len(before) and not (_signature(after) - _signature(before))
 
 
+def _provable(
+    source: str,
+    text: str,
+    chosen: list[Finding],
+    before: tuple[Finding, ...],
+    ignore: Collection[str],
+) -> list[Finding]:
+    """Return the findings whose edits can be applied together.
+
+    A batch that fails is halved until the rewrite to blame stands alone, so one
+    bad rewrite costs a few extra checks instead of the rest of the file.
+    """
+    edits = {edit for finding in chosen for edit in finding.edits}
+    updated = apply_edits(text, edits)
+    if updated != text and _acceptable(source, updated, before, ignore):
+        return chosen
+    if len(chosen) < 2:
+        return []
+    middle = len(chosen) // 2
+    first = _provable(source, text, chosen[:middle], before, ignore)
+    second = _provable(source, text, chosen[middle:], before, ignore)
+    if not first or not second:
+        return first or second
+    # Each half is fine alone; keep both only if they are also fine together.
+    edits = {edit for finding in (*first, *second) for edit in finding.edits}
+    together = _acceptable(source, apply_edits(text, edits), before, ignore)
+    return [*first, *second] if together else first
+
+
 def fix_content(text: str, *, source: str, ignore: Collection[str] = ()) -> FixResult:
     """Rewrite everything mechanical in one file, to a fixed point.
 
@@ -111,31 +140,13 @@ def fix_content(text: str, *, source: str, ignore: Collection[str] = ()) -> FixR
     bom = BOM if text.startswith(BOM) else ""
     current = text.removeprefix(BOM)
     applied: list[Finding] = []
-    rejected: set[tuple[str, str, int]] = set()
     for _ in range(_MAX_ROUNDS):
         findings = scan_content(current, source=source, ignore=ignore)
-        candidates = [f for f in findings if (f.rule_id, f.matched, f.line) not in rejected]
-        chosen, edits = _select(candidates)
-        if not chosen:
+        kept = _provable(source, current, _select(findings), findings, ignore)
+        if not kept:
             break
-        updated = apply_edits(current, edits)
-        if updated == current:
-            break  # Nothing would change, so nothing was rewritten.
-        if _acceptable(source, updated, findings, ignore):
-            current = updated
-            applied.extend(chosen)
-            continue
-        # The batch failed: keep only the rewrites that stand on their own.
-        progress = False
-        for finding in chosen:
-            alone = apply_edits(current, finding.edits)
-            if not progress and _acceptable(source, alone, findings, ignore):
-                current, progress = alone, True
-                applied.append(finding)
-            elif not progress:
-                rejected.add((finding.rule_id, finding.matched, finding.line))
-        if not progress and not rejected:
-            break
+        current = apply_edits(current, {edit for finding in kept for edit in finding.edits})
+        applied.extend(kept)
     return FixResult(
         source=source,
         before=text,
