@@ -98,7 +98,12 @@ jobs:
           OUTCOME: ${{ steps.legacy.outcome }}
         run: |
           test "$OUTCOME" = failure
-          python3 -c "import json; assert json.load(open('legacy.sarif'))['runs'][0]['results']"
+          python3 - <<'PY'
+          import json
+          results = json.load(open("legacy.sarif"))["runs"][0]["results"]
+          files = {r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] for r in results}
+          assert "tests/fixtures/v10_subnet/neurons/validator.py" in files, files
+          PY
 
   web:
     name: Web playground
