@@ -145,7 +145,12 @@ def run_scan(
         raise typer.BadParameter(str(error)) from error
     if write_baseline is not None:
         prints = sorted(fingerprint(finding) for finding in result.findings)
-        write_baseline.write_text(json.dumps({"fingerprints": prints}, indent=2) + "\n")
+        text = json.dumps({"fingerprints": prints}, indent=2) + "\n"
+        try:
+            write_baseline.write_text(text, encoding="utf-8")
+        except OSError as error:
+            msg = f"cannot write baseline {write_baseline}: {error.strerror}"
+            raise typer.BadParameter(msg) from error
         console.print(f"Recorded {len(prints)} findings in {escape(str(write_baseline))}.")
         return
     if baseline is not None:
@@ -170,6 +175,9 @@ def run_scan(
 def _without_baseline(result: ScanResult, baseline: Path) -> tuple[ScanResult, int]:
     try:
         prints = json.loads(baseline.read_text(encoding="utf-8"))["fingerprints"]
+        if not isinstance(prints, list) or not all(isinstance(item, str) for item in prints):
+            msg = "fingerprints must be a list of strings"
+            raise ValueError(msg)
     except (OSError, ValueError, KeyError, TypeError) as error:
         msg = f"cannot read baseline {baseline}: {error}"
         raise typer.BadParameter(msg) from error

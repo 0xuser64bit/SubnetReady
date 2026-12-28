@@ -204,3 +204,17 @@ def test_doctor_shows_every_rule_in_full() -> None:
         shown = "".join(runner.invoke(app, ["doctor", rule.id]).stdout.split())
         assert "".join(rule.message.split()) in shown
         assert "".join(rule.replacement.split()) in shown
+
+
+@pytest.mark.parametrize("text", ["{", "[]", "{}", '{"fingerprints": 5}', '{"fingerprints": [[]]}'])
+def test_an_invalid_baseline_is_a_usage_error(tmp_path: Path, text: str) -> None:
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(text)
+    result = runner.invoke(app, ["scan", str(tmp_path), "--baseline", str(baseline)])
+    assert (result.exit_code, type(result.exception)) == (2, SystemExit)
+
+
+def test_an_unwritable_baseline_is_a_usage_error(tmp_path: Path) -> None:
+    target = tmp_path / "missing" / "baseline.json"
+    result = runner.invoke(app, ["scan", str(tmp_path), "--write-baseline", str(target)])
+    assert (result.exit_code, type(result.exception)) == (2, SystemExit)
