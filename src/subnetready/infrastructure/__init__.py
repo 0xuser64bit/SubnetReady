@@ -1,5 +1,4 @@
-"""Reserved boundary for filesystem, subprocess, and CI adapters.
+"""File system access: reading projects to scan, and writing new subnets.
 
-No infrastructure code exists in the foundation. Filesystem, process, and
-GitHub Actions adapters belong here, never in :mod:`subnetready.domain`.
+This never belongs in :mod:`subnetready.domain`, which also runs in the browser.
 """
