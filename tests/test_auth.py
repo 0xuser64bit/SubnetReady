@@ -1,5 +1,9 @@
 """Behavior tests for the btauth/1 payload inspector and official vectors."""
 
+from dataclasses import replace
+
+import pytest
+
 from subnetready.domain.auth import (
     AuthInput,
     body_hash,
@@ -105,6 +109,20 @@ def test_shape_rejects_decoded_target() -> None:
         sender="5F...",
     )
     assert any(issue.field == "target" for issue in check_shape(request).issues)
+
+
+@pytest.mark.parametrize(
+    ("field", "request_"),
+    [
+        ("method", replace(golden_request("sr25519"), method="A\nB")),
+        ("sender", replace(golden_request("sr25519"), sender="A\nB")),
+        ("receiver", replace(golden_request("sr25519"), receiver="A\nB")),
+    ],
+)
+def test_shape_rejects_a_line_break_that_would_shift_the_payload(
+    field: str, request_: AuthInput
+) -> None:
+    assert [issue.field for issue in check_shape(request_).issues] == [field]
 
 
 def test_shape_result_serializes() -> None:

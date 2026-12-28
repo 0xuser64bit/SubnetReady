@@ -119,6 +119,15 @@ def check_shape(request: AuthInput) -> AuthShape:
     if any(character.isspace() for character in request.target):
         issues.append(ShapeIssue("target", "request target must be percent-encoded, not decoded"))
 
+    # The payload is separated by line breaks, so one inside a value would move the rest.
+    for field, value in (
+        ("method", request.method),
+        ("sender", request.sender),
+        ("receiver", request.receiver or ""),
+    ):
+        if any(character.isspace() for character in value):
+            issues.append(ShapeIssue(field, f"{field} must not contain whitespace"))
+
     if not _NONCE_RE.fullmatch(request.nonce):
         issues.append(ShapeIssue("nonce", "nonce must be a decimal string kept as text"))
     if not request.sender:
