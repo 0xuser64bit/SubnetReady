@@ -4,6 +4,7 @@ import random
 
 import pytest
 
+from subnetready.domain import fix
 from subnetready.domain.catalog import make_finding
 from subnetready.domain.fix import _select, apply_edits, fix_content
 from subnetready.domain.models import Edit, Finding
@@ -113,4 +114,36 @@ def test_selected_edits_never_overlap_and_none_is_dropped_needlessly() -> None:
             (edit,) = finding.edits
             if edit not in expected and not any(overlap(edit, old) for old in expected):
                 expected.append(edit)
-        assert set(_select(findings)[1]) == set(expected)
+        chosen = {edit for finding in _select(findings) for edit in finding.edits}
+        assert chosen == set(expected)
+
+
+@pytest.mark.parametrize("bad", [0, 20, 40])
+def test_one_rejected_rewrite_does_not_hold_back_the_rest(
+    monkeypatch: pytest.MonkeyPatch, bad: int
+) -> None:
+    accept = fix._acceptable
+
+    def reject_one(source: str, text: str, before: tuple[Finding, ...], ignore: list[str]) -> bool:
+        rewritten = f"\nlogging.info({bad})\n" in text
+        return not rewritten and accept(source, text, before, ignore)
+
+    monkeypatch.setattr(fix, "_acceptable", reject_one)
+    code = "import bittensor as bt\n" + "".join(f"bt.logging.info({n})\n" for n in range(41))
+    result = fix_content(code, source="a.py")
+    assert len(result.applied) == 40
+    assert result.after.count("bt.logging") == 1
+    assert f"bt.logging.info({bad})\n" in result.after
+
+
+def test_halves_that_only_fail_together_keep_the_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    accept = fix._acceptable
+
+    def reject_both(source: str, text: str, before: tuple[Finding, ...], ignore: list[str]) -> bool:
+        return "bt.logging" in text and accept(source, text, before, ignore)
+
+    monkeypatch.setattr(fix, "_acceptable", reject_both)
+    code = "import bittensor as bt\nbt.logging.info(1)\nbt.logging.info(2)\n"
+    result = fix_content(code, source="a.py")
+    assert len(result.applied) == 1
+    assert "\nlogging.info(1)\nbt.logging.info(2)\n" in result.after
