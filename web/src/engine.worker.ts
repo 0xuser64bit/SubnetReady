@@ -37,7 +37,7 @@ async function start(): Promise<Run> {
   return pyodide.runPython(PYTHON) as Run;
 }
 
-const ready = start();
+let ready = start();
 const post = (message: EngineResponse): void => self.postMessage(message);
 
 ready.then(
@@ -58,5 +58,7 @@ self.addEventListener("message", async (event: MessageEvent<EngineRequest>) => {
     post({ type: "result", id, value: JSON.parse(run(kind, text, name)) });
   } catch (error) {
     post({ type: "error", id, error: describe(error) });
+    // Pyodide calls a stack overflow fatal, so the next request gets a fresh interpreter.
+    if (error instanceof RangeError) ready = start();
   }
 });
