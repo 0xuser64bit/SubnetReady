@@ -2,6 +2,7 @@ import "./styles.css";
 import { inspectAuth, type AuthResult } from "./auth";
 import { loadAuthSpec, loadRules, loadSamples } from "./catalog";
 import { Engine } from "./engine";
+import { escapeHtml, formatInline, sevPill } from "./format";
 import type {
   AuthInput,
   AuthSpec,
@@ -39,24 +40,6 @@ function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
   if (node === null) throw new Error(`Missing element #${id}`);
   return node as T;
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => {
-    const map: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
-    return map[char] ?? char;
-  });
-}
-
-/** Escape copy and turn `backticked` spans into inline code. */
-function formatInline(text: string): string {
-  return escapeHtml(text).replace(/`([^`]+)`/g, "<code>$1</code>");
 }
 
 function errorText(error: unknown): string {
@@ -131,10 +114,6 @@ async function copyWithFeedback(
   copyTimers.set(button, timer);
 }
 
-function sevPill(severity: Severity): string {
-  return `<span class="sev sev--${severity}">${severity}</span>`;
-}
-
 function countSeverities(items: { severity: Severity }[]): Record<Severity, number> {
   const counts: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0 };
   for (const item of items) counts[item.severity] += 1;
@@ -179,34 +158,6 @@ function setupTabs(): (name: ToolName) => void {
   });
 
   return (name: ToolName) => activate(name);
-}
-
-/* ------------------------------------------------------------- hero report */
-
-function renderHero(catalog: RulesCatalog, sample: Sample): void {
-  const findings = sample.findings ?? [];
-  el("hero-count").textContent = `${findings.length} findings`;
-  el("hero-file").textContent = sample.name;
-  el("hero-meta").textContent = `checked against bittensor ${catalog.sdk_version}`;
-  el("hero-findings").innerHTML = findings
-    .slice(0, 3)
-    .map((finding) => {
-      const line = sample.text.split("\n")[finding.line - 1]?.trim() ?? finding.matched;
-      return `<li class="report__item">
-          <div class="report__meta">
-            ${sevPill(finding.severity)}
-            <span class="report__loc">line ${finding.line}</span>
-          </div>
-          <h2>${escapeHtml(finding.title)}</h2>
-          <code class="report__old">${escapeHtml(line)}</code>
-          <p class="report__fix">${formatInline(finding.replacement)}</p>
-        </li>`;
-    })
-    .join("");
-  el("hero-more").innerHTML = `See all ${findings.length} findings <span aria-hidden="true">↓</span>`;
-  const symbols = Object.values(catalog.surface).reduce((sum, count) => sum + count, 0);
-  el("stat-surface").textContent = symbols.toLocaleString("en-US");
-  el("stat-rules").textContent = String(catalog.rules.length);
 }
 
 /* ---------------------------------------------------------------- scanner */
@@ -761,15 +712,12 @@ async function main(): Promise<void> {
       () => (status.textContent = "Engine unavailable"),
     );
     for (const node of document.querySelectorAll("[data-sdk]")) node.textContent = catalog.sdk_version;
-    if (samples[0] !== undefined) renderHero(catalog, samples[0]);
     setupScan(catalog, samples, engine);
     setupLookup(engine);
     setupRulebook(catalog);
     setupAuth(spec);
   } catch (error) {
     const message = escapeHtml(errorText(error));
-    el("hero-count").textContent = "catalog unavailable";
-    el("hero-findings").innerHTML = `<li class="report__item"><h2>Could not load the rule catalog.</h2><p class="report__fix">Reload the page, or use the CLI from the repository.</p></li>`;
     el("scan-summary").textContent = "Catalog unavailable";
     el("findings").innerHTML = `<div class="empty empty--idle"><div><h4>Catalog failed to load</h4><p>${message}</p></div></div>`;
     el("rule-list").innerHTML = `<p class="results__note">Rule catalog failed to load: ${message}</p>`;

@@ -152,16 +152,18 @@
         <figure class="report" aria-labelledby="report-caption">
           <div class="report__bar">
             <span class="report__file">Reads like v11. It isn’t.</span>
-            <span class="report__count" id="hero-count">scanning…</span>
+            <span class="report__count">{{findingCount}} findings</span>
           </div>
           <div class="report__body">
             <div class="report__source">
-              <span class="report__source-name" id="hero-file">agent.py</span>
-              <span class="report__source-meta" id="hero-meta">Bittensor SDK v10</span>
+              <span class="report__source-name">{{file}}</span>
+              <span class="report__source-meta">checked against bittensor <span data-sdk>11.3.18</span></span>
             </div>
-            <ol class="report__list" id="hero-findings"></ol>
-            <a class="report__more" href="#playground" data-tool-link="scan" id="hero-more">
-              Run the full scan <span aria-hidden="true">↓</span>
+            <ol class="report__list">
+              {{findings}}
+            </ol>
+            <a class="report__more" href="#playground" data-tool-link="scan">
+              See all {{findingCount}} findings <span aria-hidden="true">↓</span>
             </a>
           </div>
           <figcaption id="report-caption" class="sr-only">
@@ -173,11 +175,11 @@
       <section class="stats" aria-label="Facts">
         <div class="wrap stats__grid">
           <div class="stat">
-            <span class="stat__value" id="stat-surface">–</span>
+            <span class="stat__value">{{symbolCount}}</span>
             <span class="stat__label">SDK symbols recorded from bittensor <span data-sdk>11.3.18</span></span>
           </div>
           <div class="stat">
-            <span class="stat__value" id="stat-rules">36</span>
+            <span class="stat__value">{{ruleCount}}</span>
             <span class="stat__label">rules, each tied to an official source</span>
           </div>
           <div class="stat">
