@@ -5,9 +5,11 @@ introduces no finding that was not there before. Because the same engine checks
 v11 names and signatures, a wrong rewrite is rejected rather than shipped.
 """
 
+from bisect import bisect_left, insort
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import islice
 
 from subnetready.domain.models import Edit, Finding
 from subnetready.domain.pyscan import parse
@@ -44,19 +46,38 @@ def apply_edits(text: str, edits: Iterable[Edit]) -> str:
 def _select(findings: Iterable[Finding]) -> tuple[list[Finding], list[Edit]]:
     """Pick findings whose edits do not overlap; the rest wait for the next round."""
     chosen: list[Finding] = []
-    edits: list[Edit] = []
+    edits: list[Edit] = []  # Sorted and free of overlaps, so only neighbours can clash.
     for finding in findings:
-        fresh = [edit for edit in finding.edits if edit not in edits]
-        clash = any(
-            (new.start < old.end and old.start < new.end)
-            or (new.start == old.start and new.end == old.end and new.text != old.text)
-            for new in fresh
-            for old in edits
-        )
-        if finding.edits and not clash:
+        fresh = [edit for edit in finding.edits if not _contains(edits, edit)]
+        if finding.edits and not any(_clashes(edits, edit) for edit in fresh):
             chosen.append(finding)
-            edits.extend(fresh)
+            for edit in fresh:
+                insort(edits, edit, key=_position)
     return chosen, edits
+
+
+def _position(edit: Edit) -> tuple[int, int]:
+    return edit.start, edit.end
+
+
+def _contains(edits: list[Edit], edit: Edit) -> bool:
+    index = bisect_left(edits, _position(edit), key=_position)
+    return index < len(edits) and edits[index] == edit
+
+
+def _clashes(edits: list[Edit], new: Edit) -> bool:
+    """Return whether ``new`` overlaps an edit, or rewrites the same span differently."""
+    index = bisect_left(edits, _position(new), key=_position)
+    if index and edits[index - 1].end > new.start:
+        return True
+    for old in islice(edits, index, None):
+        if _position(old) == _position(new):
+            return True
+        if old.start >= new.end:
+            return False
+        if old.end > new.start:
+            return True
+    return False
 
 
 def _signature(findings: Iterable[Finding]) -> Counter[tuple[str, str]]:
