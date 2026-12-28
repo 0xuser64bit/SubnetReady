@@ -39,7 +39,7 @@ Bittensor. When that is a guess, the finding says `likely`.
 src/subnetready/
 ├── cli/commands/     scan, fix, explain, doctor, init, mcp, btauth, probe
 ├── domain/           pyscan, textscan, rules, fix, lookup, report, mcp, probe,
-│                     auth, surface, catalog, models, capabilities, version
+│                     auth, surface, catalog, models, text, version
 ├── infrastructure/   scan (walk and read files), scaffold (write a new subnet)
 ├── integrations/     btauth_probe (HTTP requests signed by the real SDK)
 ├── data/             rules, migrations, guide, sdk-surface, auth-spec (JSON)

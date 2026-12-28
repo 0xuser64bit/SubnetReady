@@ -108,15 +108,13 @@ deploy the static playground. `web/public/catalog/` holds generated files: run
    [bittensor-references.md](bittensor-references.md) and update it.
 4. Commit `pyproject.toml` and `uv.lock` together.
 
-## Adding or changing a capability
+## Adding or changing a command
 
-1. Add or update the capability entry in `domain/capabilities.py`, and mark it
-   implemented only when real behavior exists.
-2. Implement pure logic in `domain/` first.
-3. Put external I/O in `integrations/` or `infrastructure/`.
-4. Add a thin CLI command in `cli/commands/`.
-5. Write behavior tests; never mock a real Bittensor call as proof.
-6. Update architecture, references and other affected documentation as needed.
+1. Implement pure logic in `domain/` first.
+2. Put external I/O in `integrations/` or `infrastructure/`.
+3. Add a thin CLI command in `cli/commands/`.
+4. Write behavior tests; never mock a real Bittensor call as proof.
+5. Update architecture, references and other affected documentation as needed.
 
 ## Local chain testing
 
