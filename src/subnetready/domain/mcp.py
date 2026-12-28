@@ -13,7 +13,7 @@ from typing import Any
 from subnetready.domain.fix import fix_content
 from subnetready.domain.lookup import explain
 from subnetready.domain.models import ScanResult
-from subnetready.domain.pyscan import count_references
+from subnetready.domain.pyscan import count_references, describe_error
 from subnetready.domain.rules import PYTHON_SUFFIXES, scan_content
 from subnetready.domain.surface import get_surface
 from subnetready.domain.version import get_version
@@ -87,7 +87,7 @@ def check_source(code: str, source: str) -> Json:
     try:
         findings = scan_content(code, source=source)
     except SyntaxError as error:
-        return {"ok": False, "syntax_error": f"{error.msg} (line {error.lineno})"}
+        return {"ok": False, "syntax_error": describe_error(error)}
     return {
         "ok": not findings,
         "sdk_version": get_surface().version,
@@ -101,7 +101,7 @@ def migrate_source(code: str, source: str) -> Json:
     try:
         result = fix_content(code, source=source)
     except SyntaxError as error:
-        return {"changed": False, "syntax_error": f"{error.msg} (line {error.lineno})"}
+        return {"changed": False, "syntax_error": describe_error(error)}
     return {
         "changed": result.changed,
         "code": result.after,

@@ -13,7 +13,7 @@ from typing import Any
 
 from subnetready.domain.fix import FixResult, fix_content
 from subnetready.domain.models import Finding, Issue, ScanResult, sort_findings
-from subnetready.domain.pyscan import count_references
+from subnetready.domain.pyscan import count_references, describe_error
 from subnetready.domain.rules import PYTHON_SUFFIXES, analyze, is_suppressed
 
 if sys.version_info >= (3, 11):
@@ -144,7 +144,7 @@ def scan_path(root: Path, config: ScanConfig | None = None) -> ScanResult:
         try:
             found = analyze(text, source=name)
         except SyntaxError as error:
-            issues.append(Issue(name, f"does not parse: {error.msg} (line {error.lineno})"))
+            issues.append(Issue(name, f"does not parse: {describe_error(error)}"))
             continue
         if name.endswith(PYTHON_SUFFIXES) and "bittensor" in text:
             references += count_references(text)

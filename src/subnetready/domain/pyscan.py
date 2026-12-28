@@ -111,15 +111,14 @@ class PythonAnalyzer:
 
     # -- driver ------------------------------------------------------------
 
-    def run(self) -> tuple[Finding, ...]:
-        """Return every finding in this module."""
+    def run(self) -> None:
+        """Fill ``findings`` with every problem in this module."""
         for reporting in (False, True):
             self.reporting = reporting
             self.memo.clear()
             self.scopes = [{}]
             self.values = [{}]
             self.block(self.tree.body)
-        return tuple(self.findings.values())
 
     def report(
         self,
@@ -500,7 +499,8 @@ class PythonAnalyzer:
             self.values.pop()
             return None
         if isinstance(node, ast.BinOp):
-            self.on_binop(node)
+            self.on_binop_chain(node)
+            return None
         if isinstance(node, ast.IfExp | ast.BoolOp):
             options = [node.body, node.orelse] if isinstance(node, ast.IfExp) else list(node.values)
             if isinstance(node, ast.IfExp):
@@ -525,6 +525,17 @@ class PythonAnalyzer:
             self.infer(part)
         self.scopes.pop()
         self.values.pop()
+
+    def on_binop_chain(self, node: ast.BinOp) -> None:
+        """Visit ``a + b + c + ...`` in a loop: generated files hold thousands of terms."""
+        chain = [node]
+        while isinstance(chain[-1].left, ast.BinOp):
+            chain.append(chain[-1].left)
+        self.infer(chain[-1].left)
+        for operation in reversed(chain):
+            self.on_binop(operation)
+            self.infer(operation.right)
+            self.memo[id(operation)] = None
 
     def on_binop(self, node: ast.BinOp) -> None:
         if not isinstance(node.op, ast.Mult | ast.Div | ast.FloorDiv):
@@ -1422,19 +1433,32 @@ def _keyword_guess(name: str, signature: Signature, given: Iterable[str]) -> str
     return closest(name, free)
 
 
+def _analyzed(text: str, source: str) -> PythonAnalyzer:
+    analyzer = PythonAnalyzer(text, parse(text), source)
+    try:
+        analyzer.run()
+    except RecursionError as error:
+        msg = "nested too deeply to analyze"
+        raise SyntaxError(msg) from error
+    return analyzer
+
+
 def scan_python(text: str, *, source: str) -> tuple[Finding, ...]:
-    """Analyze Python source. Raises ``SyntaxError`` when it cannot be parsed."""
-    return PythonAnalyzer(text, parse(text), source).run()
+    """Analyze Python source. Raises ``SyntaxError`` when it cannot be analyzed."""
+    return tuple(_analyzed(text, source).findings.values())
 
 
 def count_references(text: str) -> int:
     """Return how many SDK references in ``text`` were checked against the surface."""
     try:
-        analyzer = PythonAnalyzer(text, parse(text), "<count>")
+        return _analyzed(text, "<count>").checked
     except SyntaxError:
         return 0
-    analyzer.run()
-    return analyzer.checked
+
+
+def describe_error(error: SyntaxError) -> str:
+    """Say what stopped the analysis, and where if that is known."""
+    return f"{error.msg} (line {error.lineno})" if error.lineno else error.msg
 
 
 def parse(text: str) -> ast.Module:
@@ -1461,4 +1485,11 @@ def iter_python_blocks(markdown: str) -> Iterator[tuple[int, str]]:
             start = None
 
 
-__all__ = ["PythonAnalyzer", "count_references", "iter_python_blocks", "parse", "scan_python"]
+__all__ = [
+    "PythonAnalyzer",
+    "count_references",
+    "describe_error",
+    "iter_python_blocks",
+    "parse",
+    "scan_python",
+]

@@ -4,7 +4,6 @@ Everything here is pure, so the same code runs in the CLI, in CI, in the MCP
 server, and unmodified inside the browser playground.
 """
 
-import ast
 import contextlib
 import re
 from collections.abc import Iterable
@@ -58,10 +57,10 @@ def _scan_markdown_python(text: str, source: str) -> Iterable[Finding]:
     """Check fenced Python blocks in documentation; fragments are skipped."""
     for first_line, code in iter_python_blocks(text):
         try:
-            ast.parse(code)
+            findings = scan_python(code, source=source)
         except SyntaxError:
             continue
-        for finding in scan_python(code, source=source):
+        for finding in findings:
             yield replace(finding, line=finding.line + first_line - 1, edits=())
 
 

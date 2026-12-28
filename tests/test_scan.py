@@ -91,3 +91,19 @@ def test_virtualenvs_are_skipped_whatever_their_name(tmp_path: Path) -> None:
     (tmp_path / "my-env" / "pyvenv.cfg").touch()
     (package / "old.py").write_text(LEGACY)
     assert list(iter_files(tmp_path)) == []
+
+
+def test_deeply_nested_code_does_not_stop_the_scan(tmp_path: Path) -> None:
+    (tmp_path / "sum.py").write_text(f"{LEGACY}x = {' + '.join(['1'] * 2000)}\n")
+    (tmp_path / "chain.py").write_text(f"{LEGACY}x = q{'.a()' * 400}\n")
+    result = scan_path(tmp_path)
+    assert [finding.source for finding in result.findings] == ["sum.py"]
+    assert [issue.source for issue in result.issues] == ["chain.py"]
+    assert "None" not in result.issues[0].problem
+
+
+def test_a_bad_python_block_does_not_hide_the_rest_of_a_document(tmp_path: Path) -> None:
+    block = "```python\n{}\n```\n"
+    text = block.format("x = '\0'") + block.format(LEGACY.strip())
+    (tmp_path / "README.md").write_text(text)
+    assert [finding.line for finding in scan_path(tmp_path).findings] == [6]
