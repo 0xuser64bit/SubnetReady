@@ -19,3 +19,11 @@ def test_browser_engine_is_the_packaged_engine() -> None:
 def test_page_shows_the_recorded_sdk() -> None:
     page = (CATALOG.parents[1] / "index.html").read_text(encoding="utf-8")
     assert f"<span data-sdk>{get_surface().version}</span>" in page
+
+
+def test_unknown_addresses_are_not_the_page() -> None:
+    web = CATALOG.parents[1]
+    config = json.loads((web / "vercel.json").read_text(encoding="utf-8"))
+    assert "rewrites" not in config  # A rewrite to the page would answer 200 for any address.
+    for name in ("404.html", "robots.txt", "sitemap.xml"):
+        assert (web / "public" / name).is_file()
