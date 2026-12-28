@@ -70,7 +70,7 @@ exception to "no I/O". `tests/test_imports.py` enforces the boundaries.
   types-click.
 - `bittensor` is never required to install or run the checker. Only `btauth probe`
   uses it, through the optional `live` extra, imported inside functions in
-  `integrations/`. A separate `sdk` dependency group pins 11.3.17 for differential
+  `integrations/`. A separate `sdk` dependency group pins the recorded release for differential
   tests and surface generation.
 - The recorded surface is generated from the released wheel by `make surface`; the
   checker knows one SDK release at a time. `.github/workflows/sdk-drift.yml` reports
@@ -119,9 +119,15 @@ results are precomputed, so the page is useful before Python has loaded.
 
 ## Following a new SDK release
 
-Change the pin in the `sdk` dependency group, run `uv lock` and `make surface`, review
-the diff of `sdk-surface.json`, then run `make test-sdk`. The weekly *SDK drift*
-workflow fails when a release changes the recorded API.
+The weekly *SDK drift* workflow fails when a release changes the recorded API, and
+lists the changes.
+
+1. Change the pin in the `sdk` dependency group and run `uv lock`.
+2. Run `make surface`, then `make test-sdk`.
+3. Put the new version in `README.md` and `web/index.html`; tests name them if they are stale.
+4. Run `uv run python scripts/evidence.py > docs/evidence/public-subnets.md` and update
+   the totals in `docs/evidence.md`.
+5. Run `make web-data` and `make check`.
 
 Verified v11 facts and primary-source URLs are recorded in
 [bittensor-references.md](bittensor-references.md).

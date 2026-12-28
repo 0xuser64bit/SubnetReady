@@ -214,7 +214,7 @@ wheels = [
 
 [[package]]
 name = "bittensor"
-version = "11.3.17"
+version = "11.3.18"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "bittensor-core" },
@@ -227,9 +227,9 @@ dependencies = [
     { name = "typing-extensions", marker = "python_full_version < '3.11'" },
     { name = "websockets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c9/11/b2c5f6a5beb027936700737828245e18f4ed58e7480310f75e8ca0cd8b00/bittensor-11.3.17.tar.gz", hash = "sha256:e8e29a44fd729ab54dfd0b5173a4ba673968f7c0b4076c93e99dff149eae6fe0", size = 2308630, upload-time = "2026-12-22T22:25:47.89Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/89/cd/e23e06d2d19de27c9acb02a72d7cf37eb5277f1a2a7bf4d5b4b519cae77a/bittensor-11.3.18.tar.gz", hash = "sha256:cc038b1633cec9af6e5fa865c88dd78b9ebdfe3f89ae647609599773cdbb83f5", size = 2309226, upload-time = "2026-12-27T20:02:12.657Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a1/18/bff933752f7992ec871b49fe5c1ff305abefdb0d31e1d22a30178b0bd8fb/bittensor-11.3.17-py3-none-any.whl", hash = "sha256:b403aa251af7c693ce27108698d5f8972965498f9e1ab8334d8c572e3361231e", size = 1263911, upload-time = "2026-12-22T22:25:23.457Z" },
+    { url = "https://files.pythonhosted.org/packages/65/d3/7c58ab4bdbacd27948c975c7d09a9c3322c2829240932cc8ef36f40671cc/bittensor-11.3.18-py3-none-any.whl", hash = "sha256:2773bdddc5658e78e5dfa9da2cad7adea3e23d45415959bbfd775a23d7823716", size = 1263972, upload-time = "2026-12-27T20:01:51.716Z" },
 ]
 
 [[package]]
@@ -1633,7 +1633,7 @@ dev = [
     { name = "ruff", specifier = ">=0.14,<1" },
     { name = "types-click", specifier = ">=7,<9" },
 ]
-sdk = [{ name = "bittensor", specifier = "==11.3.17" }]
+sdk = [{ name = "bittensor", specifier = "==11.3.18" }]
 
 [[package]]
 name = "tomli"
