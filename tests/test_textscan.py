@@ -26,6 +26,11 @@ def ids(text: str, source: str) -> list[str]:
         ("~=11.0", "current"),
         ("^11.0", "current"),
         (">=12", "current"),
+        (">=11.1,<11.3", "current"),
+        (">=11.3.18,<11.4", "current"),
+        (">11.2,!=11.2.1,<11.3", "current"),
+        (">=10.6", "open"),
+        (">10,<11", "legacy"),
     ],
 )
 def test_classify_pin(spec: str, kind: str) -> None:

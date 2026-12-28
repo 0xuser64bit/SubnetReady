@@ -30,7 +30,6 @@ _BTCLI = re.compile(r"(?:^|(?<=[\s`$(;&|\"'=]))btcli\s+(?P<rest>[^\n]*)")
 _COMMAND_POSITION = re.compile(r"(?:^|[`$;&|(]|\brun:|\bexec|\bsudo|\buv run)\s*$")
 _PLACEHOLDER = re.compile(r"[<>{}$\[\]*…]|\.\.\.")
 _ENV_NAME = re.compile(r"(?<![\w])(BT(?:CLI)?_[A-Z0-9_]+)(?![\w])")
-_PROBE_VERSIONS = ((11, 0, 0), (11, 3, 17), (11, 99, 0))
 _DEPENDENCY_NAMES = re.compile(
     r"(?:requirements.*\.(?:txt|in)|constraints.*\.txt|pyproject\.toml|setup\.(?:py|cfg)|Pipfile"
     r"|environment.*\.ya?ml|conda.*\.ya?ml)$",
@@ -106,10 +105,23 @@ def classify_pin(spec: str) -> str:
     major = {_version(text)[0] for operator, text in clauses if operator in {"==", "===", "~="}}
     if major:
         return "legacy" if min(major) < 11 else "current"
-    if not any(all(_satisfies(v, op, text) for op, text in clauses) for v in _PROBE_VERSIONS):
-        return "legacy" if _version(clauses[0][1])[0] <= 11 else "current"
-    accepts_v10 = all(_satisfies((10, 5, 0), op, text) for op, text in clauses)
-    return "open" if accepts_v10 else "current"
+    accepted = {
+        version[0] >= 11
+        for version in _boundaries(clauses)
+        if all(_satisfies(version, operator, text) for operator, text in clauses)
+    }
+    if True not in accepted:
+        return "legacy"
+    return "open" if False in accepted else "current"
+
+
+def _boundaries(clauses: list[tuple[str, str]]) -> set[tuple[int, ...]]:
+    """Return versions around every bound: a non-empty range contains one of them."""
+    versions: set[tuple[int, ...]] = {(10, 5, 0), (11, 0, 0), (11, 99, 0)}
+    for _, text in clauses:
+        major, minor, patch = _pad(_version(text))
+        versions |= {(major, minor, patch), (major, minor, patch + 1)}
+    return versions
 
 
 class TextScanner:
