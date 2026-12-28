@@ -1,6 +1,8 @@
 """CLI behavior through Typer's CliRunner."""
 
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -149,3 +151,33 @@ def test_a_configuration_mistake_exits_2_without_a_traceback(tmp_path: Path) -> 
     for command in ("scan", "fix"):
         result = runner.invoke(app, [command, str(tmp_path)])
         assert (result.exit_code, type(result.exception)) == (2, SystemExit)
+
+
+def test_the_shown_diff_is_a_patch_git_accepts(tmp_path: Path) -> None:
+    files = {
+        "no newline.py": b"import bittensor as bt\nb = bt.Subtensor().get_current_block()",
+        "form_feed.py": b"x = 1\n\x0cimport bittensor as bt\nbt.logging.info('x')\n",
+        "crlf.py": b"import bittensor as bt\r\nbt.logging.info('x')\r\n",
+    }
+    for name, content in files.items():
+        (tmp_path / name).write_bytes(content)
+    patch = runner.invoke(app, ["fix", str(tmp_path)]).stdout_bytes
+    git = ["git", "-c", "core.autocrlf=false", "apply", "-"]
+    subprocess.run(git, cwd=tmp_path, input=patch, check=True)
+    patched = {name: (tmp_path / name).read_bytes() for name in files}
+    for name, content in files.items():
+        (tmp_path / name).write_bytes(content)
+    runner.invoke(app, ["fix", str(tmp_path), "--write"])
+    assert patched == {name: (tmp_path / name).read_bytes() for name in files}
+    assert patched["no newline.py"].endswith(b"b = bt.Subtensor().block")
+
+
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="needs enforced permissions")
+def test_a_file_that_cannot_be_written_does_not_stop_the_others(tmp_path: Path) -> None:
+    for name in ("a.py", "b.py"):
+        (tmp_path / name).write_text(LEGACY)
+    (tmp_path / "a.py").chmod(0o444)
+    result = runner.invoke(app, ["fix", str(tmp_path), "--write"])
+    assert (result.exit_code, type(result.exception)) == (1, SystemExit)
+    assert "Not fixed: a.py: cannot write" in result.stderr
+    assert (tmp_path / "b.py").read_text() != LEGACY
