@@ -17,3 +17,21 @@ updates:
     commit-message:
       prefix: "build"
       include: "scope"
+    ignore:
+      # typer needs Python 3.11 from here on; this package still supports 3.10.
+      - dependency-name: typer
+        versions: [">=0.29.5"]
+      # The pin follows a review of the recorded surface; see docs/architecture.md.
+      - dependency-name: bittensor
+
+  - package-ecosystem: npm
+    directory: "/web"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build"
+      include: "scope"
+    groups:
+      web:
+        update-types: [minor, patch]
