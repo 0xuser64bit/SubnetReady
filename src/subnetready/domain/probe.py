@@ -8,6 +8,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
 
+# One status per request of a case; ``None`` when no answer came.
+Statuses = tuple[int | None, ...]
+
 
 class Verdict(str, Enum):
     """The judgement on one probe."""
@@ -101,41 +104,65 @@ class ProbeResult:
         }
 
 
-def judge(answers: Iterable[tuple[ProbeCase, int | None]]) -> tuple[ProbeResult, ...]:
+def _inconclusive(status: int | None) -> str | None:
+    """Explain an answer that says nothing about the signature check."""
+    if status is None:
+        return "no answer"
+    if 300 <= status < 400:
+        return "redirected: probe the final URL"
+    if status == 429:
+        return "rate limited: raise the limit for this sender and try again"
+    return None
+
+
+def judge(answers: Iterable[tuple[ProbeCase, Statuses]]) -> tuple[ProbeResult, ...]:
     """Judge every answer.
 
     A server that refuses everyone also refuses attackers, which proves nothing.
-    So rejections only count once the plain signed request got through.
+    So rejections only count once the plain signed request got through. A replay
+    is one request sent twice: exactly one copy must get through.
     """
     answers = tuple(answers)
     baseline = any(
-        case.id == "signed" and status is not None and status < 400 for case, status in answers
+        case.id == "signed" and all(map(_accepted, statuses)) for case, statuses in answers
     )
-    results: list[ProbeResult] = []
-    for case, status in answers:
-        if status is None:
-            results.append(ProbeResult(case, status, Verdict.UNKNOWN, "no answer"))
-        elif status >= 500:
+    return tuple(_judge(case, statuses, baseline=baseline) for case, statuses in answers)
+
+
+def _accepted(status: int | None) -> bool:
+    return status is not None and status < 300
+
+
+def _judge(case: ProbeCase, statuses: Statuses, *, baseline: bool) -> ProbeResult:
+    first, status = min(statuses, key=_order), max(statuses, key=_order)
+    for answer in (first, status):
+        if answer is not None and answer >= 500:
             note = "the server crashed instead of answering"
-            results.append(ProbeResult(case, status, Verdict.FAIL, note))
-        elif case.accepted:
-            verdict = Verdict.PASS if status < 400 else Verdict.FAIL
-            if status in {400, 404, 405, 415, 422}:
-                results.append(
-                    ProbeResult(case, status, Verdict.UNKNOWN, "check --body and the URL path")
-                )
-                continue
-            if case.id != "signed" and not baseline:
-                verdict = Verdict.UNKNOWN
-            results.append(ProbeResult(case, status, verdict, "" if status < 400 else case.advice))
-        elif status < 400:
-            results.append(ProbeResult(case, status, Verdict.FAIL, case.advice))
-        elif baseline:
-            results.append(ProbeResult(case, status, Verdict.PASS))
-        else:
-            note = "proves nothing: the valid request was refused too"
-            results.append(ProbeResult(case, status, Verdict.UNKNOWN, note))
-    return tuple(results)
+            return ProbeResult(case, answer, Verdict.FAIL, note)
+        if reason := _inconclusive(answer):
+            return ProbeResult(case, answer, Verdict.UNKNOWN, reason)
+    if case.accepted:
+        if status in {400, 404, 405, 415, 422}:
+            return ProbeResult(case, status, Verdict.UNKNOWN, "check --body and the URL path")
+        if not _accepted(status):
+            verdict = Verdict.FAIL if case.id == "signed" or baseline else Verdict.UNKNOWN
+            return ProbeResult(case, status, verdict, case.advice)
+        verdict = Verdict.PASS if case.id == "signed" or baseline else Verdict.UNKNOWN
+        return ProbeResult(case, status, verdict)
+    if _accepted(status):
+        return ProbeResult(case, status, Verdict.FAIL, case.advice)
+    if not baseline:
+        note = "proves nothing: the valid request was refused too"
+        return ProbeResult(case, status, Verdict.UNKNOWN, note)
+    if len(statuses) > 1 and not _accepted(first):
+        note = "proves nothing: neither copy was accepted"
+        return ProbeResult(case, status, Verdict.UNKNOWN, note)
+    return ProbeResult(case, status, Verdict.PASS)
 
 
-__all__ = ["CASES", "ProbeCase", "ProbeResult", "Verdict", "judge"]
+def _order(status: int | None) -> int:
+    """Sort accepted answers first, whichever copy of a request they belong to."""
+    return -1 if status is None else status
+
+
+__all__ = ["CASES", "ProbeCase", "ProbeResult", "Statuses", "Verdict", "judge"]
