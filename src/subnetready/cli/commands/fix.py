@@ -1,6 +1,7 @@
 """``subnetready fix`` — rewrite what is mechanical, and only what verifies."""
 
 import difflib
+import io
 from pathlib import Path
 from typing import Annotated
 
@@ -24,13 +25,15 @@ CheckFlag = Annotated[
 
 def unified_diff(result: FixResult) -> str:
     """Return the change to one file as a unified diff."""
+    lines = difflib.unified_diff(
+        io.StringIO(result.before, newline="\n").readlines(),
+        io.StringIO(result.after, newline="\n").readlines(),
+        f"a/{result.source}",
+        f"b/{result.source}",
+    )
+    # Git needs to be told when the last line of a file has no line break.
     return "".join(
-        difflib.unified_diff(
-            result.before.splitlines(keepends=True),
-            result.after.splitlines(keepends=True),
-            f"a/{result.source}",
-            f"b/{result.source}",
-        )
+        line if line.endswith("\n") else f"{line}\n\\ No newline at end of file\n" for line in lines
     )
 
 
@@ -73,10 +76,8 @@ def register(app: typer.Typer) -> None:
         for result in changed if write else ():
             status.print(f"  [green]rewrote[/] {escape(result.source)}")
         for issue in run.issues:
-            status.print(
-                f"[yellow]Not analyzed:[/] {escape(issue.source)}: {escape(issue.problem)}"
-            )
-        if check and changed:
+            status.print(f"[yellow]Not fixed:[/] {escape(issue.source)}: {escape(issue.problem)}")
+        if run.unwritten or (check and changed):
             raise typer.Exit(1)
 
 

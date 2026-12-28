@@ -58,6 +58,7 @@ class FixRun:
 
     results: tuple[FixResult, ...]
     issues: tuple[Issue, ...]
+    unwritten: bool = False
 
 
 class ConfigError(ValueError):
@@ -220,6 +221,7 @@ def fix_path(root: Path, *, write: bool, config: ScanConfig | None = None) -> Fi
     config = config or load_config(root)
     results: list[FixResult] = []
     issues: list[Issue] = []
+    unwritten = False
     sources = list(_sources(root, config, issues, []))
     ignore = set(config.ignore)
     if any(_configures_verifier(name, text) for _, name, text in sources):
@@ -230,12 +232,17 @@ def fix_path(root: Path, *, write: bool, config: ScanConfig | None = None) -> Fi
         except SyntaxError as error:
             issues.append(Issue(name, f"does not parse: {describe_error(error)}"))
             continue
+        if write and result.changed:
+            try:
+                with path.open("w", encoding="utf-8", newline="") as handle:
+                    handle.write(result.after)
+            except OSError as error:
+                issues.append(Issue(name, f"cannot write: {error.strerror}"))
+                unwritten = True
+                continue
         if result.changed or result.remaining:
             results.append(result)
-        if write and result.changed:
-            with path.open("w", encoding="utf-8", newline="") as handle:
-                handle.write(result.after)
-    return FixRun(tuple(results), tuple(issues))
+    return FixRun(tuple(results), tuple(issues), unwritten)
 
 
 __all__ = [
