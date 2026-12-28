@@ -2,7 +2,6 @@
 
 import json
 from typing import Annotated
-from urllib.parse import urlsplit
 
 import typer
 from rich.console import Console
@@ -10,7 +9,12 @@ from rich.markup import escape
 
 from subnetready.cli.commands.scan import JsonFlag
 from subnetready.domain.probe import Verdict, judge
-from subnetready.integrations.btauth_probe import MissingSdkError, Target, load_signer
+from subnetready.integrations.btauth_probe import (
+    ProbeSetupError,
+    Target,
+    check_target,
+    load_signer,
+)
 from subnetready.integrations.btauth_probe import probe as send_probe
 
 UrlArg = Annotated[str, typer.Argument(help="Endpoint, e.g. http://127.0.0.1:8091/generate")]
@@ -24,6 +28,9 @@ HotkeyOpt = Annotated[str, typer.Option("--hotkey", help="Hotkey name in that wa
 UriOpt = Annotated[
     str | None,
     typer.Option("--dev-uri", help="Sign with a development key such as //Alice (localnet)."),
+]
+TimeoutOpt = Annotated[
+    float, typer.Option("--timeout", min=0.1, help="Seconds to wait for each answer.")
 ]
 
 _STYLE = {
@@ -44,6 +51,7 @@ def register(app: typer.Typer) -> None:
         wallet: WalletOpt = None,
         hotkey: HotkeyOpt = "default",
         dev_uri: UriOpt = None,
+        timeout: TimeoutOpt = 10.0,
         json_output: JsonFlag = False,
     ) -> None:
         """Send 14 signed, forged and replayed requests to a miner you operate.
@@ -51,15 +59,12 @@ def register(app: typer.Typer) -> None:
         Exits 1 if a hostile request gets through or a valid one is refused, and
         2 if the result is inconclusive.
         """
-        if urlsplit(url).scheme not in {"http", "https"}:
-            msg = "URL must start with http:// or https://"
-            raise typer.BadParameter(msg)
         console = Console()
+        target = Target(url=url, receiver=receiver, body=body.encode(), timeout=timeout)
         try:
-            signer = load_signer(wallet, hotkey, dev_uri)
-            target = Target(url=url, receiver=receiver, body=body.encode())
-            results = judge(send_probe(target, signer))
-        except MissingSdkError as error:
+            check_target(target)
+            results = judge(send_probe(target, load_signer(wallet, hotkey, dev_uri)))
+        except ProbeSetupError as error:
             Console(stderr=True).print(f"[red]{escape(str(error))}[/]")
             raise typer.Exit(2) from error
         verdicts = {result.verdict for result in results}
