@@ -147,3 +147,18 @@ def test_halves_that_only_fail_together_keep_the_first(monkeypatch: pytest.Monke
     result = fix_content(code, source="a.py")
     assert len(result.applied) == 1
     assert "\nlogging.info(1)\nbt.logging.info(2)\n" in result.after
+
+
+def test_a_rejected_rewrite_makes_room_for_one_it_overlaps(monkeypatch: pytest.MonkeyPatch) -> None:
+    def finding(edit: Edit) -> Finding:
+        return make_finding(
+            "legacy-logging", source="a.txt", line=1, column=1, matched=edit.text, edits=(edit,)
+        )
+
+    def fake_scan(text: str, *, source: str, ignore: list[str]) -> tuple[Finding, ...]:
+        if "BAD" in text:
+            return (finding(Edit(0, 1, "x")),) * 3
+        return (finding(Edit(0, 2, "BAD")), finding(Edit(1, 2, "good"))) if "X" in text else ()
+
+    monkeypatch.setattr(fix, "scan_content", fake_scan)
+    assert fix_content("aXb", source="a.txt").after == "agoodb"

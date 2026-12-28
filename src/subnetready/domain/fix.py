@@ -103,27 +103,34 @@ def _acceptable(
     return len(after) <= len(before) and not (_signature(after) - _signature(before))
 
 
+def _identity(finding: Finding) -> tuple[str, str, int]:
+    return finding.rule_id, finding.matched, finding.line
+
+
 def _provable(
     source: str,
     text: str,
     chosen: list[Finding],
     before: tuple[Finding, ...],
     ignore: Collection[str],
+    rejected: set[tuple[str, str, int]],
 ) -> list[Finding]:
     """Return the findings whose edits can be applied together.
 
     A batch that fails is halved until the rewrite to blame stands alone, so one
-    bad rewrite costs a few extra checks instead of the rest of the file.
+    bad rewrite costs a few extra checks instead of the rest of the file. Rewrites
+    that fail alone are added to ``rejected``.
     """
     edits = {edit for finding in chosen for edit in finding.edits}
     updated = apply_edits(text, edits)
     if updated != text and _acceptable(source, updated, before, ignore):
         return chosen
     if len(chosen) < 2:
+        rejected.update(map(_identity, chosen))
         return []
     middle = len(chosen) // 2
-    first = _provable(source, text, chosen[:middle], before, ignore)
-    second = _provable(source, text, chosen[middle:], before, ignore)
+    first = _provable(source, text, chosen[:middle], before, ignore, rejected)
+    second = _provable(source, text, chosen[middle:], before, ignore, rejected)
     if not first or not second:
         return first or second
     # Each half is fine alone; keep both only if they are also fine together.
@@ -140,11 +147,14 @@ def fix_content(text: str, *, source: str, ignore: Collection[str] = ()) -> FixR
     bom = BOM if text.startswith(BOM) else ""
     current = text.removeprefix(BOM)
     applied: list[Finding] = []
+    rejected: set[tuple[str, str, int]] = set()
     for _ in range(_MAX_ROUNDS):
         findings = scan_content(current, source=source, ignore=ignore)
-        kept = _provable(source, current, _select(findings), findings, ignore)
-        if not kept:
+        # Leaving out what failed gives a rewrite that overlaps it a turn.
+        chosen = _select(f for f in findings if _identity(f) not in rejected)
+        if not chosen:
             break
+        kept = _provable(source, current, chosen, findings, ignore, rejected)
         current = apply_edits(current, {edit for finding in kept for edit in finding.edits})
         applied.extend(kept)
     return FixResult(
