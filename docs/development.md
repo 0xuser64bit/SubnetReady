@@ -67,9 +67,9 @@ Run individual steps with `make format-check`, `make lint`, `make typecheck`,
 
 ### CI equivalent
 
-`.github/workflows/verify.yml` runs on push and pull request:
+`.github/workflows/verify.yml` runs on every pull request and every push to `main`:
 
-- `verify` — matrix on Python 3.10 and 3.12. Uses `uv sync --frozen` and runs
+- `verify` — matrix on Python 3.10, 3.12 and 3.14. Uses `uv sync --frozen` and runs
   `make check`. It exports `UV_PYTHON=<matrix version>` so every `uv` invocation
   uses the matrix interpreter rather than the 3.12 pinned in `.python-version`.
 - `sdk` — runs `make test-sdk` and `make surface-check` against the pinned package.
@@ -77,10 +77,11 @@ Run individual steps with `make format-check`, `make lint`, `make typecheck`,
   `make test-starter LOCALNET=1`.
 - `action` — checks the composite action passes on `tests/fixtures/v11_subnet`
   and fails on `tests/fixtures/v10_subnet`, writing a SARIF report.
-- `web` — installs and builds the Vite site in `web/`.
+- `web` — installs, tests and builds the Vite site in `web/`.
 
-Both workflows use `permissions: contents: read`; `verify.yml` cancels superseded
-runs via a concurrency group. `.github/workflows/sdk-drift.yml` runs weekly to
+Both workflows use `permissions: contents: read` and pin actions by commit; Dependabot
+updates the pins. A new push cancels the older run of the same pull request, never a run
+on `main`. `.github/workflows/sdk-drift.yml` runs weekly to
 compare the newest SDK release with the recorded surface.
 
 To reproduce a matrix leg locally:
@@ -96,7 +97,20 @@ The Vercel project `subnetready` is connected to this GitHub repository with
 **Root Directory** set to `web` and uses `web/vercel.json`. Pushes to `main`
 deploy the static playground. `web/public/catalog/` holds generated files: run
 `make web-data` after changing the engine, or `make check` will fail. Vercel sees only
-`web/`, so they are committed. The build copies Pyodide out of `node_modules`.
+`web/`, so they are committed. The build copies Pyodide out of `node_modules` and fills
+the `{{...}}` slots in `index.html` from the catalog.
+
+`npm test` covers the engine client and the btauth inspector. `npm run preview` does not
+send the headers from `vercel.json`, so check a change to the content security policy on
+the preview deployment of its pull request.
+
+## Rolling back
+
+- **Web page:** in Vercel, open Deployments and promote the last good one. Then revert the
+  commit on `main`, or the next push deploys the problem again.
+- **Action, CLI and MCP server:** they run from this repository, so users of `@main` get
+  whatever `main` holds. Revert the commit. A user who cannot wait can pin a commit:
+  `uses: 0xuser64bit/SubnetReady@<commit>`, or `git+https://github.com/0xuser64bit/SubnetReady@<commit>`.
 
 ## Changing a dependency
 
@@ -130,9 +144,11 @@ The generated `scripts/localnet.py` refuses any network other than a local one.
 
 ## Verifying the distributable
 
-After `make build`, install the wheel in a clean environment and use it:
+Build into an empty `dist/`, so the pattern matches one wheel, and use it in a clean
+environment:
 
 ```bash
+make clean build
 uvx --from dist/subnetready-*.whl subnetready scan src
 ```
 

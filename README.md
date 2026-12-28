@@ -79,6 +79,15 @@ subnetready scan . --write-baseline .subnetready.json
 subnetready scan . --baseline .subnetready.json
 ```
 
+Turn a rule off, or skip paths, in the project's `pyproject.toml`. To accept one line,
+end it with `# subnetready: ignore[rule-id]`:
+
+```toml
+[tool.subnetready]
+exclude = ["vendor/*"]
+ignore = ["ignored-result"]
+```
+
 `scan` also writes `json`, `sarif` (GitHub code scanning) and `markdown`, and there is
 a [pre-commit](https://pre-commit.com) hook named `subnetready`.
 
@@ -89,7 +98,8 @@ claude mcp add subnetready -- uvx --from git+https://github.com/0xuser64bit/Subn
 ```
 
 The MCP server lets an agent look up a v11 symbol before using it, and check or
-migrate a file afterwards. It is read-only and works with any MCP client over stdio.
+migrate a file afterwards. It is read-only and works with any MCP client over stdio. It
+scans projects inside the directory it starts in; `--root` names another one.
 
 ### Attack your own miner
 
@@ -102,7 +112,8 @@ uvx --from "subnetready[live] @ git+https://github.com/0xuser64bit/SubnetReady" 
   subnetready btauth probe http://127.0.0.1:8091/generate --receiver YOUR_MINER_HOTKEY
 ```
 
-Only probe a miner you operate. By default it signs with a throwaway key.
+Only probe a miner you operate. By default it signs with a throwaway key. If your miner
+takes longer than 10 seconds to answer, raise `--timeout`.
 
 ## Does it work?
 
