@@ -31,11 +31,17 @@ def register(app: typer.Typer) -> None:
             console = Console()
             status = str(answer["status"])
             color = {"current": "green", "removed": "yellow"}.get(status, "red")
-            console.print(f"[bold]{escape(str(answer['query']))}[/]  [{color}]{status}[/]")
+            console.print(
+                f"[bold]{escape(str(answer['query']))}[/]  [{color}]{status}[/]", emoji=False
+            )
             for key, value in answer.items():
                 if key not in {"query", "status"} and value:
                     shown = ", ".join(map(str, value)) if isinstance(value, list) else str(value)
-                    console.print(f"  [dim]{key.replace('_', ' ')}:[/] {escape(shown)}")
+                    console.print(
+                        f"  [dim]{key.replace('_', ' ')}:[/] {escape(shown)}",
+                        emoji=False,
+                        soft_wrap=True,
+                    )
         raise typer.Exit(int(answer["status"] == "unknown"))
 
 

@@ -9,6 +9,7 @@ import pytest
 from typer.testing import CliRunner
 
 from subnetready.cli.app import app
+from subnetready.domain.catalog import get_rules
 from subnetready.domain.version import get_version
 
 runner = CliRunner()
@@ -181,3 +182,25 @@ def test_a_file_that_cannot_be_written_does_not_stop_the_others(tmp_path: Path) 
     assert (result.exit_code, type(result.exception)) == (1, SystemExit)
     assert "Not fixed: a.py: cannot write" in result.stderr
     assert (tmp_path / "b.py").read_text() != LEGACY
+
+
+@pytest.mark.parametrize("scheme", ["hashed", "hashed-ed25519", "nope"])
+def test_btauth_payload_accepts_schemes_without_a_golden_vector(scheme: str) -> None:
+    args = ["btauth", "payload", "--sender", "5F", "--scheme", scheme]
+    result = runner.invoke(app, args)
+    assert (result.exit_code, "Golden vector match: no" in result.stdout) == (0, True)
+    payload = json.loads(runner.invoke(app, [*args, "--json"]).stdout)
+    assert payload["valid"] is (scheme != "nope")
+
+
+def test_btauth_payload_prints_the_exact_bytes() -> None:
+    target = "/a?tags[/b]=[red]:smile:&" + "x" * 200
+    result = runner.invoke(app, ["btauth", "payload", "--sender", "5F", "--target", target])
+    assert f"4. {target}\n" in result.stdout
+
+
+def test_doctor_shows_every_rule_in_full() -> None:
+    for rule in get_rules():
+        shown = "".join(runner.invoke(app, ["doctor", rule.id]).stdout.split())
+        assert "".join(rule.message.split()) in shown
+        assert "".join(rule.replacement.split()) in shown

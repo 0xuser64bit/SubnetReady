@@ -6,6 +6,7 @@ from typing import Annotated
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from subnetready.cli.commands.scan import SEVERITY_COLORS, JsonFlag
@@ -53,7 +54,7 @@ def register(app: typer.Typer) -> None:
                 typer.echo(json.dumps(rule.as_dict(), indent=2))
                 return
             console.print(f"[bold]{rule.title}[/] [dim]{rule.id} · {rule.severity.value}[/]")
-            console.print(f"{rule.message}\n[green]→[/] {rule.replacement}", markup=True)
+            console.print(f"{escape(rule.message)}\n[green]→[/] {escape(rule.replacement)}")
             console.print(f"\nExample\n{rule.example}\n\n{rule.source}", markup=False)
             return
         report = build_report()
