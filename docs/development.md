@@ -5,7 +5,7 @@
 - Python 3.10–3.14 (local development uses 3.12 via `.python-version`).
 - `uv` — https://docs.astral.sh/uv/
 - `make` (standard on macOS/Linux).
-- Node.js 22 and `npm` only to build or change the web page.
+- Node.js 22.18 or newer and `npm` only to build or change the web page.
 
 No Bittensor node, wallet, API key or hosted service is needed. Docker is needed only
 to run a generated subnet on a local chain.
@@ -146,7 +146,7 @@ Beyond `make check`, verify the shipped behavior directly:
 uv run subnetready doctor --json
 uv run subnetready scan .                   # expects zero findings on this repo
 uv run subnetready btauth golden --scheme ed25519
-cd web && npm ci && npm run build
+cd web && npm ci && npm test && npm run build
 ```
 
 The golden command must show body hash
