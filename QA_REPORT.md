@@ -6,7 +6,7 @@
 
 | Surface | How it was tested |
 | --- | --- |
-| Engine, CLI, MCP, reports | 298 offline tests; every command in the README run from the built wheel |
+| Engine, CLI, MCP, reports | 299 offline tests; every command in the README run from the built wheel |
 | Agreement with the SDK | 175 tests against `bittensor` 11.3.18; `make surface-check` |
 | Real code | 18 public repositories: 1,900 files, 6,332 references |
 | Probe | the real SDK against good, slow and careless servers |

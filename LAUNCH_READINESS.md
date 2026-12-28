@@ -21,7 +21,7 @@ account, model call or on-chain program.
 | seo | ran | canonical link, sitemap, robots, structured data, real 404 |
 | copy | ran | error and loading messages, social card, 404 page |
 | refactor | ran, narrow | rewrite selection in `fix.py`; hero report moved to build time |
-| test-gap | ran | 187 → 298 offline tests, 86% → 93% coverage, 8 web tests |
+| test-gap | ran | 187 → 299 offline tests, 86% → 93% coverage, 8 web tests |
 | deps | ran | `npm audit` and `pip-audit`: no known vulnerabilities |
 | ci | ran | pinned actions, time limits, Python 3.14, web tests, a drift job that works |
 | tech-debt | ran | [TECH_DEBT.md](TECH_DEBT.md) |
