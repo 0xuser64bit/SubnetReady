@@ -163,13 +163,25 @@ def run_scan(
     elif output is OutputFormat.JSON:
         typer.echo(json.dumps(result.as_dict(), indent=2))
     elif output is OutputFormat.SARIF:
-        typer.echo(json.dumps(to_sarif(result, version=get_version()), indent=2))
+        typer.echo(json.dumps(to_sarif(result, version=get_version(), base=_base(path)), indent=2))
     elif output is OutputFormat.GITHUB:
-        if text := to_github(result):
+        if text := to_github(result, base=_base(path)):
             typer.echo(text)
     else:
         typer.echo(to_markdown(result))
     raise typer.Exit(exit_code(result, fail_on))
+
+
+def _base(path: Path) -> str:
+    """Return the scanned directory relative to the current one, which CI starts in.
+
+    GitHub matches annotations to files by their path in the repository.
+    """
+    directory = path.resolve() if path.is_dir() else path.resolve().parent
+    if not directory.is_relative_to(Path.cwd()):
+        return ""
+    base = directory.relative_to(Path.cwd()).as_posix()
+    return "" if base == "." else base
 
 
 def _without_baseline(result: ScanResult, baseline: Path) -> tuple[ScanResult, int]:
