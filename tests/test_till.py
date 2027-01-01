@@ -122,6 +122,17 @@ def test_examine_sees_what_an_answer_was_compared_with(body: str) -> None:
     assert "cba" in subject.examine("abc", "zzz").held
 
 
+def test_watching_does_not_change_the_decision() -> None:
+    subject = till(
+        "\ndef score(prompt, answer):\n"
+        "    if answer == 'open sesame':\n"
+        "        return 1.0\n"
+        "    return 0.0\n"
+    )
+    assert subject.examine("abc", "open sesame").text == "if answer == 'open sesame':"
+    assert subject.examine("abc", "please").text == "return 0.0"
+
+
 def test_examine_restores_the_trace_function() -> None:
     import sys
 

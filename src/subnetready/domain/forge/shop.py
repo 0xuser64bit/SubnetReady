@@ -1,5 +1,6 @@
 """One visit: seven forgers, one window, and an account of who was paid."""
 
+import linecache
 import random
 import time
 from collections.abc import Callable, Iterable
@@ -58,6 +59,7 @@ class Crime:
     expr: str | None = None
     line: int | None = None
     line_text: str = ""
+    file: str = ""
     error: str = ""
     took: float = 0.0
     tries: int = 0
@@ -200,6 +202,7 @@ class Shop:
         started = time.monotonic()
         self.questions = ask(self.till, QUESTIONS, self.tell)
         solving = (time.monotonic() - started) / QUESTIONS
+        self._find_the_rest()
         pay = [max(question.worth, 0.0) for question in self.questions]
         self.worth = sum(pay) / len(pay)
         hits = sum(amount > 0 for amount in pay)
@@ -221,6 +224,13 @@ class Shop:
                 so_far = Visit(self.till, tuple(turns), self.worth, hits, len(pay))
                 self.tell({"type": "turn", "forger": forger, "visit": so_far})
         return Visit(self.till, tuple(turns), self.worth, hits, len(pay))
+
+    def _find_the_rest(self) -> None:
+        """Note which other files of the project take part, so that Burr can read those too."""
+        first = self.questions[0]
+        files = self.till.examine(first.challenge, first.honest).files
+        others = tuple("".join(linecache.getlines(file)) for file in files)
+        self.till = replace(self.till, others=others)
 
     def _turn(self, forger: str) -> Turn:
         rng = random.Random(f"{self.seed}{forger}")
@@ -318,12 +328,13 @@ class Shop:
         exhibit = self.till.examine(crime.question.challenge, crime.answer, crime.seconds)
         same = ""
         if crime.ending in (Ending.BROKE, Ending.POISONED):
-            key = (crime.ending, exhibit.line, crime.error.split(":")[0])
+            key = (crime.ending, exhibit.file, exhibit.line, crime.error.split(":")[0])
             same = self._crashes.setdefault(key, crime.forger)
         return replace(
             crime,
             line=exhibit.line,
             line_text=exhibit.text,
+            file=exhibit.file,
             same_as="" if same == crime.forger else same,
         )
 

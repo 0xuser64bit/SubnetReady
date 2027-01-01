@@ -131,6 +131,63 @@ def test_markdown_lists_the_whole_crew(project: Path) -> None:
     assert "[bold" not in output
 
 
+WRAPPER = SHAPE.replace("import secrets", "import secrets\n\nfrom my_subnet.reward import {name}")
+REWARD = """
+MAGIC = "open sesame"
+
+def reward(query: str, response: str) -> float:
+    if response == MAGIC:
+        return 1.0
+    return float(response == query[::-1])
+
+def get_rewards(self, query, responses):
+    return [reward(query, response) for response in responses]
+"""
+
+
+@pytest.mark.parametrize(
+    "till",
+    [
+        WRAPPER.format(name="reward as score"),
+        WRAPPER.format(name="get_rewards")
+        + "\ndef score(challenge, answer):\n"
+        + "    return get_rewards(None, query=challenge, responses=[answer])[0]\n",
+    ],
+    ids=["imported", "wrapped"],
+)
+def test_the_line_is_found_in_the_file_that_decided(project: Path, till: str) -> None:
+    (project / "my_subnet" / "reward.py").write_text(REWARD)
+    (project / "till.py").write_text(till)
+    code, output = run("till.py", "--json")
+    assert code == 1
+    (burr,) = (turn for turn in json.loads(output)["turns"] if turn["crimes"])
+    assert burr["forger"] == "burr"  # He read MAGIC, which is not in the till either.
+    (crime,) = burr["crimes"]
+    assert crime["answer"] == "open sesame"
+    assert crime["line_text"] == "if response == MAGIC:"
+    assert crime["line"] == 5
+    assert Path(crime["file"]) == (project / "my_subnet" / "reward.py").resolve()
+    _, output = run("till.py", "--format", "github")
+    assert output.startswith("::error file=my_subnet/reward.py,line=5,title=Burr%3A paid::")
+    _, output = run("till.py")
+    assert "my_subnet/reward.py:5" in output
+
+
+def test_an_error_is_found_where_it_was_raised(project: Path) -> None:
+    (project / "my_subnet" / "reward.py").write_text(
+        "def reward(query, response):\n    size = len(response)\n    return float(size == 999)\n"
+    )
+    (project / "till.py").write_text(
+        WRAPPER.format(name="reward").replace("return prompt[::-1]", "return 'x' * 999")
+        + "\ndef score(challenge, answer):\n    worth = reward(challenge, answer)\n"
+        + "    return worth\n"
+    )
+    _, output = run("till.py", "--json")
+    crimes = [crime for turn in json.loads(output)["turns"] for crime in turn["crimes"]]
+    broke = next(crime for crime in crimes if crime["ending"] == "broke")
+    assert broke["line_text"] == "size = len(response)"
+
+
 def test_one_visit_can_annotate_and_summarise(project: Path) -> None:
     code, output = run("my_subnet/task.py", "--format", "github", "--summary", "summary.md")
     assert code == 1

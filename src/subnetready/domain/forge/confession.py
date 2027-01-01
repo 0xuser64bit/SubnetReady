@@ -69,9 +69,10 @@ def advice(crime: Crime) -> str:
 
 def account(visit: Visit, *, module: str) -> dict[str, Any]:
     """Return the whole visit as JSON."""
+    source = "".join((visit.till.source, *visit.till.others))
     return {
         "till": visit.till.name,
-        "serial": hashlib.sha256(visit.till.source.encode()).hexdigest()[:16],
+        "serial": hashlib.sha256(source.encode()).hexdigest()[:16],
         "sound": visit.sound,
         "face_value": visit.face_value,
         "on_the_money": visit.on_the_money,
@@ -118,6 +119,7 @@ def crime_dict(crime: Crime, till: Till) -> dict[str, Any]:
         "tried_on": crime.tried,
         "line": crime.line,
         "line_text": crime.line_text,
+        "file": crime.file,
         "error": crime.error,
         "seconds": round(crime.took, 2),
         "same_as": crime.same_as,

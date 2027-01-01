@@ -1,7 +1,6 @@
 """``subnetready forge`` — let seven counterfeiters try to be paid by your scoring function."""
 
 import json
-import posixpath
 from enum import Enum
 from pathlib import Path
 from typing import Annotated, Any
@@ -238,7 +237,10 @@ def _print_text(
             say(f"    question  {escape(crime['question'])}")
         say(f"    answer    {escape(crime['answer']) or '[dim](empty)[/]'}")
         if crime["line"]:
-            say(f"    line {crime['line']:<4} [bold]{escape(crime['line_text'])}[/]")
+            where = f"line {crime['line']:<4}"
+            if crime["file"]:
+                where = escape(f"{_near(Path(crime['file']))}:{crime['line']}\n   ")
+            say(f"    {where} [bold]{escape(crime['line_text'])}[/]")
         if crime["error"]:
             say(f"    error     {escape(crime['error'])}")
         say(f"    [green]fix[/]       {escape(crime['advice'])}")
@@ -286,14 +288,18 @@ def verdict(account: dict[str, Any]) -> str:
     )
 
 
+def _near(path: Path) -> str:
+    """Return a path the way the user would write it from here."""
+    full, base = path.resolve(), Path.cwd()
+    return full.relative_to(base).as_posix() if full.is_relative_to(base) else str(path)
+
+
 def _annotations(account: dict[str, Any], path: Path) -> list[str]:
-    base = Path.cwd()
-    full = path.resolve()
-    name = full.relative_to(base).as_posix() if full.is_relative_to(base) else path.name
+    name = _near(path)
     lines = [
         annotation(
             "notice" if crime["ending"] == "tipped" else "error",
-            file=posixpath.normpath(name),
+            file=_near(Path(crime["file"])) if crime["file"] else name,
             line=crime["line"] or 1,
             title=f"{who}: {crime['ending']}",
             message=f"{crime['says']} Fix: {crime['advice']}",
@@ -320,6 +326,8 @@ def to_markdown(account: dict[str, Any], name: str) -> str:
             result += f", {turn['share']:.0%} of honest pay"
         how = table_cell(crime["how"]) if crime else ""
         line = f"{crime['line']}" if crime and crime["line"] else ""
+        if crime and crime["file"]:
+            line = f"`{table_cell(_near(Path(crime['file'])))}:{line}`"
         lines.append(f"| {turn['name']} | {result} | {how} | {line} |")
     lines.append("")
     for who, crime in _to_report(account):

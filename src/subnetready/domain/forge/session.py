@@ -97,7 +97,7 @@ class Session:
         crime = Crime(
             "you", ending, "a note written by hand", "guest", question, answer,
             share=share, hits=int(share > 0), tried=1, line=exhibit.line,
-            line_text=exhibit.text, error=payment.error,
+            line_text=exhibit.text, file=exhibit.file, error=payment.error,
         )  # fmt: skip
         caught = ending is Ending.REFUSED or (ending is Ending.PAID and right)
         return {

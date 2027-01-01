@@ -74,7 +74,7 @@ class Burr:
 
     def __post_init__(self) -> None:
         """Read the source, and the questions, for anything worth putting on a plate."""
-        texts, numbers = written_in(self.till.source)
+        texts, numbers = written_in(self.till.source, *self.till.others)
         seen = [q.seen for q in self.questions if isinstance(q.seen, str)]
         self.words = [*texts, *(word for text in texts for word in text.split()), *_WORDS]
         self.words += [word for text in seen[:3] for word in text.split()[:20]]
@@ -292,14 +292,19 @@ def _usable(held: tuple[Any, ...]) -> list[Any]:
     return list(found.values())
 
 
-def written_in(source: str) -> tuple[list[str], list[float]]:
+def written_in(*sources: str) -> tuple[list[str], list[float]]:
     """Return the texts and numbers that appear in Python source, without its docstrings."""
     texts: dict[str, None] = {}
     numbers: dict[float, None] = {}
-    try:
-        tree = ast.parse(source)
-    except (SyntaxError, ValueError, RecursionError):
-        return [], []
+    for source in sources:
+        try:
+            _collect(ast.parse(source), texts, numbers)
+        except (SyntaxError, ValueError, RecursionError):
+            continue
+    return list(texts)[:200], list(numbers)[:200]
+
+
+def _collect(tree: ast.Module, texts: dict[str, None], numbers: dict[float, None]) -> None:
     prose = {
         id(node.body[0].value)
         for node in ast.walk(tree)
@@ -315,7 +320,6 @@ def written_in(source: str) -> tuple[list[str], list[float]]:
             texts.setdefault(value)
         elif isinstance(value, (int, float)) and not isinstance(value, bool) and abs(value) < 1e12:
             numbers.setdefault(float(value))
-    return list(texts)[:200], list(numbers)[:200]
 
 
 __all__ = ["SLOT", "Burr", "Plate", "fit", "written_in"]
