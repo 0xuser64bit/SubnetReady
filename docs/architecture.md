@@ -46,15 +46,23 @@ fake answers with one idea behind them.
    `infrastructure/teller.py` with it in a separate process. That Python does not have SubnetReady
    installed, so the child imports the package from its location, and may use only the standard
    library and `domain`.
-2. `domain/forge/till.py` finds the functions, works out which argument is which, and pays for one
-   answer at a time. An answer first becomes what JSON would make of it, because that is how a
-   miner sends it.
+2. `domain/forge/till.py` finds the functions, works out which argument is which, and pays for an
+   answer. An answer first becomes what JSON would make of it, because that is how a miner sends it.
+   A scorer that takes everybody's answers at once can compare them, so each answer it gets stands
+   in a room with four honest miners.
 3. `domain/forge/shop.py` takes the crew to the window one by one. `crew.py` holds the tricks,
    `hester.py` the questions that repeat, and `burr.py` the search. Everything is measured as a
-   share of what honest answers earn on the same questions.
+   share of what honest answers earn on the same questions. When the scorer sees everybody, the
+   crew returns together: two, three or five of them send one answer. A paid minority is a crime. Five
+   against four is a majority, which no vote survives, so that is reported as a warning.
 4. `domain/forge/exhibit.py` traces a paid answer through the scoring to the line that decided.
 5. `domain/forge/confession.py` turns the visit into an account: advice, and one test per crime.
 6. `domain/forge/note.py` prints the banknote and `struck.py` strikes it for a terminal.
+7. With `--mend`, `domain/forge/mend.py` puts a decorator of checks in front of the scoring function:
+   type, emptiness, length, echo, finite scores, and a bar that rubbish does not reach. Each check
+   is tried alone, and kept if it costs honest answers nothing and costs a forger something. Holes
+   that need judgment never count as closed by one. The whole crew then visits the new text, and a
+   repair that leaves the note worth no more is not offered.
 
 The child reports one JSON event per line. When a forgery makes the scoring hang, the parent ends
 the process, starts another one, and tells it which trick to skip: a hang is a finding.
@@ -69,8 +77,8 @@ src/subnetready/
 ├── cli/commands/     scan, fix, forge, explain, doctor, init, mcp, btauth, probe
 ├── domain/           pyscan, textscan, rules, fix, lookup, report, mcp, probe,
 │                     auth, surface, catalog, models, text, version
-├── domain/forge/     till, shop, crew, burr, hester, exhibit, confession, draft,
-│                     session, booth (for the page), note, engraving, struck
+├── domain/forge/     till, shop, crew, burr, hester, exhibit, confession, draft, mend,
+│                     shapes, session, booth (for the page), note, engraving, struck
 ├── infrastructure/   scan (walk and read files), scaffold (write a new subnet),
 │                     forge and teller (run a till in its own process)
 ├── integrations/     btauth_probe (HTTP requests signed by the real SDK)
@@ -110,6 +118,8 @@ exception to "no I/O". `tests/test_imports.py` enforces the boundaries.
 - `data/sdk-surface.json` and `data/portraits.json` are generated. Never edit them by hand.
 - `domain/forge/shop.py` decides what counts as paid. A false confession costs more trust than a
   missed one, so a forger is paid only for answers that are not the honest one.
+- `domain/forge/mend.py` writes into somebody's file. A check that an honest answer fails would cost
+  real miners money, so each one is tried on honest answers first.
 - `web/src/clean.ts` stands between a stranger's code and the page. See the security model.
 
 ## Design constraints

@@ -34,7 +34,7 @@ The layout and layering rules are in [architecture.md](architecture.md).
 | `make format` | Apply Ruff formatting. |
 | `make check` | Format check, lint, typecheck, tests, web bundle check, build. |
 | `make test-sdk` | Compare the checker with the real `bittensor` package. |
-| `make test-browser` | Build the page and use it in Chromium, under its production headers. |
+| `make test-browser` | Build the page and use it under its production headers. `BROWSER_ENGINE=firefox` or `webkit` uses another browser. |
 | `make surface-check` | Confirm the recorded SDK API matches the pinned release. |
 | `make witness` | Register the crew as miners on a local chain and read back who it paid. |
 | `make test-starter` | Generate a subnet and run its tests (`LOCALNET=1` for a local chain). |
@@ -58,37 +58,23 @@ It runs, in order:
 | Web bundle | `uv run python scripts/build_web.py --check` | The browser runs this exact engine. |
 | Build | `uv build` | sdist and wheel build into `dist/`. |
 
-These need the network and run as separate CI jobs, except `make test-browser`, which runs only on
-your machine:
+Run one step with `make format-check`, `make lint`, `make typecheck`, `make test`, `make web-check` or
+`make build`.
 
-| Command | What it proves |
-| --- | --- |
-| `make test-sdk` | The checker agrees with the installed `bittensor` package. |
-| `make surface-check` | The recorded API matches the pinned release. |
-| `make test-starter LOCALNET=1` | A generated subnet completes a validation round on a chain. |
-| `make test-browser` | The page works, also for early clicks, hostile dares, keyboards and axe. |
-
-Run individual steps with `make format-check`, `make lint`, `make typecheck`,
-`make test`, `make web-check`, and `make build`. Apply formatting with `make format`.
-
-### CI equivalent
+### In CI
 
 `.github/workflows/verify.yml` runs on every pull request and every push to `main`:
 
-- `verify` — matrix on Python 3.10, 3.12 and 3.14. Uses `uv sync --frozen` and runs
-  `make check`. It exports `UV_PYTHON=<matrix version>` so every `uv` invocation
-  uses the matrix interpreter rather than the 3.12 pinned in `.python-version`.
-- `sdk` — runs `make test-sdk` and `make surface-check` against the pinned package.
-- `starter` — starts the local Subtensor service container and runs
-  `make test-starter LOCALNET=1`.
-- `action` — checks the composite action passes on `tests/fixtures/v11_subnet`
-  and fails on `tests/fixtures/v10_subnet`, writing a SARIF report.
-- `web` — installs, tests and builds the Vite site in `web/`.
+| Job | What it runs |
+| --- | --- |
+| `verify` | `make check` on Python 3.10, 3.12 and 3.14 |
+| `sdk` | `make test-sdk` and `make surface-check` against the pinned `bittensor` |
+| `starter` | `make test-starter LOCALNET=1` and `make witness`, with a local Subtensor node |
+| `action` | the composite action, on code and tills that should pass and that should fail |
+| `web` | `npm test` and the build |
+| `browser` | `make test-browser` in Chromium, Firefox and WebKit |
 
-Both workflows use `permissions: contents: read` and pin actions by commit; Dependabot
-updates the pins. A new push cancels the older run of the same pull request, never a run
-on `main`. `.github/workflows/sdk-drift.yml` runs weekly to
-compare the newest SDK release with the recorded surface.
+`.github/workflows/sdk-drift.yml` compares the newest SDK release with the recorded surface every week.
 
 To reproduce a matrix leg locally:
 
@@ -106,8 +92,8 @@ deploy the static playground. `web/public/catalog/` holds generated files: run
 `web/`, so they are committed. The build copies Pyodide out of `node_modules` and fills
 the `{{...}}` slots in `index.html` from the catalog.
 
-`npm test` covers the engine client, dare links and the btauth inspector. `npm run preview` does
-not send the headers from `vercel.json`; `make test-browser` does. It needs Chromium once:
+`npm run preview` does not send the headers from `vercel.json`; `make test-browser` does. It needs
+Chromium once:
 
 ```bash
 uv run --with playwright playwright install chromium
@@ -188,14 +174,3 @@ cd web && npm ci && npm test && npm run build
 The golden command must show body hash
 `341c57448e531310fbbe83f44cea2a5e838bd9e8a6b82b269f01d0dbbc23c3cc` and
 `Golden vector match: yes`.
-
-## Interpreting failures
-
-- **Format check fails:** run `make format`, then review the diff.
-- **Lint fails:** fix the reported rule; do not disable rules globally.
-- **Typecheck fails:** add precise annotations; do not use `Any` to silence.
-- **Tests fail:** reproduce with `uv run pytest -q`; fix behavior, not the test
-  expectation, unless the test is wrong.
-- **Docs link test fails:** a relative Markdown link points to a missing file;
-  add the file or fix the link.
-- **Build fails:** usually stale metadata; run `uv lock` and `uv sync`.

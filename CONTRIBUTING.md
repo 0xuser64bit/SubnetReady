@@ -69,41 +69,18 @@ not add tests that merely restate implementation details.
 - `make check` must pass before a commit is considered complete, and `make test-browser`
   after a change to the page.
 - Keep `domain/` pure; external I/O stays in `integrations/` or `infrastructure/`.
-- Add explicit types to public functions; mypy runs in strict mode.
+- Add explicit types to public functions; mypy runs in strict mode. Target Python 3.10 syntax.
 - Keep dependencies minimal and justified; update `uv.lock` with any change.
 - Verify Bittensor facts at primary sources; never guess APIs.
-- Target Python 3.10 syntax; do not use 3.11+ only constructs.
 
 ## Security expectations
 
-- Never commit or print wallet secrets, seed phrases, private keys, wallet
-  passwords, `.env` files, or API tokens. Use isolated test identities.
-- Never perform mainnet transactions in tests, examples, or CLI placeholders.
-  Prefer `test` or a local node for integration work, and dry-run every mutation
-  with `client.plan(...)` / `--dry-run` before submission.
-- Never accept an authentication scheme from an untrusted request header. For
-  `btauth/1`, pin the sender's trusted crypto scheme from server configuration.
-- Hash raw request bytes before parsing; re-encoding changes the signature.
-- `btauth payload` and `golden` build and compare bytes. They never verify
-  signatures or claim to replace `bt.http_auth.verify`.
-- `scan`, `fix`, `explain`, `doctor` and `mcp` never execute the project, import
-  `bittensor`, open a wallet or use the network.
-- `forge` is the one command that runs a project's code. It runs only the file the user named, in
-  a separate process, and opens no wallet and no connection of its own. The MCP server never
-  starts it. Do not point the crew at a live subnet, in code or in examples.
-- `btauth probe` is the one live command. It contacts only the URL given, signs
-  with a throwaway key unless the user names a wallet, and never prints keys or
-  signatures. Probe only miners you operate.
-- The generated local chain script refuses networks other than a local one and
-  uses development keys that exist only there.
-- The MCP server is read-only and confined to the directory it was started in.
-- The web page sets a content security policy that allows its own origin only,
-  and escapes everything it renders from pasted code. A dare link brings a stranger's
-  code, so nothing that comes out of the Python worker is trusted: drawings go through
-  `cleanDrawing`, and a dare can never save or copy a test file.
-- The GitHub Action passes inputs through environment variables, never into
-  shell source, and needs only `contents: read`.
-- Keep `.env` ignored; commit only `.env.example` with placeholder values.
-- Review GitHub Actions permissions: workflows use `contents: read` unless a
-  documented need requires more.
-- Keep dependencies minimal and update only from trusted primary sources.
+The [security model](docs/architecture.md#security-model) says what each command may touch. A change
+must keep it true. Beyond that:
+
+- Never commit or print wallet secrets, seed phrases, private keys or tokens. Tests and examples use
+  throwaway identities and a local node, never mainnet.
+- Do not point the crew at a live subnet, in code or in examples.
+- Nothing that comes out of the page's Python worker is trusted: drawings go through `cleanDrawing`,
+  text is escaped, and a dare can never save or copy a test file.
+- Workflows use `contents: read`, pin actions by commit, and pass inputs through the environment.

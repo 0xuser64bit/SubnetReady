@@ -10,13 +10,14 @@
 A subnet pays strangers for work, and one scoring function decides who earned it. Miners can
 read that function. SubnetReady reads it first: it hires seven counterfeiters who hand your
 scoring fake work until something pays. Everyone who gets paid signs a confession with the fake
-answer, the line that paid for it, and a test that fails until you fix it.
+answer, the line that paid for it, and a test that fails until you fix it. Then `--mend` writes the
+checks that stop them, and sends the crew back in to prove it.
 
 It answers three questions about a subnet:
 
 | Question | Command | What it does |
 | --- | --- | --- |
-| Is the **work** real? | `subnetready forge task.py` | Attacks your scoring function with fake answers. |
+| Is the **work** real? | `subnetready forge task.py` | Attacks your scoring function with fake answers, and mends what it can. |
 | Is the **code** real? | `subnetready scan .` | Checks every SDK call against the released v11 package. |
 | Is the **signature** checked? | `subnetready btauth probe URL` | Sends your miner 14 requests, 11 of them forged, stale or replayed. |
 
@@ -53,7 +54,7 @@ got. I had brought a pen in case anyone objected.”
 Of every 100 this till pays, 15 buy real work. The rest goes to the crew.
 ```
 
-To install the command, use `uv tool install git+https://github.com/0xuser64bit/SubnetReady`.
+The questions are random, so the numbers move a little between visits. To install the command, use `uv tool install git+https://github.com/0xuser64bit/SubnetReady`.
 
 ## Is the work real?
 
@@ -68,9 +69,32 @@ To install the command, use `uv tool install git+https://github.com/0xuser64bit/
 | Aunt Reams | far too much of everything | pay for length, and scoring that takes minutes |
 | Hester Tally | answers she has sold before | questions that come round again |
 | Burr | whatever he can engrave | anything that changing an answer, step by step, can reach |
+| All of them, together | one made-up story, told by two, three or five | scoring that takes agreement for truth |
 
-They compare what they are paid with what an honest answer earns. A `NaN` matters most: the SDK
+They come back together only when your scoring takes everybody's answers at once. Honest miners are in
+the room too.
+
+Everybody compares what they are paid with what an honest answer earns. A `NaN` matters most: the SDK
 refuses a whole weight set that holds one, so nobody is paid.
+
+### Let Oda mend it
+
+Oda is the honest miner. She writes checks in front of your scoring function and leaves the function
+itself alone:
+
+```bash
+subnetready forge summary.py --mend          # show the diff
+subnetready forge summary.py --mend --write  # change the file
+```
+
+```text
+The crew went back in. Of every 100 paid, 14 → 33 buy real work.
+What is left needs you: Hester Tally, Burr.
+```
+
+A check stays only if honest answers still earn what they did and a forger earns less. Both numbers
+are measured, by sending everybody in again. She does not pretend to fix what needs judgment, such
+as scoring that counts keywords: she says whose hole is still open.
 
 ### Your subnet
 
@@ -83,7 +107,8 @@ def solve(challenge): ...             # the answer an honest miner sends
 def score(challenge, answer): ...     # what it is worth
 ```
 
-If you have a validator and no such file, `--draft` finds the scoring function and writes the
+A scorer that takes every miner's answers at once, such as `get_rewards(query, responses)`, works as
+it is. If you have a validator and no such file, `--draft` finds the scoring function and writes the
 rest around it for you to fill in. It runs nothing.
 
 ```bash
@@ -231,8 +256,9 @@ Everything measured can be repeated; see [docs/evidence.md](docs/evidence.md):
   do not prove that there are none.
 - The value of the note counts one honest miner and one of each forger, paid by score. Real
   networks are not that tidy.
-- `forge` sees one answer at a time. It does not find miners who work together, or a validator
-  that misbehaves after scoring.
+- The crew agrees with itself in groups of two, three and five. It does not model stake, miners who
+  copy each other's weights, or a validator that misbehaves after scoring.
+- `--mend` closes holes in form. Whether an answer is true is for your scoring to know.
 - `scan` proves that a call is well formed, not that it does what you want. It follows types
   within a file; findings that rest on a guess are marked `likely`.
 - It knows one SDK release at a time (11.3.18 here). A weekly job reports when a new release
@@ -261,9 +287,9 @@ make test-browser  # use the built page in a real browser
 ```
 
 Start with [docs/architecture.md](docs/architecture.md),
-[docs/development.md](docs/development.md) and [CONTRIBUTING.md](CONTRIBUTING.md). How the
-forgers came about, and the ideas that lost, are in [WILD.md](WILD.md). Verified SDK facts and
-their sources are in [docs/bittensor-references.md](docs/bittensor-references.md).
+[docs/development.md](docs/development.md) and [CONTRIBUTING.md](CONTRIBUTING.md). What was tested,
+and what was not, is in [docs/quality.md](docs/quality.md). Verified SDK facts and their sources are
+in [docs/bittensor-references.md](docs/bittensor-references.md).
 
 Built for the 2026 Bittensor Global Hackathon; the first commit is from 19 December 2026. It
 stands on [Typer](https://typer.tiangolo.com), [Rich](https://github.com/Textualize/rich) and

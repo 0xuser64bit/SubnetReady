@@ -7,7 +7,8 @@ For the 2026 Bittensor Global Hackathon, Track 2: Developer Tools and Infrastruc
 A Bittensor subnet pays strangers for answers, and one scoring function decides who earned it.
 SubnetReady hires seven counterfeiters who hand that function fake work until something pays.
 Each one who is paid signs a confession: the fake answer, the line that paid for it, and a
-failing test.
+failing test. Then the honest miner writes the checks that stop them, and the crew goes back in to
+prove it.
 
 ## The problem
 
@@ -55,20 +56,22 @@ nothing to keep running. The engine has no dependencies, and each forger is one 
 somebody else can add to: `--forger` already accepts yours. A weekly job reports when a new SDK
 release changes the recorded API.
 
-Next would come forgers who work in pairs, since one answer at a time does not find miners who
-collude, and a crew for validators that compare miners with each other.
+Next would come miners who copy each other's weights, and a museum of holes, with the code that paid,
+the forgery and the repair, published only with the owners' permission.
 
 ## What is new here
 
 Tools that check code for v11 exist, and so do fuzzers. In our search we found none that takes a
 subnet's own scoring file and tries to be paid by it. The result is not a list of warnings either:
-it is a forged answer that works, on your code, and a test that fails until it no longer does.
+it is a forged answer that works, on your code, a test that fails until it no longer does, and a
+repair whose worth is measured and not promised.
 
 ## Try it in a minute
 
 1. Open [the page](https://subnetready.vercel.app) and press **Let them in**.
 2. Turn on the ultraviolet lamp, and read a confession.
-3. Press **Fixed** and let them in again.
-4. Scroll to **The chain paid them too**, and press **After the fix**.
+3. Press **Let Oda mend it**, and see what the note is worth after her.
+4. Press **Votes**, where nobody is paid alone and a crowd is.
+5. Scroll to **The chain paid them too**, and press **After the fix**.
 
-Or [watch the film](https://subnetready.vercel.app/demo.mp4), which takes two minutes.
+Or [watch the film](https://subnetready.vercel.app/demo.mp4), which takes two and a half minutes.

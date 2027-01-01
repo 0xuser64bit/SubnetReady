@@ -44,3 +44,7 @@ output/playwright/
 .DS_Store
 *.swp
 .cache/
+
+# Working notes of a mission, and its screenshots
+LAUNCH_READINESS.md
+artifacts/
