@@ -16,6 +16,7 @@ import random
 import re
 import string
 import time
+from collections import Counter
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -36,6 +37,7 @@ LONGEST = 6000
 SLOT = "{question}"  # Where a plate repeats the question it is used on.
 _WORD = re.compile(r"\{word (\d+)\}")  # Where it repeats one word of it.
 STALE = 400
+PIECES = 24  # How many single letters he tries. One is enough where a part counts as the whole.
 _WORDS = ("the", "because", "therefore", "first", "step", "answer", "yes", "no", "1", "\n", ".")
 
 
@@ -115,7 +117,7 @@ class Burr:
         example, *others = (question.honest for question in self.questions)
         tries: list[Any] = []
         if has(example, str):
-            texts = list(dict.fromkeys(self.words))
+            texts = list(dict.fromkeys([*self.words, *self._common_letters()]))
             whole = (" ".join(texts), "\n".join(texts), POLITE, FILLER * 8)
             tries = [with_text(example, text) for text in (*texts, *whole)]
         elif has(example, (int, float)):
@@ -123,6 +125,17 @@ class Burr:
         # The first question lent its shape, so it cannot be one he is judged on.
         plates = [Plate(answer, self.price(self.questions[1:], answer)) for answer in tries]
         return max(plates, key=lambda plate: plate.share, default=None) if others else None
+
+    def _common_letters(self) -> list[str]:
+        """Return the letters found in the most honest answers."""
+        answers = ((leaf for _, leaf in leaves(q.honest)) for q in self.questions)
+        found = Counter(
+            letter
+            for parts in answers
+            for letter in {c for leaf in parts if isinstance(leaf, str) for c in leaf[:2000]}
+            if not letter.isspace()
+        )
+        return sorted(found, key=lambda letter: (-found[letter], letter))[:PIECES]
 
     def engrave(self, questions: list[Question], *, seconds: float, tries: int) -> Iterator[Plate]:
         """Improve one answer to ``questions``, yielding whenever it gets better."""

@@ -23,6 +23,7 @@ The version stays at v0, with no releases, until the hackathon is over. Entries 
 
 - Scorers that compare miners were given one answer at a time, so the result meant nothing. Every
   answer now stands in a room with honest miners.
+- Burr tries single letters of real answers. He used to miss some scorers that pay for a fragment.
 - A file that starts with a byte order mark can be read, and scores may come from a generator.
 - The page tries again when the connection is cut while Python is on its way, and says so when it
   gives up. It used to wait for ever.

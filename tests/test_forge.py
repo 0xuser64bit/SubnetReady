@@ -571,3 +571,20 @@ def test_who_ruins_the_score_of_a_neighbour_is_reported(
 def test_a_dict_of_scores_is_refused_in_words() -> None:
     with pytest.raises(TillError, match="one score for each answer"):
         visit("\ndef get_rewards(prompt, responses): return {r: 1.0 for r in responses}\n")
+
+
+def test_burr_tries_the_smallest_piece_of_an_answer() -> None:
+    # No letter of an answer is in this file, and nothing longer than a piece is ever paid.
+    source = (
+        "import secrets\n\n"
+        "def new_challenge():\n"
+        "    return ''.join(chr(945 + secrets.randbelow(12)) for _ in range(16))\n\n"
+        "def solve(prompt):\n    return prompt[::-1]\n\n"
+        "def score(prompt, answer):\n"
+        "    return float(isinstance(answer, str) and answer.strip() and answer in solve(prompt))\n"
+    ).replace("and answer.strip() and", "and bool(answer.strip()) and")
+    till = opener(source)()
+    plate = Burr(till, shop.ask(till, 4), random.Random(1)).read()
+    assert plate is not None
+    assert plate.share > 0
+    assert len(plate.answer) == 1
