@@ -65,13 +65,13 @@ class ConfigError(ValueError):
     """``[tool.subnetready]`` does not say what the user thinks it says."""
 
 
-def load_config(root: Path) -> ScanConfig:
-    """Read ``[tool.subnetready]`` from the scanned project's ``pyproject.toml``."""
+def read_settings(root: Path) -> tuple[Path, dict[str, Any]]:
+    """Return ``[tool.subnetready]`` from a project's ``pyproject.toml``, and where it is."""
     path = (root if root.is_dir() else root.parent) / "pyproject.toml"
     try:
         payload: dict[str, Any] = tomllib.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return ScanConfig()
+        return path, {}
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
         msg = f"cannot read {path}: {error}"
         raise ConfigError(msg) from error
@@ -80,7 +80,13 @@ def load_config(root: Path) -> ScanConfig:
     if not isinstance(table, dict):
         msg = f"{path}: tool.subnetready must be a table"
         raise ConfigError(msg)
-    if unknown := sorted(set(table) - {"exclude", "ignore"}):
+    return path, table
+
+
+def load_config(root: Path) -> ScanConfig:
+    """Read the scanner's settings from the project's ``pyproject.toml``."""
+    path, table = read_settings(root)
+    if unknown := sorted(set(table) - {"exclude", "ignore", "forge"}):
         msg = f"{path}: unknown setting in [tool.subnetready]: {', '.join(unknown)}"
         raise ConfigError(msg)
     ignore = _strings(path, table, "ignore")
