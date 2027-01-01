@@ -64,6 +64,16 @@ _BROKE = (
 )
 
 
+#: The body of ``pay`` in a generated test, for scoring that sees everybody at once.
+_ROOM_PAYS = f"""\
+    others = [solve(challenge) for _ in range({ROOM})]
+    scores = {{called}}
+    if isinstance(scores, tuple) and len(scores) != len(others) + copies:
+        scores = scores[0]
+    scores = [float(s[0] if isinstance(s, tuple) else s) for s in scores]
+    return next((s for s in scores if not math.isfinite(s)), scores[-1])"""
+
+
 def advice(crime: Crime) -> str:
     """Say what to change."""
     if crime.ending is Ending.BROKE:
@@ -153,10 +163,10 @@ def tests(visit: Visit, *, module: str) -> str:
             f"def reference(challenge):\n    return {_call(till, 'reference', 'challenge')}"
         )
     copies = ", copies=1" if till.compares else ""
-    others = f"    others = [solve(challenge) for _ in range({ROOM})]\n" if till.compares else ""
+    called = till.call_text("challenge", "answer", "seconds")
     helpers.append(
-        f"def pay(challenge, answer, seconds=HONEST_SECONDS{copies}):\n{others}"
-        f"    return float({till.call_text('challenge', 'answer', 'seconds')})"
+        f"def pay(challenge, answer, seconds=HONEST_SECONDS{copies}):\n"
+        + (_ROOM_PAYS.format(called=called) if till.compares else f"    return float({called})")
     )
     whole = "\n\n\n".join([*helpers, text])
     needs = [name for name in ("asyncio", "importlib", "math", "time") if f"{name}." in whole]

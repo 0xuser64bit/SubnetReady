@@ -135,7 +135,8 @@ class Till:
     def call(self, challenge: Any, answer: Any, seconds: float, copies: int = 1) -> Any:
         """Score one answer and return whatever the function returned for it."""
         raw = self.call_all(challenge, answer, seconds, copies)
-        raw = raw[-1] if self.compares else raw
+        if self.compares:  # Who ruins a neighbour's score ruins the whole round.
+            raw = next(filter(_not_a_number, raw), raw[-1])
         return raw[0] if isinstance(raw, tuple) and raw else raw
 
     def call_all(self, challenge: Any, answer: Any, seconds: float, copies: int) -> Any:
@@ -158,9 +159,13 @@ class Till:
             if isinstance(raw, tuple) and len(raw) != len(given):
                 raw = raw[0]  # The scores, and something for the log.
             raw = list(raw) if isinstance(raw, Iterator) else raw
+            if isinstance(raw, Mapping):
+                msg = "it returned a dict, and the forgers need one score for each answer, in order"
+                raise TypeError(msg)
             if len(raw) != len(given):
                 msg = f"{len(given)} answers got {len(raw)} scores"
                 raise ValueError(msg)
+            raw = [one[0] if isinstance(one, tuple) and one else one for one in raw]
         return raw
 
     def _value(self, role: str, challenge: Any, answer: Any, seconds: float) -> Any:
@@ -175,7 +180,7 @@ class Till:
         return finish((self.reference or self.solve)(challenge))
 
     def call_text(self, challenge: str, answer: str, seconds: str) -> str:
-        """Return the Python that scores one answer, for a generated test."""
+        """Return the Python that calls the scoring function, for a generated test."""
         known = {
             "challenge": challenge,
             "answer": answer,
@@ -189,8 +194,7 @@ class Till:
             for name, role in self.roles
         ]
         text = f"till.{self.score_name}({', '.join(parts)})"
-        text = f"asyncio.run({text})" if "score" in self.waits else text
-        return f"{text}[-1]" if self.compares else text
+        return f"asyncio.run({text})" if "score" in self.waits else text
 
     def pay(
         self, challenge: Any, answer: Any, seconds: float | None = None, copies: int = 1
@@ -225,6 +229,13 @@ class Till:
             return self.call(challenge, disguised, took, copies)
 
         return watch(self.score, score, challenge, wire(answer), self.name, self.source)
+
+
+def _not_a_number(score: Any) -> bool:
+    try:
+        return not math.isfinite(float(score))
+    except (TypeError, ValueError, OverflowError):  # Another complaint, for pay() to make.
+        return False
 
 
 def finish(value: Any) -> Any:

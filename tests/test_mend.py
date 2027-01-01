@@ -238,3 +238,86 @@ def test_a_repair_that_leaves_the_note_worth_no_more_is_not_offered(
     sitting.run()
     with pytest.raises(CannotMend, match="as much as before"):
         sitting.mend(lambda text: open_text(text, "task.py"))
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        "def score(prompt: Any, answer: Any) -> float:",
+        "def score(prompt, answer, limit=LIMIT):",
+        "def score(prompt, answer, *, limit: Any = LIMIT):",
+    ],
+)
+def test_names_in_a_signature_do_not_stop_a_repair(head: str) -> None:
+    source = SHAPE.replace(
+        "import secrets\n", "import secrets\nfrom typing import Any\nLIMIT = 5\n"
+    )
+    _, result, after = mended(f"{source}{head}\n    return float(answer in prompt[::-1])\n")
+    assert "blank" not in {crime.forger for crime in after.crimes}
+    kept = head.replace("def score", "def checked").removesuffix(" -> float:").rstrip(":")
+    assert kept.replace(" ", "") in result.text.replace(" ", "")
+
+
+def test_a_seed_that_shares_its_line_is_left_alone() -> None:
+    source = (
+        "import random\nrandom.seed(7); LIMIT = 5\n"
+        "def new_challenge(): return random.getrandbits(64)\n"
+        "def solve(challenge): return challenge + 1\n"
+        "def score(challenge, answer): return float(answer == challenge + 1)\n"
+    )
+    before = visit(source)
+    assert [crime.weakness for crime in before.crimes] == ["sequence"]
+    with pytest.raises(CannotMend):
+        mend(before, lambda text: open_text(text, "task.py"), FAST)
+
+
+def test_answers_that_may_be_null_get_a_limit_too() -> None:
+    source = (
+        "COUNT = iter(range(10**9))\n"
+        "def new_challenge(): return next(COUNT)\n"
+        "def solve(c): return None if c % 2 else f'answer {c}'\n"
+        "def score(challenge, answer):\n"
+        "    return float(answer == solve(challenge) or len(answer or '') > 300)\n"
+    )
+    before, result, after = mended(source)
+    assert "reams" in {crime.forger for crime in before.crimes}
+    assert "reams" not in {crime.forger for crime in after.crimes}
+    assert "answer is None or (len(answer) <= " in result.text
+    assert after.worth == before.worth
+
+
+def test_a_freeze_that_a_check_stops_is_tried_again_and_not_assumed() -> None:
+    source = SHAPE + (
+        "def score(prompt, answer):\n"
+        "    while len(str(answer)) > 2000:\n        pass\n"
+        "    return float(answer == prompt[::-1])\n"
+    )
+    stuck = {"two hundred sentences that say nothing": 10.0}
+    # The next one that would freeze it is written down too, as the parent process would do.
+    options = {**FAST, "stuck": stuck | _first_long_note(source, stuck)}
+    sitting = Session(open_text(source, "task.py"), module="task", options=options)
+    assert not sitting.run()["sound"]
+    after = sitting.mend(lambda text: open_text(text, "task.py"))["after"]
+    assert after["sound"]
+
+
+def _first_long_note(source: str, stuck: dict[str, float]) -> dict[str, float]:
+    """Name the first note over the limit, by asking a till that only refuses them."""
+    patient = source.replace("while", "if").replace("pass", "return 0.0")
+    told: list[str] = []
+    options = {**FAST, "stuck": stuck, "tell": lambda event: told.append(event.get("how", ""))}
+    Shop(open_text(patient, "task.py"), **options).run()
+    sized = (how for how in told if " characters: " in how)
+    return {next(h for h in sized if int(h.split(" ")[0].replace(",", "")) > 2000): 10.0}
+
+
+def test_mending_gives_a_sign_of_life_for_every_question() -> None:
+    told: list[str] = []
+    sitting = Session(
+        open_text(LEAKY, "task.py"), "task", lambda event: told.append(event["type"]), options=FAST
+    )
+    sitting.run()
+    told.clear()
+    sitting.mend(lambda text: open_text(text, "task.py"))
+    # Sixteen on the bench, and eight and four in each of two visits or more.
+    assert told.count("asked") >= 16 + 2 * (8 + 4)

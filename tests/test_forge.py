@@ -536,3 +536,38 @@ def test_the_plate_on_the_bench_holds_words_and_not_the_places_for_them(
     asked = night._questions[0].seen
     monkeypatch.setattr(Burr, "engrave", lambda *_, **__: iter(()))
     assert night.work(0.01)["answer"] == show(f"{asked.split()[0]} or {asked}")
+
+
+def test_a_group_is_counted_when_every_score_has_a_remark() -> None:
+    source = SHARE_OF_THE_ROOM.replace("(responses.count", "((responses.count").replace(
+        "/ others for", "/ others, 'counted') for"
+    )
+    (crime,) = visit(source).turns[-1].crimes
+    assert (crime.ending, crime.copies) == (Ending.PAID, 3)
+    assert crime.share == pytest.approx(3 * (2 / 6) / (4 * (3 / 6)))
+
+
+NEIGHBOUR = """
+def get_rewards(prompt, responses):
+    empty = "" in responses
+    return [float("nan") if empty and r else float(r == prompt[::-1]) for r in responses]
+"""
+
+
+def test_who_ruins_the_score_of_a_neighbour_is_reported(
+    load: Callable[[str, str], ModuleType],
+) -> None:
+    source = SHAPE + NEIGHBOUR
+    result = Shop(opener(source), burr_tries=300).run()
+    assert result.turns[0].ending is Ending.POISONED
+    load("till_neighbour", source)
+    outcome = run_tests(
+        load("confessions_neighbour", confession.tests(result, module="till_neighbour"))
+    )
+    assert outcome.pop("test_honest_work_is_still_paid")
+    assert outcome and not any(outcome.values()), outcome
+
+
+def test_a_dict_of_scores_is_refused_in_words() -> None:
+    with pytest.raises(TillError, match="one score for each answer"):
+        visit("\ndef get_rewards(prompt, responses): return {r: 1.0 for r in responses}\n")

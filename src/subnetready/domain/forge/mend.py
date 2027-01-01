@@ -9,16 +9,19 @@ to whoever owns the subnet, because a repair that pretends to is worse than a ho
 import ast
 import json
 import math
+import re
+from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
+from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from typing import Any
 
 from subnetready.domain.forge.crew import Question, get_people
-from subnetready.domain.forge.shop import TOLERATE, Crime, Ending, Shop, Visit, ask
+from subnetready.domain.forge.shop import TOLERATE, Crime, Ending, Shop, Tell, Visit, ask
 from subnetready.domain.forge.till import Outcome, Till
 
 NAME = "only_work"
-ROUNDS = 3
+ROUNDS = 5
 HONEST = 16
 _INDENT = " " * 8
 _HUGE = "1e300"
@@ -46,6 +49,8 @@ class Mended:
 
     text: str
     checks: tuple[str, ...]
+    unseeded: bool = False  # Whether a constant seed was taken out.
+    stuck: dict[str, float] = field(default_factory=dict)  # What would still freeze it.
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,16 +85,17 @@ def mend(
     if not visit.crimes:
         msg = "Nothing here has to be mended."
         raise CannotMend(msg)
-    bench = _Bench(visit)
+    bench = _Bench(visit, options.get("tell", lambda _: None))
     best: Mended | None = None
     for _ in range(ROUNDS):
         found = bench.repair()
-        if found is None or (best is not None and found.text == best.text):
+        if found is None:
+            break
+        found = replace(found, stuck=bench.still_stuck(options))
+        if found == best:
             break
         best = found
-        bench.learn(
-            Shop(load(found.text), **{**options, "stuck": bench.still_stuck(options)}).run()
-        )
+        bench.learn(Shop(load(found.text), **{**options, "stuck": found.stuck}).run())
     if best is None:
         msg = (
             "No check can close this, because every one of these answers looks like an honest "
@@ -104,6 +110,7 @@ class _Bench:
     """Tries checks on what the crew handed over and on honest answers."""
 
     visit: Visit
+    tell: Tell
     till: Till = field(init=False)
     scorer: ast.FunctionDef | ast.AsyncFunctionDef = field(init=False)
     honest: list[_Case] = field(init=False)
@@ -115,7 +122,7 @@ class _Bench:
         """Find the scoring function, and have more questions answered honestly."""
         self.till = self.visit.till
         self.scorer = self._find()
-        self.honest = [_Case(q, q.honest, q.worth) for q in ask(self.till, HONEST)]
+        self.honest = [_Case(q, q.honest, q.worth) for q in ask(self.till, HONEST, self.tell)]
         self.learn(self.visit)
 
     def _find(self) -> ast.FunctionDef | ast.AsyncFunctionDef:
@@ -186,7 +193,7 @@ class _Bench:
         )
         if seed is not None:
             notes.append("Hester Tally knew the questions, because the seed was a constant.")
-        return Mended(text, tuple(notes))
+        return Mended(text, tuple(notes), unseeded=seed is not None)
 
     # -- trying checks ------------------------------------------------------------------------
 
@@ -194,7 +201,8 @@ class _Bench:
         """Return what an answer earns once these checks stand in front of the scoring."""
         names = self.till.names
         room: dict[str, Any] = {names.get("public", "public"): self.till.public}
-        exec("import functools\n" + "\n".join(self._write(checks, [""] * len(checks))), room)
+        lines = self._write(checks, [""] * len(checks), _bare(self.scorer.args))
+        exec("import functools\n" + "\n".join(lines), room)
 
         def paid(*_: Any, **__: Any) -> float:
             return case.amount
@@ -291,9 +299,11 @@ class _Bench:
 
     # -- writing ------------------------------------------------------------------------------
 
-    def _write(self, checks: list[_Check], notes: list[str]) -> list[str]:
+    def _write(
+        self, checks: list[_Check], notes: list[str], given: ast.arguments | None = None
+    ) -> list[str]:
         """Write the function that stands in front of the scoring."""
-        given, name = self.scorer.args, self.till.score_name
+        given, name = given or self.scorer.args, self.till.score_name
         waits = isinstance(self.scorer, ast.AsyncFunctionDef)
         plain = [arg.arg for arg in (*given.posonlyargs, *given.args)]
         call = ", ".join([*plain, *(f"{arg.arg}={arg.arg}" for arg in given.kwonlyargs)])
@@ -318,16 +328,34 @@ class _Bench:
 
     def _seed(self) -> ast.Expr | None:
         """Find ``random.seed(7)`` at the top level of the file."""
-        for node in ast.parse(self.till.source).body:
+        body = ast.parse(self.till.source).body
+        # Whole lines are taken out, so a line with something else on it stays.
+        taken = Counter(line for node in body for line in _lines(node))
+        for node in body:
             if (
                 isinstance(node, ast.Expr)
                 and isinstance(node.value, ast.Call)
                 and ast.unparse(node.value.func) in {"random.seed", "seed"}
                 and node.value.args
                 and isinstance(node.value.args[0], ast.Constant)
+                and all(taken[line] == 1 for line in _lines(node))
             ):
                 return node
         return None
+
+
+def _lines(node: ast.stmt) -> range:
+    return range(node.lineno, (node.end_lineno or node.lineno) + 1)
+
+
+def _bare(given: ast.arguments) -> ast.arguments:
+    """Return a signature that needs no name from the file: no hints, and ``None`` by default."""
+    given = deepcopy(given)
+    for arg in (*given.posonlyargs, *given.args, *given.kwonlyargs):
+        arg.annotation = None
+    given.defaults = [ast.Constant(None) for _ in given.defaults]
+    given.kw_defaults = [default and ast.Constant(None) for default in given.kw_defaults]
+    return given
 
 
 def _conditions(kind: str, name: str, examples: list[Any], depth: int = 0) -> Iterator[str]:
@@ -406,9 +434,11 @@ def _refuse(conditions: tuple[str, ...]) -> list[str]:
     short = f"{_INDENT}if not ({_AND.join(conditions)}):".replace("\0", " ")
     if not rest and "\0" not in first:
         short = f"{_INDENT}if not {first}:"
-        for holds, fails in ((" not in ", " in "), (" <= ", " > ")):
-            if holds in first:
-                short = f"{_INDENT}if {first.replace(holds, fails)}:"
+        # Only what is one comparison from end to end can be turned around.
+        if size := re.fullmatch(r"(len\(.+\)) <= (\d+)", first):
+            short = f"{_INDENT}if {size[1]} > {size[2]}:"
+        elif echo := re.fullmatch(r"(\S+) not in (\S+)", first):
+            short = f"{_INDENT}if {echo[1]} in {echo[2]}:"
     if len(short) <= 100:
         return [short, f"{_INDENT}    return 0.0"]
     return [

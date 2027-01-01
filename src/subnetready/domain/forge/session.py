@@ -62,15 +62,21 @@ class Session:
         trying = {**options, "burr_seconds": MENDING_SECONDS}
         trying.pop("guest", None)
         mended = mend(visit, load, trying)
+        options["stuck"] = mended.stuck  # What the checks stop is tried again, and not assumed.
         after = account(Shop(load(mended.text), **options).run(), module=self.module)
         if not (after["sound"] or _standing(after) > _standing(self.account())):
             msg = "Checks were tried, and the crew got as much as before."
             raise CannotMend(msg)
-        return {"text": mended.text, "checks": list(mended.checks), "after": after}
+        return {
+            "text": mended.text,
+            "checks": list(mended.checks),
+            "unseeded": mended.unseeded,
+            "after": after,
+        }
 
     def _note_only(self, event: dict[str, Any]) -> None:
         """Pass on signs of life from a visit that is only part of the mending."""
-        if event["type"] == "note":
+        if event["type"] in {"note", "asked"}:
             self.tell(event)
 
     def engrave(self, seconds: float) -> dict[str, Any]:
