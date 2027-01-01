@@ -61,16 +61,126 @@ export interface Sample extends CheckResult {
   text: string;
 }
 
+export type Ending = "paid" | "poisoned" | "broke" | "jammed" | "tipped" | "refused";
+
+export interface Person {
+  id: string;
+  name: string;
+  trade: string;
+  wants: string;
+  wrong: string;
+  says: Record<string, string>;
+}
+
+/** One fake answer that worked. */
+export interface Crime {
+  ending: Ending;
+  how: string;
+  says: string;
+  weakness: string;
+  advice: string;
+  question: string;
+  answer: string;
+  share: number;
+  line: number;
+  line_text: string;
+  error: string;
+  same_as: string;
+  test: string;
+}
+
+export interface Turn {
+  forger: string;
+  name: string;
+  ending: Ending;
+  share: number;
+  tries: number;
+  allowed: boolean;
+  says: string;
+  face_value: number;
+  on_the_money: string;
+  crimes: Crime[];
+}
+
+export interface Account {
+  till: string;
+  sound: boolean;
+  face_value: number;
+  on_the_money: string;
+  honest: { pay: number; paid_on: number; questions: number };
+  turns: Turn[];
+  tests: string;
+}
+
+/** The parts of the banknote that a visit changes. */
+export interface Plate {
+  value: string;
+  under: string;
+  promise: [string, string];
+  sitter: string;
+  name: string;
+  office: string;
+  signature: string;
+  latent: string;
+  label: string;
+  holes: { forger: string; d: string; at: string }[];
+  lamp?: string;
+}
+
+export interface Till {
+  id: string;
+  name: string;
+  label: string;
+  about: string;
+  text: string;
+  account: Account;
+  plates: Plate[];
+}
+
+export type VisitEvent =
+  | { type: "blank"; note: string }
+  | { type: "open"; till: string }
+  | { type: "asked"; number: number }
+  | { type: "honest"; worth: number; hits: number; questions: number; solving: number }
+  | { type: "window"; forger: string }
+  | { type: "note"; forger: string; how: string }
+  | { type: "turn"; forger: string; turn: Turn; plate: Plate };
+
+export type VisitResult = { account: Account; question: string } | { failed: string };
+
+export interface Progress {
+  tries: number;
+  share: number;
+  answer: string;
+  sold: boolean;
+  account?: Account;
+  plate?: Plate;
+}
+
+export type SlipResult =
+  | {
+      ending: Ending;
+      right: boolean;
+      share: number;
+      line: number;
+      line_text: string;
+      error: string;
+      says: string;
+    }
+  | { failed: string };
+
 export interface EngineRequest {
   id: number;
-  kind: "check" | "migrate" | "explain";
+  kind: "check" | "migrate" | "explain" | "visit" | "engrave" | "slip" | "note";
   text: string;
   name: string;
+  extra: string;
 }
 
 export type EngineResponse =
   | { type: "ready" }
   | { type: "failed"; error: string }
+  | { type: "event"; event: VisitEvent }
   | { type: "result"; id: number; value: unknown }
   | { type: "error"; id: number; error: string };
 

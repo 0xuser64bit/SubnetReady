@@ -1,7 +1,8 @@
 # Wild
 
-**Where we are:** phases 1 to 4 are done: walls, ideas, the leap. Nothing has been built or
-seen running yet. Next: the engine that hands forged work to a scoring function.
+**Where we are:** phases 1 to 4 are done, and the heart of phase 5 runs: the forgers, the
+confessions, the banknote, `subnetready forge` and the new page, seen working in a browser at
+desktop and phone size. Next: the starter, the Action and the local chain, then the passes.
 
 Branch `wild/counterfeiters`. `main` is untouched.
 

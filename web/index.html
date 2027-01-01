@@ -3,70 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="Check Bittensor code against the real SDK v11 package: v10 leftovers, invented names and arguments, broken btcli commands, unsafe request signing. Runs in your browser; nothing is uploaded."
-    />
-    <meta name="theme-color" content="#f4efe6" />
+    <meta name="description" content="Seven forgers hand your Bittensor subnet fake work and see who gets paid. You get a banknote worth what your scoring is worth, a confession for every hole, and a failing test." />
+    <meta name="theme-color" content="#1f4a3f" />
     <link rel="canonical" href="https://subnetready.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://subnetready.vercel.app/" />
-    <meta property="og:title" content="SubnetReady — Is your Bittensor v11 code real?" />
-    <meta
-      property="og:description"
-      content="Check Bittensor code against the real SDK v11 package: v10 leftovers, invented names and arguments, broken btcli commands, unsafe request signing. Runs in your browser; nothing is uploaded."
-    />
+    <meta property="og:title" content="Seven forgers would like to be paid by your subnet" />
+    <meta property="og:description" content="Seven forgers hand your Bittensor subnet fake work and see who gets paid. You get a banknote worth what your scoring is worth, a confession for every hole, and a failing test." />
     <meta property="og:site_name" content="SubnetReady" />
     <meta property="og:image" content="https://subnetready.vercel.app/og-card.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="SubnetReady. Your migrated code may call things that don’t exist. Checked against the released v11 package." />
+    <meta property="og:image:alt" content="A banknote with seven holes punched in it. It says that 15 of every 100 paid buy real work, and a woman with blank eyes is on it." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="SubnetReady — Is your Bittensor v11 code real?" />
-    <meta
-      name="twitter:description"
-      content="Check Bittensor code against the real SDK v11 package: v10 leftovers, invented names and arguments, broken btcli commands, unsafe request signing. Runs in your browser; nothing is uploaded."
-    />
+    <meta name="twitter:title" content="Seven forgers would like to be paid by your subnet" />
+    <meta name="twitter:description" content="Seven forgers hand your Bittensor subnet fake work and see who gets paid. You get a banknote worth what your scoring is worth, a confession for every hole, and a failing test." />
     <meta name="twitter:image" content="https://subnetready.vercel.app/og-card.png" />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191510'/%3E%3Crect x='7' y='18' width='4' height='7' rx='1' fill='%23f4efe6'/%3E%3Crect x='14' y='13' width='4' height='12' rx='1' fill='%23f4efe6'/%3E%3Crect x='21' y='7' width='4' height='18' rx='1' fill='%23e8573a'/%3E%3C/svg%3E"
-    />
-    <link
-      rel="preload"
-      href="/fonts/instrument-serif-regular.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href="/fonts/instrument-serif-italic.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href="/fonts/instrument-sans-var.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href="/fonts/ibm-plex-mono-400.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%231f4a3f'/%3E%3Cpath d='M4 9h24v14H4z' fill='%23eef1e8'/%3E%3Cpath d='M16 11l4 5-4 5-4-5z' fill='%231f4a3f'/%3E%3Cpath d='M7 12h3v8H7zM22 12h3v8h-3z' fill='%2317233f'/%3E%3C/svg%3E" />
+    <link rel="preload" href="/fonts/besley-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/besley-italic-var.woff2" as="font" type="font/woff2" crossorigin />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "SubnetReady",
         "url": "https://subnetready.vercel.app/",
-        "description": "Checks Bittensor code against the released SDK v11 package and rewrites what is mechanical.",
+        "description": "Tries to fool a Bittensor subnet's scoring function, and checks its code against the released SDK v11 package.",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Any",
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
@@ -74,303 +36,207 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       }
     </script>
-    <title>SubnetReady — Is your Bittensor v11 code real?</title>
+    <title>SubnetReady: seven forgers would like to be paid by your subnet</title>
   </head>
   <body>
-    <a class="skip-link" href="#playground">Skip to playground</a>
+    <a class="skip-link" href="#run">Skip to the window</a>
 
-    <header class="site-header">
-      <div class="wrap site-header__inner">
-        <a class="brand" href="#top" aria-label="SubnetReady home">
-          <span class="brand__mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" width="30" height="30">
-              <rect width="32" height="32" rx="8" fill="#191510" />
-              <rect x="7" y="18" width="4" height="7" rx="1" fill="#f4efe6" />
-              <rect x="14" y="13" width="4" height="12" rx="1" fill="#f4efe6" />
-              <rect x="21" y="7" width="4" height="18" rx="1" fill="#e8573a" />
-            </svg>
-          </span>
-          <span class="brand__word">SubnetReady</span>
-        </a>
-
-        <nav class="site-nav" aria-label="Primary">
-          <a href="#playground">Playground</a>
-          <a href="#rules">Rulebook</a>
-          <a href="#cli">CLI</a>
+    <div class="counter" id="top">
+      <header class="site-header wrap">
+        <a class="brand" href="#top">SubnetReady</a>
+        <nav aria-label="Main">
+          <a href="#statements-section">Work</a>
+          <a href="#others">Code and signatures</a>
+          <a href="#take">Install</a>
+          <a href="https://github.com/0xuser64bit/subnetready">GitHub</a>
         </nav>
+      </header>
 
-        <div class="site-header__tools">
-          <span class="sdk-chip">
-            <span class="dot" aria-hidden="true"></span>
-            SDK <span data-sdk>11.3.18</span>
-          </span>
-          <a
-            class="github-link"
-            href="https://github.com/0xuser64bit/subnetready"
-            target="_blank"
-            rel="noopener"
-          >
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
-              <path
-                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
-              />
-            </svg>
-            GitHub
-            <span aria-hidden="true">↗</span>
-          </a>
+      <main>
+        <section class="hero wrap" aria-labelledby="title">
+          <div class="hero__words">
+            <h1 id="title">Seven forgers would like to be paid by your subnet.</h1>
+            <p>
+              Your scoring function decides who earns. They hand it fake work, and the note shows
+              how much of what you pay still buys the real thing. Everyone who gets paid leaves a
+              confession and a failing test.
+            </p>
+            <div class="hero__actions">
+              <button class="button button--main" id="run" type="button">Let them in</button>
+              <button class="button" id="use-yours" type="button">Use your own code</button>
+            </div>
+          </div>
+          <div class="hero__note">
+            <div class="note-holder" id="note" data-till="summary">{{note}}</div>
+            <div class="note-tools">
+              <p id="note-status" role="status">{{firstTill}}</p>
+              <button class="switch" id="lamp" type="button" aria-pressed="false">Ultraviolet lamp</button>
+              <button class="switch" id="sound" type="button" aria-pressed="false">Sound</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="wrap" aria-label="The queue">
+          <div class="tills" role="group" aria-label="Whose till">
+            {{tills}}
+            <button type="button" data-till="yours" aria-pressed="false">Yours</button>
+          </div>
+          <ol class="crew" id="crew" tabindex="0" aria-label="Seven forgers">
+          {{crew}}
+          </ol>
+          <p class="sr-only" id="announce" aria-live="polite"></p>
+        </section>
+      </main>
+    </div>
+
+    <noscript>
+      <p class="wrap noscript">
+        The crew needs JavaScript to reach the window. The command line does the same work: see the
+        README on GitHub.
+      </p>
+    </noscript>
+
+    <section class="paper" id="statements-section" aria-labelledby="verdict">
+      <div class="wrap statements-grid">
+        <div class="code-column">
+          <div class="code-paper" id="code-paper">
+            <div class="code-paper__head">
+              <label for="code" id="code-name">summary.py</label>
+              <label class="file-button">Open a file<input class="sr-only" id="till-file" type="file" accept=".py" /></label>
+            </div>
+            <div class="editor">
+              <div class="editor__gutter" id="gutter" aria-hidden="true"></div>
+              <div class="editor__page">
+                <div class="editor__marks" id="marks" aria-hidden="true"></div>
+                <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+              </div>
+            </div>
+          </div>
+          <button class="button button--main" id="run-again" type="button">Let them in</button>
+          <p class="small">
+            A till needs three functions: <code>new_challenge()</code> asks,
+            <code>solve()</code> does the work, and <code>score()</code> decides what an answer is
+            worth. Change the code and let them in again.
+          </p>
+        </div>
+
+        <div class="statements-column">
+          <h2 id="verdict" tabindex="-1">Nobody has been to the window yet.</h2>
+          <p class="verdict-detail" id="verdict-detail"></p>
+          <div class="evidence" id="evidence" hidden>
+            <button class="button button--main" id="save-tests" type="button">Save the failing tests</button>
+            <button class="button" id="copy-tests" type="button">Copy them</button>
+            <button class="button" id="save-note" type="button">Save the note</button>
+          </div>
+          <div class="statements" id="statements"></div>
         </div>
       </div>
-    </header>
 
-    <main id="top">
-      <section class="hero wrap" aria-labelledby="hero-title">
-        <div class="hero__copy">
-          <p class="kicker"><span class="kicker__dot" aria-hidden="true"></span>For subnet teams moving to Bittensor v11</p>
-          <h1 id="hero-title">Your migrated code may call things that <em>don’t exist.</em></h1>
-          <p class="hero__lede">
-            Most Bittensor code online is v10, and coding agents learned from it. SubnetReady
-            checks every name, argument and <code>btcli</code> option against the released v11
-            package, rewrites what is mechanical, and proves the result on a local chain.
-          </p>
-          <div class="hero__actions">
-            <a class="btn btn--primary btn--lg" href="#playground" data-tool-link="scan">
-              Check your code <span class="btn__arrow" aria-hidden="true">↓</span>
-            </a>
-            <a class="btn btn--secondary btn--lg" href="#playground" data-tool-link="lookup">
-              Look up a symbol <span class="btn__arrow" aria-hidden="true">→</span>
-            </a>
-          </div>
-          <p class="hero__fineprint">
-            <span>Open source · Apache-2.0</span>
-            <span aria-hidden="true">·</span>
-            <span>Runs in your browser</span>
-            <span aria-hidden="true">·</span>
-            <span>No keys, wallets or uploads</span>
-          </p>
-        </div>
-
-        <figure class="report" aria-labelledby="report-caption">
-          <div class="report__bar">
-            <span class="report__file">Reads like v11. It isn’t.</span>
-            <span class="report__count">{{findingCount}} findings</span>
-          </div>
-          <div class="report__body">
-            <div class="report__source">
-              <span class="report__source-name">{{file}}</span>
-              <span class="report__source-meta">checked against bittensor <span data-sdk>11.3.18</span></span>
-            </div>
-            <ol class="report__list">
-              {{findings}}
-            </ol>
-            <a class="report__more" href="#playground" data-tool-link="scan">
-              See all {{findingCount}} findings <span aria-hidden="true">↓</span>
-            </a>
-          </div>
-          <figcaption id="report-caption" class="sr-only">
-            Findings SubnetReady reports for an example that looks like v11 code.
-          </figcaption>
-        </figure>
-      </section>
-
-      <section class="stats" aria-label="Facts">
-        <div class="wrap stats__grid">
-          <div class="stat">
-            <span class="stat__value">{{symbolCount}}</span>
-            <span class="stat__label">SDK symbols recorded from bittensor <span data-sdk>11.3.18</span></span>
-          </div>
-          <div class="stat">
-            <span class="stat__value">{{ruleCount}}</span>
-            <span class="stat__label">rules, each tied to an official source</span>
-          </div>
-          <div class="stat">
-            <span class="stat__value">18</span>
-            <span class="stat__label">
-              <a href="https://github.com/0xuser64bit/SubnetReady/blob/main/docs/evidence.md" target="_blank" rel="noopener">public repositories measured</a>
-            </span>
-          </div>
-          <div class="stat">
-            <span class="stat__value">0</span>
-            <span class="stat__label">bytes of your code uploaded</span>
-          </div>
-        </div>
-      </section>
-
-      <noscript>
-        <div class="wrap noscript">
-          The playground runs entirely in your browser and needs JavaScript. The CLI covers
-          the same checks — see the README on GitHub.
-        </div>
-      </noscript>
-
-      <section class="section wrap" id="playground" aria-labelledby="playground-title">
-        <div class="section__head">
+      <div class="wrap after" id="after" hidden>
+        <section class="burr" id="burr" aria-labelledby="burr-title">
+          <svg viewBox="0 0 184 232" aria-hidden="true"><use href="/crew/burr.svg#p" /></svg>
           <div>
-            <p class="kicker"><span class="kicker__num">01</span>Playground</p>
-            <h2 id="playground-title">Check it here first.</h2>
+            <h2 id="burr-title">Burr has not gone home.</h2>
+            <p>
+              He keeps engraving while you read. If your scoring ever pays him more than it did, he
+              comes back to the window.
+            </p>
+            <p class="burr__count"><strong id="burr-tries">0</strong> plates so far. The one on his bench pays <strong id="burr-share">0%</strong>.</p>
+            <p class="burr__plate"><code id="burr-answer"></code></p>
+            <button class="button" id="burr-wake" type="button" hidden>He fell asleep. Wake him</button>
           </div>
-          <p class="section__lede">
-            This page runs the same Python engine as the command line, inside your browser.
-            Edit an example, paste your own file, or ask whether a symbol exists.
-          </p>
+        </section>
+
+        <section class="chair" aria-labelledby="chair-title">
+          <h2 id="chair-title">There is an eighth chair.</h2>
+          <p>Write an answer yourself. JSON is sent as what it means, and anything else as text.</p>
+          <h3>The question on the counter</h3>
+          <p class="chair__question"><code id="chair-question">Python is still on its way. The question comes with it.</code></p>
+          <form id="chair-form">
+            <label for="chair-answer">Your answer</label>
+            <textarea id="chair-answer" rows="3" spellcheck="false" autocomplete="off"></textarea>
+            <button class="button button--main" type="submit">Hand it over</button>
+          </form>
+          <div class="chair__result" id="chair-result" role="status"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="others" id="others" aria-labelledby="others-title">
+      <div class="wrap">
+        <h2 id="others-title">Work is not the only thing that gets forged.</h2>
+        <p class="lede">
+          Coding agents learned Bittensor from v10, so they write calls that v11 never had. And a
+          request can be signed by nobody at all. These check both against the released
+          package, bittensor {{sdk}}.
+        </p>
+
+        <div class="tabs" role="tablist" aria-label="Code and signatures">
+          <button role="tab" id="tab-scan" type="button" aria-selected="true" aria-controls="scan-panel">Made-up code</button>
+          <button role="tab" id="tab-lookup" type="button" aria-selected="false" aria-controls="lookup-panel" tabindex="-1">Made-up names</button>
+          <button role="tab" id="tab-auth" type="button" aria-selected="false" aria-controls="auth-panel" tabindex="-1">Signed requests</button>
         </div>
 
-        <div class="workbench">
-          <div class="workbench__bar">
-            <div class="tabs" role="tablist" aria-label="Playground tools">
-              <button
-                class="tab is-active"
-                role="tab"
-                id="tab-scan"
-                aria-selected="true"
-                aria-controls="scan-panel"
-                data-tab="scan"
-                type="button"
-              >
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                  <path d="M3 7V4a1 1 0 0 1 1-1h3M13 3h3a1 1 0 0 1 1 1v3M17 13v3a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1v-3M4 10h12" />
-                </svg>
-                Check code
-              </button>
-              <button
-                class="tab"
-                role="tab"
-                id="tab-lookup"
-                aria-selected="false"
-                aria-controls="lookup-panel"
-                tabindex="-1"
-                data-tab="lookup"
-                type="button"
-              >
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                  <circle cx="8.5" cy="8.5" r="5" />
-                  <path d="M12.3 12.3 17 17" />
-                </svg>
-                Look up a symbol
-              </button>
-              <button
-                class="tab"
-                role="tab"
-                id="tab-auth"
-                aria-selected="false"
-                aria-controls="auth-panel"
-                tabindex="-1"
-                data-tab="auth"
-                type="button"
-              >
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                  <circle cx="7" cy="10" r="3.2" />
-                  <path d="M10.2 10H17M14 10v3M17 10v2.2" />
-                </svg>
-                btauth/1 inspector
-              </button>
+        <section class="panel scan" id="scan-panel" role="tabpanel" aria-labelledby="tab-scan">
+          <div>
+            <div class="chips" role="group" aria-label="Examples" id="sample-chips"></div>
+            <div class="code-paper" id="code-shell">
+              <div class="code-paper__head">
+                <label for="code-input" id="editor-file">agent.py</label>
+                <span id="line-count">0 lines</span>
+                <label class="file-button">Open a file<input type="file" id="file-input" class="sr-only" accept=".py,.pyi,.txt,.in,.toml,.cfg,.ini,.yaml,.yml,.md,.rst,.sh,.service" /></label>
+              </div>
+              <div class="editor">
+                <div class="editor__gutter" id="line-gutter" aria-hidden="true"></div>
+                <div class="editor__page">
+                  <textarea id="code-input" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="Paste Python, requirements, or a shell script"></textarea>
+                </div>
+              </div>
             </div>
-            <p class="workbench__local">
-              <span class="dot dot--green" aria-hidden="true"></span>
-              <span id="engine-status" role="status">Loading Python engine…</span> · SDK
-              <span id="catalog-sdk">11.3.18</span>
+            <p class="small">Checked as you type. You can drop a file here, up to 200 KB. It stays on this device.</p>
+          </div>
+          <div>
+            <div class="scan__head">
+              <h3>Findings</h3>
+              <p id="scan-summary" aria-live="polite">Checking</p>
+              <button class="button" id="apply-fixes" type="button" hidden>Apply fixes</button>
+              <button class="button" id="copy-report" type="button">Copy as JSON</button>
+            </div>
+            <div class="tally" id="scan-tally"></div>
+            <div id="findings" class="findings" role="region" aria-label="Findings" tabindex="0"></div>
+            <p class="small">
+              This proves that a call is well formed. It does not prove that the call does what you
+              want.
             </p>
           </div>
+        </section>
 
-          <section class="panel" id="scan-panel" role="tabpanel" aria-labelledby="tab-scan">
-            <div class="editor-col">
-              <div class="sample-bar">
-                <span class="sample-bar__label" id="samples-label">Examples</span>
-                <div class="chips" role="group" aria-labelledby="samples-label" id="sample-chips"></div>
-                <span class="sample-bar__spacer"></span>
-                <input
-                  type="file"
-                  id="file-input"
-                  class="sr-only"
-                  accept=".py,.pyi,.txt,.in,.toml,.cfg,.ini,.yaml,.yml,.md,.rst,.sh,.service"
-                />
-                <label class="btn btn--quiet btn--sm" for="file-input">Open file</label>
-              </div>
-
-              <div class="code-shell" id="code-shell">
-                <div class="code-shell__head">
-                  <label class="code-shell__label" for="code-input">Source</label>
-                  <span class="code-shell__name" id="editor-file">agent.py</span>
-                  <span class="code-shell__meta" id="line-count">0 lines</span>
-                </div>
-                <div class="code-editor">
-                  <div class="code-editor__gutter" id="line-gutter" aria-hidden="true"></div>
-                  <textarea
-                    id="code-input"
-                    spellcheck="false"
-                    autocomplete="off"
-                    autocapitalize="off"
-                    wrap="off"
-                    aria-describedby="editor-hint"
-                    placeholder="Paste Python, requirements, or a shell script…"
-                  ></textarea>
-                </div>
-                <div class="code-shell__foot" id="editor-hint">
-                  <span>Checked as you type.</span>
-                  <span>Drop a file here · 200 KB max · stays on this device</span>
-                </div>
-              </div>
+        <section class="panel lookup-panel" id="lookup-panel" role="tabpanel" aria-labelledby="tab-lookup" hidden>
+          <form class="lookup" id="lookup-form">
+            <label for="lookup-input">A name, method, variable or command. Names from v10 work too.</label>
+            <div class="lookup__row">
+              <input id="lookup-input" value="get_balance" autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <button class="button button--main" type="submit">Look it up</button>
             </div>
-
-            <div class="results-col">
-              <div class="results__head">
-                <div>
-                  <h3>Findings</h3>
-                  <p id="scan-summary" aria-live="polite">Scanning…</p>
-                </div>
-                <div class="results__actions">
-                  <button class="btn btn--primary btn--sm" id="apply-fixes" type="button" hidden>
-                    Apply fixes
-                  </button>
-                  <button class="btn btn--quiet btn--sm" id="copy-report" type="button">
-                    Copy JSON
-                  </button>
-                </div>
-              </div>
-              <div class="tally" id="scan-tally"></div>
-              <div id="findings" class="findings" role="region" aria-label="Scan findings" tabindex="0"></div>
-              <p class="results__note">
-                Static analysis: it proves a call is well formed, not that it does what you want.
-                Findings marked “likely” come from a guessed variable type.
-              </p>
+            <div class="chips" role="group" aria-label="Examples">
+              <button class="chip" type="button" data-symbol="get_balance">get_balance</button>
+              <button class="chip" type="button" data-symbol="bt.SetWeights">bt.SetWeights</button>
+              <button class="chip" type="button" data-symbol="client.subnets.metagraph">client.subnets.metagraph</button>
+              <button class="chip" type="button" data-symbol="bt.AddStakes">bt.AddStakes</button>
+              <button class="chip" type="button" data-symbol="BT_SUBTENSOR_NETWORK">BT_SUBTENSOR_NETWORK</button>
+              <button class="chip" type="button" data-symbol="btcli stake transfer">btcli stake transfer</button>
             </div>
-          </section>
+          </form>
+          <div class="lookup__result" id="lookup-result" aria-live="polite">Fetching Python. Your browser only does this once.</div>
+        </section>
 
-          <section class="panel panel--lookup" id="lookup-panel" role="tabpanel" aria-labelledby="tab-lookup" hidden>
-            <form class="lookup" id="lookup-form">
-              <label class="field" for="lookup-input">
-                <span class="field__label">
-                  Name, method, variable or command
-                  <span class="field__hint">v10 names work too</span>
-                </span>
-                <span class="lookup__row">
-                  <input id="lookup-input" value="get_balance" autocomplete="off" autocapitalize="off" spellcheck="false" />
-                  <button class="btn btn--primary" type="submit">Look up</button>
-                </span>
-              </label>
-              <div class="chips" role="group" aria-label="Example lookups">
-                <button class="chip" type="button" data-symbol="get_balance">get_balance</button>
-                <button class="chip" type="button" data-symbol="bt.SetWeights">bt.SetWeights</button>
-                <button class="chip" type="button" data-symbol="client.subnets.metagraph">client.subnets.metagraph</button>
-                <button class="chip" type="button" data-symbol="bt.AddStakes">bt.AddStakes</button>
-                <button class="chip" type="button" data-symbol="BT_SUBTENSOR_NETWORK">BT_SUBTENSOR_NETWORK</button>
-                <button class="chip" type="button" data-symbol="btcli stake transfer">btcli stake transfer</button>
-              </div>
-            </form>
-            <div class="lookup__result" id="lookup-result" aria-live="polite">Loading the engine…</div>
-          </section>
-
-          <section class="panel" id="auth-panel" role="tabpanel" aria-labelledby="tab-auth" hidden>
-            <div class="auth-grid">
-              <div class="auth-form-col">
-                <div class="sample-bar">
-                  <span class="sample-bar__label" id="vectors-label">Official vectors</span>
-                  <div class="chips" role="group" aria-labelledby="vectors-label">
-                    <button class="chip" type="button" data-vector="ed25519">ed25519 golden</button>
-                    <button class="chip" type="button" data-vector="sr25519">sr25519 golden</button>
-                  </div>
-                </div>
-
-                <form class="auth-form" id="auth-form" novalidate>
+        <section class="panel auth" id="auth-panel" role="tabpanel" aria-labelledby="tab-auth" hidden>
+          <div>
+            <div class="chips" role="group" aria-label="Published examples">
+              <button class="chip" type="button" data-vector="ed25519">Published ed25519 example</button>
+              <button class="chip" type="button" data-vector="sr25519">Published sr25519 example</button>
+            </div>
+            <form class="auth-form" id="auth-form" novalidate>
                   <div class="field-row field-row--2">
                     <label class="field">
                       <span class="field__label">HTTP method</span>
@@ -433,252 +299,103 @@
                       spellcheck="false"
                     />
                   </label>
-                  <button class="btn btn--primary" type="submit">Build payload</button>
-                </form>
-
-                <aside class="scope-note" aria-label="Scope of this inspector">
-                  <p>
-                    <strong>What it checks:</strong> the eight-line payload format, SHA-256 of the
-                    raw body, request shape, and exact match against the published golden vectors.
-                  </p>
-                  <p>
-                    <strong>What it doesn’t:</strong> signature verification. That belongs
-                    server-side in <code>bt.http_auth.verify</code>. To attack a running miner, use
-                    <code>subnetready btauth probe</code>.
-                  </p>
-                </aside>
-              </div>
-
-              <div class="payload-col">
-                <div class="payload">
-                  <div class="payload__head">
-                    <div>
-                      <h3>Signed payload</h3>
-                      <p class="payload__sub">8 lines · <code>\n</code> separated · no trailing newline</p>
-                    </div>
-                    <div class="badges" id="auth-badges" aria-live="polite"></div>
-                  </div>
-                  <ol class="payload__lines" id="frame-lines" aria-label="Canonical btauth/1 payload"></ol>
-                  <ul class="payload__issues" id="auth-issues" hidden></ul>
-                  <div class="payload__foot">
-                    <div class="hash-block">
-                      <span class="hash-block__label">SHA-256 of raw body</span>
-                      <code id="body-hash">—</code>
-                      <span class="hash-block__meta" id="body-meta"></span>
-                    </div>
-                    <button class="btn btn--secondary btn--sm" id="copy-payload" type="button">
-                      Copy payload
-                    </button>
-                  </div>
-                </div>
-                <p class="payload-col__src">
-                  Format source:
-                  <a
-                    href="https://www.bittensor.com/docs/guides/signed-requests"
-                    target="_blank"
-                    rel="noopener"
-                    >Bittensor signed-requests guide <span aria-hidden="true">↗</span></a
-                  >
-                </p>
-              </div>
-            </div>
-          </section>
-        </div>
-      </section>
-
-      <section class="section wrap" id="rules" aria-labelledby="rules-title">
-        <div class="section__head">
+              <button class="button button--main" type="submit">Build the payload</button>
+            </form>
+          </div>
           <div>
-            <p class="kicker"><span class="kicker__num">02</span>Rulebook</p>
-            <h2 id="rules-title">Every rule has a receipt.</h2>
-          </div>
-          <p class="section__lede">
-            Names and arguments come from the released package itself; the advice comes from the
-            official guides. The command line, the MCP server and this page share one catalog.
-          </p>
-        </div>
-        <div
-          class="rule-filters"
-          role="group"
-          aria-label="Filter rules by severity"
-          id="rule-filters"
-        ></div>
-        <div class="rule-list" id="rule-list"></div>
-        <p class="rules-foot">
-          Primary source:
-          <a href="https://www.bittensor.com/docs/migration" target="_blank" rel="noopener"
-            >bittensor.com/docs/migration <span aria-hidden="true">↗</span></a
-          >
-          · Checked against bittensor <span data-sdk>11.3.18</span>.
-        </p>
-      </section>
-
-      <section class="cli" id="cli" aria-labelledby="cli-title">
-        <div class="wrap cli__grid">
-          <div class="cli__copy">
-            <p class="kicker kicker--light"><span class="kicker__num">03</span>Command line</p>
-            <h2 id="cli-title">Migrate it. <em>Then prove it.</em></h2>
-            <p class="cli__lede">
-              One command needs no install beyond <code>uv</code>. Checking never imports
-              <code>bittensor</code>, opens a wallet or uses the network, so it is safe in CI.
+            <div class="payload">
+              <div class="payload__head">
+                <h3>What gets signed</h3>
+                <div class="badges" id="auth-badges" aria-live="polite"></div>
+              </div>
+              <ol class="payload__lines" id="frame-lines" aria-label="The eight signed lines"></ol>
+              <ul class="payload__issues" id="auth-issues" hidden></ul>
+              <p class="payload__hash">SHA-256 of the body: <code id="body-hash"></code></p>
+              <p class="small" id="body-meta"></p>
+              <button class="button" id="copy-payload" type="button">Copy the payload</button>
+            </div>
+            <p class="small">
+              Eight lines joined by newlines, with none at the end, as in the
+              <a href="https://www.bittensor.com/docs/guides/signed-requests">signed requests guide</a>.
+              This checks the format and the published examples, not the signature itself. To send a
+              running miner fourteen valid, forged and replayed requests, use
+              <code>subnetready btauth probe</code>.
             </p>
-            <ul class="cli__facts">
-              <li>
-                <code>scan</code>
-                <span>Fails CI on broken code. Text, JSON, SARIF or GitHub annotations.</span>
-              </li>
-              <li>
-                <code>fix</code>
-                <span>Rewrites what is mechanical and keeps only rewrites that verify.</span>
-              </li>
-              <li>
-                <code>init</code>
-                <span>A working v11 subnet, with a script that runs it on a local chain.</span>
-              </li>
-              <li>
-                <code>btauth probe</code>
-                <span>Sends 14 valid, forged and replayed requests to your miner.</span>
-              </li>
-              <li>
-                <code>mcp</code>
-                <span>Lets Claude Code or Cursor check v11 facts instead of guessing.</span>
-              </li>
-            </ul>
-            <div class="cli__actions">
-              <a
-                class="btn btn--paper"
-                href="https://github.com/0xuser64bit/subnetready"
-                target="_blank"
-                rel="noopener"
-              >
-                GitHub repository <span aria-hidden="true">↗</span>
-              </a>
-              <a
-                class="btn btn--outline-light"
-                href="/demo.mp4"
-                target="_blank"
-                rel="noopener"
-              >
-                Watch the demo (1:43)
-              </a>
-            </div>
           </div>
+        </section>
 
-          <div class="terminal" role="group" aria-label="CLI quickstart">
-            <div class="terminal__bar">
-              <span class="terminal__title">terminal</span>
-              <span class="terminal__hint">Python 3.10+ · uv</span>
-            </div>
-            <div class="terminal__body">
-              <div class="cmd">
-                <pre><code><span class="cmd__prompt">$</span> uvx --from \
-    git+https://github.com/0xuser64bit/SubnetReady \
-    subnetready scan .</code></pre>
-                <button class="copy-btn" type="button" data-copy="uvx --from git+https://github.com/0xuser64bit/SubnetReady subnetready scan ." aria-label="Copy scan command">Copy</button>
-              </div>
-              <div class="cmd cmd--out">
-                <pre><code><span class="ts">agent.py</span>
-  18:44  high  bt.SetWeights has no parameter named net_uid
-               → netuid=…
-  20:35  high  bt.AddStake has no parameter named hotkey
-               → hotkey_ss58=…</code></pre>
-              </div>
-              <div class="cmd">
-                <pre><code><span class="terminal__out-label"># .github/workflows/check.yml</span>
-- <span class="tk">uses</span>: <span class="ts">0xuser64bit/SubnetReady@main</span></code></pre>
-                <button class="copy-btn" type="button" data-copy="- uses: 0xuser64bit/SubnetReady@main" aria-label="Copy GitHub Action step">Copy</button>
-              </div>
-              <div class="cmd">
-                <pre><code><span class="terminal__out-label"># for coding agents</span>
-<span class="cmd__prompt">$</span> claude mcp add subnetready -- uvx --from \
-    git+https://github.com/0xuser64bit/SubnetReady \
-    subnetready mcp</code></pre>
-                <button class="copy-btn" type="button" data-copy="claude mcp add subnetready -- uvx --from git+https://github.com/0xuser64bit/SubnetReady subnetready mcp" aria-label="Copy MCP command">Copy</button>
-              </div>
-            </div>
-          </div>
+        <details class="rulebook" id="rules">
+          <summary>Read all {{ruleCount}} rules, with a source for each</summary>
+          <div class="chips" role="group" aria-label="Show only" id="rule-filters"></div>
+          <div class="rule-list" id="rule-list"></div>
+        </details>
+      </div>
+    </section>
+
+    <section class="take" id="take" aria-labelledby="take-title">
+      <div class="wrap take__grid">
+        <div>
+          <h2 id="take-title">Send them to your own subnet.</h2>
+          <p class="lede">
+            The crew runs your file with your project's own Python, so your models and packages are
+            there. It needs <code>uv</code>, and no keys, wallets or network.
+          </p>
+          <h3>What is real here</h3>
+          <p>
+            The forgers are drawn, and the note is not money. The attacks, the scores, the line
+            numbers and the tests come from running your code. The samples were written for this
+            page to show one weakness each.
+          </p>
+          <p>
+            Seven forgers failing proves nothing about the eighth. The value of the note counts one
+            honest miner and one of each forger, and real networks are not that tidy.
+          </p>
+          <p><a href="/demo.mp4">Watch the film</a>, or read <a href="https://github.com/0xuser64bit/subnetready#readme">the README</a>.</p>
         </div>
-      </section>
-    </main>
+        <dl class="commands">
+          <div>
+            <dt>Is the work real?</dt>
+            <dd><pre tabindex="0"><code>uvx --from git+https://github.com/0xuser64bit/SubnetReady subnetready forge my_subnet/task.py</code></pre>
+            <button class="copy" type="button" data-copy="uvx --from git+https://github.com/0xuser64bit/SubnetReady subnetready forge my_subnet/task.py" aria-label="Copy the forge command">Copy</button></dd>
+          </div>
+          <div>
+            <dt>Is the code real?</dt>
+            <dd><pre tabindex="0"><code>uvx --from git+https://github.com/0xuser64bit/SubnetReady subnetready scan .</code></pre>
+            <button class="copy" type="button" data-copy="uvx --from git+https://github.com/0xuser64bit/SubnetReady subnetready scan ." aria-label="Copy the scan command">Copy</button></dd>
+          </div>
+          <div>
+            <dt>Is the signature checked?</dt>
+            <dd><pre tabindex="0"><code>uvx --from "subnetready[live] @ git+https://github.com/0xuser64bit/SubnetReady" subnetready btauth probe --help</code></pre>
+            <button class="copy" type="button" data-copy='uvx --from "subnetready[live] @ git+https://github.com/0xuser64bit/SubnetReady" subnetready btauth probe --help' aria-label="Copy the probe command">Copy</button></dd>
+          </div>
+          <div>
+            <dt>On every pull request</dt>
+            <dd><pre tabindex="0"><code>- uses: 0xuser64bit/SubnetReady@main</code></pre>
+            <button class="copy" type="button" data-copy="- uses: 0xuser64bit/SubnetReady@main" aria-label="Copy the GitHub Action step">Copy</button></dd>
+          </div>
+          <div>
+            <dt>For a coding agent</dt>
+            <dd><pre tabindex="0"><code>claude mcp add subnetready -- uvx --from git+https://github.com/0xuser64bit/SubnetReady subnetready mcp</code></pre>
+            <button class="copy" type="button" data-copy="claude mcp add subnetready -- uvx --from git+https://github.com/0xuser64bit/SubnetReady subnetready mcp" aria-label="Copy the MCP command">Copy</button></dd>
+          </div>
+        </dl>
+      </div>
+    </section>
 
     <footer class="site-footer">
-      <div class="wrap site-footer__top">
-        <div class="site-footer__brand">
-          <a class="brand" href="#top" aria-label="SubnetReady home">
-            <span class="brand__mark" aria-hidden="true">
-              <svg viewBox="0 0 32 32" width="30" height="30">
-                <rect width="32" height="32" rx="8" fill="#191510" />
-                <rect x="7" y="18" width="4" height="7" rx="1" fill="#f4efe6" />
-                <rect x="14" y="13" width="4" height="12" rx="1" fill="#f4efe6" />
-                <rect x="21" y="7" width="4" height="18" rx="1" fill="#e8573a" />
-              </svg>
-            </span>
-            <span class="brand__word">SubnetReady</span>
-          </a>
-          <p>Migrate to Bittensor v11.<br />Then prove the code is real.</p>
-        </div>
-        <nav class="footer-nav" aria-label="Footer">
-          <div>
-            <h3>Product</h3>
-            <ul>
-              <li><a href="#playground">Playground</a></li>
-              <li><a href="#rules">Rulebook</a></li>
-              <li><a href="#cli">Command line</a></li>
-            </ul>
-          </div>
-          <div>
-            <h3>Source</h3>
-            <ul>
-              <li>
-                <a href="https://github.com/0xuser64bit/subnetready" target="_blank" rel="noopener"
-                  >GitHub repository</a
-                >
-              </li>
-              <li>
-                <a
-                  href="https://github.com/0xuser64bit/subnetready#readme"
-                  target="_blank"
-                  rel="noopener"
-                  >README</a
-                >
-              </li>
-              <li>
-                <a
-                  href="https://github.com/0xuser64bit/subnetready/tree/main/docs"
-                  target="_blank"
-                  rel="noopener"
-                  >Documentation</a
-                >
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3>Official docs</h3>
-            <ul>
-              <li>
-                <a href="https://www.bittensor.com/docs/migration" target="_blank" rel="noopener"
-                  >v11 migration guide</a
-                >
-              </li>
-              <li>
-                <a
-                  href="https://www.bittensor.com/docs/guides/signed-requests"
-                  target="_blank"
-                  rel="noopener"
-                  >Signed requests</a
-                >
-              </li>
-            </ul>
-          </div>
-        </nav>
-      </div>
-      <div class="wrap site-footer__bottom">
-        <p>© 2026 SubnetReady · Apache-2.0</p>
-        <p>Independent open-source project · Built for the 2026 Bittensor Global Hackathon</p>
+      <div class="wrap">
+        <p>
+          SubnetReady is independent and open source under Apache 2.0. Built for the 2026 Bittensor
+          Global Hackathon.
+        </p>
+        <p>
+          <a href="https://www.bittensor.com/docs/migration">The official v11 migration guide</a>
+          <a href="https://github.com/0xuser64bit/subnetready/tree/main/docs">How this works</a>
+        </p>
       </div>
     </footer>
 
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="toast" id="toast" role="status"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

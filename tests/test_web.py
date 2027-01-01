@@ -17,8 +17,10 @@ def test_browser_engine_is_the_packaged_engine() -> None:
 
 
 def test_page_shows_the_recorded_sdk() -> None:
+    rules = json.loads((CATALOG / "rules.json").read_text(encoding="utf-8"))
+    assert rules["sdk_version"] == get_surface().version
     page = (CATALOG.parents[1] / "index.html").read_text(encoding="utf-8")
-    assert f"<span data-sdk>{get_surface().version}</span>" in page
+    assert "bittensor {{sdk}}" in page  # Filled in from the same file when the page is built.
 
 
 def test_unknown_addresses_are_not_the_page() -> None:

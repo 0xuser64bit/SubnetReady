@@ -4,6 +4,10 @@ import type {
   EngineResponse,
   Explanation,
   MigrateResult,
+  Progress,
+  SlipResult,
+  VisitEvent,
+  VisitResult,
 } from "./types";
 
 type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void };
@@ -23,7 +27,8 @@ export class Engine {
     return this.failure !== null;
   }
 
-  constructor() {
+  /** `heard` receives each step of a visit while it goes on. */
+  constructor(heard: (event: VisitEvent) => void = () => undefined) {
     this.ready = new Promise((resolve, reject) => {
       // A dead worker answers nothing, so everything that waits for it has to be told.
       const fail = (reason: string): void => {
@@ -36,6 +41,7 @@ export class Engine {
         const message = event.data;
         if (message.type === "ready") return resolve();
         if (message.type === "failed") return fail(message.error);
+        if (message.type === "event") return heard(message.event);
         const waiting = this.pending.get(message.id);
         this.pending.delete(message.id);
         if (message.type === "result") waiting?.resolve(message.value);
@@ -44,19 +50,33 @@ export class Engine {
       this.worker.addEventListener("error", (event) =>
         fail(event.message || "The engine script did not load."),
       );
+      this.stop = (reason) => {
+        this.worker.terminate();
+        fail(reason);
+      };
     });
   }
 
-  private call<T>(kind: EngineRequest["kind"], text: string, name = ""): Promise<T> {
+  /** End the worker, whatever it is doing. Python that loops forever can't be asked to stop. */
+  stop: (reason: string) => void = () => undefined;
+
+  private call<T>(kind: EngineRequest["kind"], text = "", name = "", extra = ""): Promise<T> {
     if (this.failure !== null) return Promise.reject(this.failure);
     const id = (this.next += 1);
     return new Promise<T>((resolve, reject) => {
       this.pending.set(id, { resolve: resolve as Pending["resolve"], reject });
-      this.worker.postMessage({ id, kind, text, name } satisfies EngineRequest);
+      this.worker.postMessage({ id, kind, text, name, extra } satisfies EngineRequest);
     });
   }
 
   check = (text: string, name: string) => this.call<CheckResult>("check", text, name);
   migrate = (text: string, name: string) => this.call<MigrateResult>("migrate", text, name);
   explain = (symbol: string) => this.call<Explanation>("explain", symbol);
+
+  /** Let the crew at a scoring function. Every step arrives through `heard` on the way. */
+  visit = (text: string, name: string, stuck: Record<string, number> = {}) =>
+    this.call<VisitResult>("visit", text, name, JSON.stringify(stuck));
+  engrave = (seconds: number) => this.call<Progress>("engrave", String(seconds));
+  slip = (answer: string) => this.call<SlipResult>("slip", answer);
+  note = () => this.call<string>("note");
 }
