@@ -1,7 +1,8 @@
 # Wild
 
-**Where we are:** phase 6 is done: two passes, both seen running. Next is phase 7: the docs,
-then the full check from a clean checkout.
+**Where we are:** all seven phases are done. It has been seen running in a browser, on a phone-sized
+screen, in a terminal and on a local chain, and the full check passed from fresh clones
+([QA_REPORT.md](QA_REPORT.md)). Going on from here means a third pass: see **Next**.
 
 Branch `wild/counterfeiters`. `main` is untouched.
 
@@ -199,3 +200,15 @@ page, and by the crew's own standards.
   - Burr took the first small bribe and stopped looking, so he missed a scorer that gives the
     whole answer away one letter at a time.
   - Hester reseeded Python's random numbers and left them that way.
+
+## Next
+
+Three ideas that would take it further, in this order.
+
+1. **Forgers who work in pairs.** Everything here judges one answer at a time. Two miners who agree
+   with each other are invisible to it, and consensus scoring is where they live.
+2. **The museum** (11), with holes in place of invented names: everything the crew has ever been
+   paid through, each with the code that paid, the forgery, and the repair. Only with the owners'
+   permission.
+3. **A wanted poster for the eighth.** When somebody beats a dare by hand, their forgery becomes a
+   forger: named, drawn, and sent to everybody's CI.
