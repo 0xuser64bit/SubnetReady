@@ -100,7 +100,10 @@ pretty = true
 show_error_codes = true
 
 [[tool.mypy.overrides]]
-module = ["typer", "rich", "rich.*", "bittensor", "bittensor.*", "tomli"]
+module = [
+    "typer", "rich", "rich.*", "bittensor", "bittensor.*", "tomli",
+    "fastapi", "localnet", "starter_subnet", "starter_subnet.*",  # Only scripts/witness.py.
+]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

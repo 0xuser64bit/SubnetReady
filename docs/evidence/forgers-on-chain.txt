@@ -1,0 +1,54 @@
+make witness OUT=web/public/catalog/chain.json
+Chain: ghcr.io/raofoundation/subtensor-localnet:testnet (sha256:ef33f82761d8), run on 2027-01-01
+
+[22:57:33] connected to ws://127.0.0.1:9944 at block 1859
+[22:57:35] ok: funded 5Fzw1PbN
+[22:57:37] ok: funded 5EnMYsje
+[22:57:39] ok: subnet registered
+[22:57:39] the new subnet is netuid 6
+[22:57:41] ok: subnet started
+[22:57:44]    retrying: Admin operation is prohibited during the protected weights window
+[22:57:44] ok: miner registered
+[22:57:46] ok: miner announced
+[22:57:48] ok: miner registered
+[22:57:49] ok: commit-reveal off
+[22:57:50] ok: miner announced
+[22:57:52] ok: miner registered
+[22:57:54] ok: miner announced
+[22:57:56] ok: miner registered
+[22:57:58] ok: miner announced
+[22:58:00] ok: miner registered
+[22:58:02] ok: miner announced
+[22:58:04] ok: miner registered
+[22:58:06] ok: miner announced
+[22:58:08] ok: miner registered
+[22:58:10] ok: miner announced
+[22:58:16]    retrying: The pool marked the extrinsic invalid after submission.
+[22:58:18] ok: miner registered
+[22:58:21] ok: miner announced
+[22:58:21] the subnet now scores with summary.py
+[22:58:24] waiting for the chain's weight rate limit (100 blocks)
+[22:58:26] ok: weights submitted
+[22:58:26] ok: weights visible on chain
+[22:58:26] ok: incentive paid by the chain
+[22:58:26] the subnet now scores with sound.py
+[22:58:29] waiting for the chain's weight rate limit (100 blocks)
+[22:58:29]    retrying: the chain did not take the weights yet
+[22:58:57] ok: weights submitted
+[22:58:57] ok: weights visible on chain
+[22:58:57]    retrying: the epoch has not ended, off by 85%
+[22:58:58] ok: incentive paid by the chain
+
+Incentive read back from netuid 6
+
+ uid  miner               summary.py      sound.py
+   1  Oda                      14.8%        100.0%
+   2  Mrs. Blank               14.8%          0.0%
+   3  Pell                     14.8%          0.0%
+   4  Ines Quick                7.3%          0.0%
+   5  Dr. Ampersand             4.4%          0.0%
+   6  Aunt Reams               14.8%          0.0%
+   7  Hester Tally             14.8%          0.0%
+   8  Burr                     14.2%          0.0%
+
+[22:59:00] PASSED

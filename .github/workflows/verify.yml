@@ -81,6 +81,8 @@ jobs:
         run: for _ in $(seq 60); do nc -z 127.0.0.1 9944 && exit 0; sleep 1; done; exit 1
       - name: Create a subnet, test it, and run a validation round
         run: make test-starter LOCALNET=1
+      - name: Register the forgers as miners and see who the chain pays
+        run: make witness
 
   action:
     name: The published action

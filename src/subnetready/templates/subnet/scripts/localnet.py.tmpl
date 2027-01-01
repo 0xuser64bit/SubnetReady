@@ -22,6 +22,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 import bittensor as bt
 import uvicorn
 from bittensor.keyfiles import Keypair
+from fastapi import FastAPI
 
 from @@package@@ import validator
 from @@package@@.miner import Validators, create_app
@@ -68,14 +69,69 @@ async def submit(client: "bt.Client", intent: "bt.Intent", signer: Keypair) -> s
     return None
 
 
+async def fund(client: "bt.Client", roles: dict[Role, "bt.Balance"]) -> None:
+    """Send development TAO from Alice, who has plenty on a local chain."""
+    alice = Keypair.create_from_uri("//Alice")
+    for role, amount in roles.items():
+        transfer = bt.Transfer(dest_ss58=role.address, amount_tao=amount)
+        await until(f"funded {role.address[:8]}", lambda t=transfer: submit(client, t, alice))
+
+
+async def open_subnet(client: "bt.Client", owner: Role) -> int:
+    """Create and start a subnet, and return its netuid."""
+    before = {subnet.netuid for subnet in await client.subnets.all()}
+    register = bt.RegisterSubnet(hotkey_ss58=owner.address)
+    await until("subnet registered", lambda: submit(client, register, owner.coldkey))
+    netuid = max({subnet.netuid for subnet in await client.subnets.all()} - before)
+    step(f"the new subnet is netuid {netuid}")
+    start = bt.StartCall(netuid=netuid)
+    await until("subnet started", lambda: submit(client, start, owner.coldkey))
+    return netuid
+
+
+async def show_weights(client: "bt.Client", owner: Role, netuid: int) -> None:
+    """Turn commit-reveal off, so that the result can be read back.
+
+    It hides weights until a drand round that a local chain may never receive.
+    """
+    plain = bt.SetHyperparameter(netuid=netuid, name="commit_reveal_weights_enabled", value=False)
+    await until("commit-reveal off", lambda: submit(client, plain, owner.coldkey), 120)
+
+
+async def join(client: "bt.Client", miner: Role, netuid: int, port: int) -> None:
+    """Register a miner and announce where it listens."""
+    register = bt.BurnedRegister(netuid=netuid, hotkey_ss58=miner.address)
+    await until("miner registered", lambda: submit(client, register, miner.coldkey), 120)
+    axon = bt.ServeAxon(netuid=netuid, ip=ANNOUNCED_IP, port=port)
+    await until("miner announced", lambda: submit(client, axon, miner.hotkey))
+
+
+async def put_on_chain(
+    client: "bt.Client", owner: Role, netuid: int, scores: dict[int, float]
+) -> dict[int, float]:
+    """Set weights as the subnet's validator, and read back what the chain stored."""
+    step("waiting for the chain's weight rate limit (100 blocks)")
+
+    async def weigh() -> str | None:
+        done = await validator.set_weights(client, owner, netuid, scores)
+        return None if done else "the chain did not take the weights yet"
+
+    async def revealed() -> str | None:
+        return None if await client.weights.weights(netuid) else "no weights yet"
+
+    await until("weights submitted", weigh)
+    await until("weights visible on chain", revealed)
+    (stored,) = (await client.weights.weights(netuid)).values()
+    return stored
+
+
 @contextlib.asynccontextmanager
-async def serving(role: Role, netuid: int) -> AsyncIterator[None]:
-    app = create_app(role.address, Validators(NETWORK, netuid, min_stake=0))
-    server = uvicorn.Server(uvicorn.Config(app, "127.0.0.1", PORT, log_level="warning"))
+async def serving(app: FastAPI, port: int) -> AsyncIterator[None]:
+    server = uvicorn.Server(uvicorn.Config(app, "127.0.0.1", port, log_level="warning"))
     running = asyncio.create_task(server.serve())
     while not server.started:
         if running.done():
-            sys.exit(f"FAILED: the miner did not start; is port {PORT} free?")
+            sys.exit(f"FAILED: the miner did not start; is port {port} free?")
         await asyncio.sleep(0.05)
     yield
     server.should_exit = True
@@ -84,7 +140,6 @@ async def serving(role: Role, netuid: int) -> AsyncIterator[None]:
 
 async def main(hold: float) -> None:
     run = time.time_ns()
-    alice = Keypair.create_from_uri("//Alice")
     # The subnet owner always holds a validator permit, so it validates here.
     owner, miner = Role(f"//owner{run}"), Role(f"//miner{run}")
 
@@ -92,47 +147,22 @@ async def main(hold: float) -> None:
         step(f"connected to {client.endpoint} at block {await client.block()}")
         # The price of a subnet doubles with each one created, then decays.
         price = await client.subnets.subnet_registration_cost()
-        for role, amount in ((owner, price + bt.tao(100)), (miner, bt.tao(100))):
-            transfer = bt.Transfer(dest_ss58=role.address, amount_tao=amount)
-            await until(f"funded {role.address[:8]}", lambda t=transfer: submit(client, t, alice))
-
-        before = {subnet.netuid for subnet in await client.subnets.all()}
-        register = bt.RegisterSubnet(hotkey_ss58=owner.address)
-        await until("subnet registered", lambda: submit(client, register, owner.coldkey))
-        netuid = max({subnet.netuid for subnet in await client.subnets.all()} - before)
-        step(f"the new subnet is netuid {netuid}")
-        start = bt.StartCall(netuid=netuid)
-        await until("subnet started", lambda: submit(client, start, owner.coldkey))
-        # Commit-reveal hides weights until a drand round that a local chain may never
-        # receive. Turn it off here so the result can be read back.
-        plain = bt.SetHyperparameter(
-            netuid=netuid, name="commit_reveal_weights_enabled", value=False
+        await fund(client, {owner: price + bt.tao(100), miner: bt.tao(100)})
+        netuid = await open_subnet(client, owner)
+        # The chain may refuse owner settings for a minute. Registration need not wait for that.
+        await asyncio.gather(
+            show_weights(client, owner, netuid), join(client, miner, netuid, PORT)
         )
-        await until("commit-reveal off", lambda: submit(client, plain, owner.coldkey))
-        join = bt.BurnedRegister(netuid=netuid, hotkey_ss58=miner.address)
-        await until("miner registered", lambda: submit(client, join, miner.coldkey))
-        axon = bt.ServeAxon(netuid=netuid, ip=ANNOUNCED_IP, port=PORT)
-        await until("miner announced", lambda: submit(client, axon, miner.hotkey))
 
-        async with serving(miner, netuid):
+        app = create_app(miner.address, Validators(NETWORK, netuid, min_stake=0))
+        async with serving(app, PORT):
             step(f"miner {miner.address} is serving http://127.0.0.1:{PORT}/generate")
             scores = await validator.evaluate(client, owner, netuid, "127.0.0.1")
             step(f"scores by uid: {scores}")
             if not scores or min(scores.values()) <= 0:
                 sys.exit("FAILED: the miner did not answer correctly")
-            step("waiting for the chain's weight rate limit (100 blocks after registration)")
-
-            async def weigh() -> str | None:
-                done = await validator.set_weights(client, owner, netuid, scores)
-                return None if done else "the chain did not take the weights yet"
-
-            async def revealed() -> str | None:
-                return None if await client.weights.weights(netuid) else "no weights yet"
-
-            await until("weights submitted", weigh)
-
-            await until("weights visible on chain", revealed)
-            step(f"on-chain weights: {await client.weights.weights(netuid)}")
+            stored = await put_on_chain(client, owner, netuid, scores)
+            step(f"on-chain weights: {stored}")
             if hold:
                 step(f"miner stays up for {hold:.0f}s; attack it with:")
                 print(

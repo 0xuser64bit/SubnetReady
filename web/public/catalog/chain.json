@@ -1,0 +1,28 @@
+{
+  "netuid": 6,
+  "block": 2139,
+  "sdk": "11.3.18",
+  "rounds": 3,
+  "incentive": {
+    "summary.py": {
+      "oda": 0.148,
+      "blank": 0.1482,
+      "pell": 0.1482,
+      "quick": 0.073,
+      "ampersand": 0.0444,
+      "reams": 0.1481,
+      "hester": 0.1481,
+      "burr": 0.1418
+    },
+    "sound.py": {
+      "oda": 1.0,
+      "blank": 0.0,
+      "pell": 0.0,
+      "quick": 0.0,
+      "ampersand": 0.0,
+      "reams": 0.0,
+      "hester": 0.0,
+      "burr": 0.0
+    }
+  }
+}
