@@ -13,6 +13,7 @@ from typing import Any
 
 import subnetready
 from subnetready.domain.forge.crew import get_crew
+from subnetready.domain.forge.draft import draft
 from subnetready.infrastructure.scan import ConfigError, read_settings
 
 LOADING_SECONDS = 300.0
@@ -117,6 +118,21 @@ def find_till(path: Path) -> Place:
     return Place(path, root, ".".join(parts))
 
 
+def write_draft(place: Place, target: Path, score: str | None) -> None:
+    """Write a till around the scoring function in a file, which is read and not run."""
+    try:
+        text = draft(place.path.read_text(encoding="utf-8"), place.module, target.name, score=score)
+    except (SyntaxError, ValueError) as error:
+        msg = f"{place.path.name}: {error}"
+        raise ForgeError(msg) from error
+    try:
+        with target.open("x", encoding="utf-8") as file:  # Never over somebody's work.
+            file.write(text)
+    except OSError as error:
+        msg = f"cannot write {target}: {error.strerror}"
+        raise ForgeError(msg) from error
+
+
 def find_python(start: Path) -> Path:
     """Return the project's own Python: a nearby ``.venv``, the active one, or this one."""
     inside = Path("Scripts/python.exe") if os.name == "nt" else Path("bin/python")
@@ -165,6 +181,12 @@ def _one_visit(
                 msg = (
                     f"{order.place.path.name} could not be loaded: {event['message']}\n"
                     f"It was run with {order.python}. Name another with --python."
+                )
+                raise ForgeError(msg)
+            if kind == "missing":
+                msg = (
+                    f"{event['message']}\nIf that is not the place for it, add --draft till.py to "
+                    "have a file written around your scoring function, for you to fill in."
                 )
                 raise ForgeError(msg)
             if kind == "error":
@@ -245,4 +267,5 @@ __all__ = [
     "find_till",
     "load_forge_config",
     "send_the_crew",
+    "write_draft",
 ]

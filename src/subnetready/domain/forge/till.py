@@ -44,6 +44,10 @@ class TillError(ValueError):
     """The file cannot be used as a till. The message says what is missing."""
 
 
+class MissingPart(TillError):
+    """The file scores answers, but cannot ask or answer a question."""
+
+
 class Outcome(str, Enum):
     """What one answer did to the scoring function."""
 
@@ -232,7 +236,7 @@ def open_till(
     ):
         if found[part] is None:
             msg = f"{name} has no {part}(). Add one that {purpose}."
-            raise TillError(msg)
+            raise MissingPart(msg)
     new_challenge, solve = found["new_challenge"], found["solve"]
     assert new_challenge is not None and solve is not None
     return Till(
@@ -271,6 +275,11 @@ def _line_of(function: Callable[..., Any], scorer: Callable[..., Any], source: s
     return line if 0 < line <= len(split_lines(source)) else None
 
 
+def role_of(parameter: str) -> str:
+    """Return what a parameter of a scoring function stands for, or an empty string."""
+    return next((role for role, names in _ROLES.items() if parameter.lower() in names), "")
+
+
 def _bind(function: Callable[..., Any], name: str) -> tuple[tuple[str, str], ...]:
     """Match each parameter to what it means. A leading ``*`` marks one passed by keyword."""
     roles: list[tuple[str, str]] = []
@@ -279,7 +288,7 @@ def _bind(function: Callable[..., Any], name: str) -> tuple[tuple[str, str], ...
     for parameter in inspect.signature(function).parameters.values():
         if parameter.kind in (parameter.VAR_POSITIONAL, parameter.VAR_KEYWORD):
             continue
-        role = next((r for r, names in _ROLES.items() if parameter.name.lower() in names), "")
+        role = role_of(parameter.name)
         by_keyword = by_keyword or parameter.kind is parameter.KEYWORD_ONLY
         if not role and parameter.default is not parameter.empty:
             by_keyword = True  # It keeps its default, so what follows cannot go by position.
@@ -304,4 +313,14 @@ def _bind(function: Callable[..., Any], name: str) -> tuple[tuple[str, str], ...
     return tuple(roles)
 
 
-__all__ = ["Exhibit", "Outcome", "Payment", "Till", "TillError", "finish", "open_till", "wire"]
+__all__ = [
+    "Exhibit",
+    "MissingPart",
+    "Outcome",
+    "Payment",
+    "Till",
+    "TillError",
+    "finish",
+    "open_till",
+    "wire",
+]

@@ -16,7 +16,7 @@ from collections.abc import Callable
 from typing import Any
 
 from subnetready.domain.forge.session import Session
-from subnetready.domain.forge.till import Till, TillError, open_till
+from subnetready.domain.forge.till import MissingPart, Till, TillError, open_till
 
 SLICE = 0.5
 
@@ -36,6 +36,8 @@ def main() -> None:
 
     try:
         _work(order, tell)
+    except MissingPart as error:
+        tell({"type": "missing", "message": str(error)})
     except TillError as error:
         tell({"type": "error", "message": str(error)})
     except BaseException as error:  # The project's own failure, which the user has to see.

@@ -21,6 +21,7 @@ from subnetready.infrastructure.forge import (
     find_till,
     load_forge_config,
     send_the_crew,
+    write_draft,
 )
 from subnetready.infrastructure.scan import ConfigError
 
@@ -54,6 +55,10 @@ TestsOpt = Annotated[
 ]
 NoteOpt = Annotated[
     Path | None, typer.Option("--note", help="Print the banknote this till deserves, as SVG.")
+]
+DraftOpt = Annotated[
+    Path | None,
+    typer.Option("--draft", help="Run nothing. Write a till around your scoring function."),
 ]
 SummaryOpt = Annotated[
     Path | None, typer.Option("--summary", help="Also write the account as Markdown.")
@@ -101,6 +106,7 @@ def register(app: typer.Typer) -> None:
         write_tests: TestsOpt = None,
         note: NoteOpt = None,
         summary: SummaryOpt = None,
+        draft: DraftOpt = None,
         errors_score_zero: ZeroOpt = None,
         show_output: OutputOpt = False,
         output: FormatOpt = ForgeFormat.TEXT,
@@ -122,6 +128,14 @@ def register(app: typer.Typer) -> None:
                 msg = f"--allow: nobody called {unknown[0]}. The crew: {', '.join(get_crew())}"
                 raise typer.BadParameter(msg)
             place = find_till(path)
+            if draft is not None:
+                write_draft(place, draft, score or config.score)
+                Console().print(
+                    f"Wrote {escape(str(draft))}. Fill in what is empty, then run: "
+                    f"subnetready forge {escape(str(draft))}",
+                    soft_wrap=True,
+                )
+                return
             order = Order(
                 place=place,
                 python=python or find_python(place.path.parent),
