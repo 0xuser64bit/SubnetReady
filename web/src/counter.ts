@@ -64,6 +64,7 @@ export class Counter {
   private readonly runButton = el<HTMLButtonElement>("run");
 
   private engine: Engine | null = null;
+  private quiet: Promise<void> = Promise.resolve();
   private python: "asleep" | "waking" | "ready" = "asleep";
   private till: Till | null;
   private name: string;
@@ -138,7 +139,7 @@ export class Counter {
         this.say("This visit was recorded earlier. Python is still on its way to your browser.");
         await this.replay(recorded);
         this.finish(recorded.account);
-        void this.openQuietly(recorded, sitting);
+        this.quiet = this.openQuietly(recorded, sitting);
       } else {
         const started = performance.now();
         const account = await this.live(this.code.value);
@@ -581,7 +582,13 @@ export class Counter {
 
   private async saveNote(): Promise<void> {
     if (this.python !== "ready") {
-      showToast("The press runs on Python, which is still on its way.");
+      showToast("The press runs on Python, which is still loading. It will save by itself.");
+    }
+    const { sitting } = this;
+    await this.quiet;
+    if (sitting !== this.sitting) return;
+    if (this.python !== "ready") {
+      showToast("Python could not be loaded here, so there is no press.");
       return;
     }
     const svg = await this.wake().note();

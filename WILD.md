@@ -1,8 +1,8 @@
 # Wild
 
-**Where we are:** phase 5 is built and has been seen running: the forgers, the banknote,
-`subnetready forge` with `--draft`, the page, the Action, the starter, and the crew as real
-miners on a local chain. Next: two passes of judging and fixing, a new film, the docs.
+**Where we are:** phase 5 is built and pass one is done; everything has been seen running.
+Next: pass two (the terminal gets its note, a till can be sent to somebody as a dare, the
+probe's fourteen requests become fourteen signatures), a new film, the docs, the full check.
 
 Branch `wild/counterfeiters`. `main` is untouched.
 
@@ -155,4 +155,22 @@ These protect people, so they stay.
 
 ## Passes
 
-None yet.
+### One
+
+Judged as a hackathon judge, a subnet owner, a security engineer, somebody on a phone, and
+whoever has to maintain this.
+
+- **Most ordinary, and what each became**
+  1. The confessions looked like lint findings. Now each is a typed sheet, signed by hand, with
+     the same thumbprint the ultraviolet lamp finds on the note.
+  2. The code checker still spoke like the old product. It now belongs to Vernon Ten, who is
+     v10 of the SDK, retired, and the man every coding agent learned from. He comments on
+     whatever it finds.
+  3. The best evidence, a real chain paying the crew, was in a log. It is now a banknote torn
+     into the shares the chain gave out, and changing only the scoring file puts it back together.
+- **Worth recording:** the seven slivers squeezing out of the note while the honest miner's
+  piece grows into the whole of it. `artifacts/wild/pass-1-the-chain-paid-them.png`
+- **Dull, and cut:** the severity tally, the second introduction to the code checker, and a
+  toast that told you to come back later. The note now saves itself when Python arrives.
+- **Broken, and fixed:** the button did nothing at first, because the banknote drawn into the
+  page already had an element with that id. A test now looks for that.
