@@ -169,9 +169,12 @@ export type SlipResult =
     }
   | { failed: string };
 
+/** Oda's repair: the whole new text, and whom each check in it stops. */
+export type MendResult = { text: string; checks: string[] } | { failed: string };
+
 export interface EngineRequest {
   id: number;
-  kind: "check" | "migrate" | "explain" | "visit" | "engrave" | "slip" | "note";
+  kind: "check" | "migrate" | "explain" | "visit" | "engrave" | "slip" | "note" | "mend";
   text: string;
   name: string;
   extra: string;

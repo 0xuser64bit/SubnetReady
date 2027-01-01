@@ -215,6 +215,32 @@ def test_the_crew_comes_back_together_to_a_till_that_counts_votes(page: Page, ur
     expect(page.locator(".forger__says").first).to_contain_text("It read the page")
 
 
+def test_oda_mends_what_a_check_can_and_takes_it_back(page: Page, url: str) -> None:
+    page.goto(url)
+    visit(page)
+    before = page.locator("#code").input_value()
+    page.click("#mend")  # Python may still be on its way. She waits for it.
+    expect(page.locator("#mending")).to_contain_text("The note was worth", timeout=90_000)
+    worth, now = re.findall(r"\d+", page.locator("#mending").inner_text())[-2:]
+    assert int(now) > int(worth)
+    expect(page.locator("#note .value")).to_have_text(now)
+    assert "@only_work\ndef score(" in page.locator("#code").input_value()
+    expect(page.locator("#marks .is-mended")).to_have_count(1)
+    expect(page.locator("#statement-blank")).to_have_count(0)
+    page.click("#mend")
+    assert page.locator("#code").input_value() == before
+    expect(page.locator("#mending")).to_be_hidden()
+
+
+def test_oda_says_when_a_check_would_only_hide_the_hole(page: Page, url: str) -> None:
+    page.goto(url)
+    page.click('[data-till="votes"]')
+    visit(page)
+    page.click("#mend")
+    expect(page.locator("#mending")).to_contain_text("Oda left it as it is.", timeout=60_000)
+    assert "only_work" not in page.locator("#code").input_value()
+
+
 def test_an_early_click_on_a_dare_robs_the_dare(page: Page, url: str) -> None:
     held: list[Route] = []
     page.route("**/catalog/tills.json", held.append)

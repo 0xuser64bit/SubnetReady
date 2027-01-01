@@ -21,6 +21,8 @@ def run(kind, text, name, extra):
         return booth.slip(text)
     if kind == "note":
         return booth.note()
+    if kind == "mend":
+        return booth.mend()
     if kind == "check":
         return json.dumps(check_source(text, name))
     if kind == "migrate":

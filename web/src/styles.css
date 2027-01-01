@@ -628,6 +628,10 @@ h1 {
   height: var(--row);
   background: #f6c9c5;
 }
+.editor__marks .is-mended {
+  height: calc(var(--lines) * var(--row));
+  background: #d7e6f4;
+}
 /* The punches lie over the code, which may be wider than the page, on paper of their own. */
 .editor__punches {
   pointer-events: none;
@@ -676,6 +680,12 @@ h1 {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 20px;
+}
+.mending {
+  max-width: 38em;
+  margin-top: 16px;
+  padding-left: 14px;
+  border-left: 4px solid var(--blue);
 }
 .statements {
   margin-top: 28px;

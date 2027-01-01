@@ -3,6 +3,7 @@ import type {
   EngineRequest,
   EngineResponse,
   Explanation,
+  MendResult,
   MigrateResult,
   Progress,
   SlipResult,
@@ -76,5 +77,7 @@ export class Engine {
     this.call<VisitResult>("visit", text, name, JSON.stringify(stuck));
   engrave = (seconds: number) => this.call<Progress>("engrave", String(seconds));
   slip = (answer: string) => this.call<SlipResult>("slip", answer);
+  /** Close what checks can close in the code of the last visit. */
+  mend = () => this.call<MendResult>("mend");
   note = () => this.call<string>("note");
 }

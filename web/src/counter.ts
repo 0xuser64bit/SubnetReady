@@ -57,6 +57,15 @@ def score(challenge, answer):
 /** Who signs for the whole crew. */
 const SPOKESMEN = ["quick", "ampersand", "blank"];
 
+/** What to go back to when somebody does not want the repair. */
+interface Repair {
+  till: Till | null;
+  name: string;
+  text: string;
+  before: number;
+  checks: number;
+}
+
 const wait = (ms: number): Promise<void> => new Promise((done) => window.setTimeout(done, ms));
 const face = (id: string): string =>
   `<svg viewBox="0 0 184 232" aria-hidden="true"><use href="/crew/${id}-small.svg#p" /></svg>`;
@@ -77,6 +86,7 @@ export class Counter {
   private till: Till | null;
   private name: string;
   private account: Account | null = null;
+  private repair: Repair | null = null;
   private sitting = 0;
   private busy = false;
   private hurry = false;
@@ -197,29 +207,30 @@ export class Counter {
         throw new Error(`${errorText(error)} Press the button to try again.`);
       });
       if (attempt === 0) this.say("The crew is at your window.");
-      this.lastHeard = performance.now();
-      let stalled = false;
-      const watchdog = window.setInterval(() => {
-        if (performance.now() - this.lastHeard < STALL_MS) return;
-        stalled = true;
-        engine.stop("The scoring function never came back.");
-      }, 500);
       try {
-        const result: VisitResult = await engine.visit(source, this.name, stuck);
+        const result: VisitResult = await this.watched(engine, engine.visit(source, this.name, stuck));
         if ("failed" in result) throw new Error(result.failed);
         el("chair-question").textContent = result.question;
         return result.account;
       } catch (error) {
-        if (!stalled || this.lastNote === "" || this.lastNote in stuck) throw error;
+        if (!engine.unavailable || this.lastNote === "" || this.lastNote in stuck) throw error;
         stuck[this.lastNote] = STALL_MS / 1000;
         this.say(
           `The scoring never came back from ${this.lastNote}. There is a new teller at the window.`,
         );
-      } finally {
-        window.clearInterval(watchdog);
       }
     }
     throw new Error("The scoring function keeps freezing, so the visit could not be finished.");
+  }
+
+  /** Wait for something that runs the visitor's code, and end it when it goes silent. */
+  private async watched<T>(engine: Engine, work: Promise<T>): Promise<T> {
+    this.lastHeard = performance.now();
+    const watchdog = window.setInterval(() => {
+      if (performance.now() - this.lastHeard < STALL_MS) return;
+      engine.stop("The scoring function never came back.");
+    }, 500);
+    return work.finally(() => window.clearInterval(watchdog));
   }
 
   /** After a recorded visit, repeat it for real, so that Burr and the chair have a till. */
@@ -337,6 +348,7 @@ export class Counter {
     );
     el("statements").replaceChildren();
     el("evidence").hidden = true;
+    this.tell("");
     return this.sitting;
   }
 
@@ -420,6 +432,73 @@ export class Counter {
     el("save-tests").hidden = count === 0 || this.dared;
     el("copy-tests").hidden = count === 0 || this.dared;
     el("evidence").hidden = false;
+    this.showMending(account);
+  }
+
+  // -- Oda's repair -------------------------------------------------------------------------
+
+  private showMending(account: Account): void {
+    const button = el<HTMLButtonElement>("mend");
+    const { repair } = this;
+    button.textContent = repair === null ? "Let Oda mend it" : "Undo the repair";
+    button.classList.toggle("button--main", repair === null);
+    el("save-tests").classList.toggle("button--main", repair !== null);
+    button.hidden = this.dared || (repair === null && (account.sound || account.honest.pay <= 0));
+    if (repair === null) return;
+    const checks = repair.checks === 1 ? "one check" : `${repair.checks} checks`;
+    const left = account.sound ? "" : " What is left is a question of judgment, and that is yours.";
+    this.tell(
+      `Oda put ${checks} in front of your scoring and changed nothing else. ` +
+        `The note was worth ${repair.before} and is now worth ${account.face_value}.${left}`,
+    );
+  }
+
+  private tell(text: string): void {
+    el("mending").textContent = text;
+    el("mending").hidden = text === "";
+  }
+
+  /** Close what checks can close, put the result in the editor, and send the crew back in. */
+  private async mend(): Promise<void> {
+    if (this.busy) return;
+    if (this.repair !== null) return this.unmend(this.repair);
+    const button = el<HTMLButtonElement>("mend");
+    const { sitting, account } = this;
+    if (account === null) return;
+    button.disabled = true;
+    this.tell(
+      this.python === "ready"
+        ? "Oda is reading your scoring, and trying each check on honest answers first."
+        : "Oda needs Python, which is still on its way. She starts as soon as it is here.",
+    );
+    try {
+      await this.quiet;
+      const engine = this.wake();
+      await engine.ready;
+      this.deaf = true;
+      const result = await this.watched(engine, engine.mend());
+      if (sitting !== this.sitting) return;
+      if ("failed" in result) return this.tell(`Oda left it as it is. ${result.failed}`);
+      const { till, name } = this;
+      const repair = { till, name, text: this.code.value };
+      this.choose(null, false);
+      this.rename(name);
+      this.write(result.text);
+      this.repair = { ...repair, before: account.face_value, checks: result.checks.length };
+      this.deaf = false;
+      void this.run();
+    } catch (error) {
+      if (sitting === this.sitting) this.tell(`Oda left it as it is. ${errorText(error)}`);
+    } finally {
+      this.deaf = false;
+      button.disabled = false;
+    }
+  }
+
+  private unmend({ till, name, text }: Repair): void {
+    this.choose(till, false);
+    this.rename(name);
+    this.write(text);
   }
 
   private showVerdict(title: string, body: string): void {
@@ -471,6 +550,7 @@ export class Counter {
     code.addEventListener("input", () => {
       if (this.till !== null && code.value !== this.till.text) this.choose(null, false);
       else if (this.account !== null) this.clear();
+      this.repair = null; // What is typed over a repair is no longer hers to take back.
       this.drawGutter();
     });
     el<HTMLInputElement>("till-file").addEventListener("change", (event) => {
@@ -532,7 +612,7 @@ export class Counter {
     }
     const on = (line: number, inside = ""): string =>
       `<div style="--line:${line - 1}">${inside}</div>`;
-    el("marks").innerHTML = [...who.keys()].map((line) => on(line)).join("");
+    el("marks").innerHTML = this.mendedLines() + [...who.keys()].map((line) => on(line)).join("");
     // The line is punched as the note is, so that you can tell who was there.
     el("punches").innerHTML = [...who]
       .map(([line, turns]) => {
@@ -546,6 +626,16 @@ export class Counter {
     this.drawGutter(who);
     const first = Math.min(...who.keys());
     if (Number.isFinite(first)) this.reveal(first);
+  }
+
+  /** Mark what Oda wrote, from her function down to the line that puts it to use. */
+  private mendedLines(): string {
+    if (this.repair === null) return "";
+    const lines = this.code.value.split("\n");
+    const first = lines.findIndex((line) => line.startsWith("def only_work("));
+    const last = lines.findIndex((line) => line.startsWith("@only_work"));
+    if (first < 0 || last < first) return "";
+    return `<div class="is-mended" style="--line:${first};--lines:${last - first + 1}"></div>`;
   }
 
   private reveal(line: number): void {
@@ -568,6 +658,7 @@ export class Counter {
 
   private choose(till: Till | null, replace: boolean): void {
     this.till = till;
+    this.repair = null;
     if (this.dared && (till !== null || replace)) this.setDared(false);
     if (isDare(location.hash)) history.replaceState(null, "", location.pathname);
     for (const button of document.querySelectorAll<HTMLElement>("[data-till]")) {
@@ -626,6 +717,7 @@ export class Counter {
       download("test_forgers.py", this.account.tests, "text/x-python");
       showToast("Saved test_forgers.py. Every test in it fails until you fix the hole.");
     });
+    el("mend").addEventListener("click", () => void this.mend());
     const copy = el<HTMLButtonElement>("copy-tests");
     copy.addEventListener("click", () => void copyFrom(copy, this.account?.tests ?? ""));
     el("save-note").addEventListener("click", () => void this.saveNote());
