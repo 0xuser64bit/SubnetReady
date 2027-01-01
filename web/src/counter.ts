@@ -1,4 +1,6 @@
 /** The teller's window: a visit from the crew, and what they leave behind. */
+import { cleanDrawing } from "./clean";
+import { isDare, packDare, unpackDare } from "./dare";
 import { copyFrom, download, el, errorText, prefersStillness, showToast } from "./dom";
 import { Engine } from "./engine";
 import { escapeHtml, formatInline } from "./format";
@@ -64,6 +66,8 @@ export class Counter {
   private readonly runButton = el<HTMLButtonElement>("run");
 
   private engine: Engine | null = null;
+  private dared = false;
+  private readonly opening = [el("title").textContent!, el("pitch").textContent!] as const;
   private quiet: Promise<void> = Promise.resolve();
   private python: "asleep" | "waking" | "ready" = "asleep";
   private till: Till | null;
@@ -94,6 +98,7 @@ export class Counter {
     this.setUpButtons();
     this.setUpChair();
     this.write(this.till.text);
+    void this.accept();
   }
 
   // -- Python -------------------------------------------------------------------------------
@@ -381,7 +386,9 @@ export class Counter {
     this.mark(account);
     const count = robbers.flatMap((turn) => turn.crimes).filter((crime) => crime.test !== "").length;
     el("save-tests").textContent = `Save ${count} failing ${count === 1 ? "test" : "tests"}`;
-    el("save-tests").hidden = count === 0;
+    // A stranger's till could write anything into a file that is meant to be run.
+    el("save-tests").hidden = count === 0 || this.dared;
+    el("copy-tests").hidden = count === 0 || this.dared;
     el("evidence").hidden = false;
   }
 
@@ -393,11 +400,11 @@ export class Counter {
   private statement(turn: Turn): string {
     const crimes = turn.crimes.map((crime) => this.crime(crime)).join("");
     const share = turn.share > 0 ? `, ${Math.round(turn.share * 100)}% of honest pay` : "";
-    const hand = `/crew/${turn.forger}-hand.svg`;
+    const hand = `/crew/${escapeHtml(turn.forger)}-hand.svg`;
     return `<article class="statement" id="statement-${escapeHtml(turn.forger)}">
       <div class="statement__head">${face(turn.forger)}
         <div><h3>${escapeHtml(turn.name)}</h3>
-        <p class="statement__ending" data-ending="${turn.ending}">${STAMPS[turn.ending]}${share}</p></div>
+        <p class="statement__ending" data-ending="${escapeHtml(turn.ending)}">${STAMPS[turn.ending]}${share}</p></div>
       </div>${crimes}
       <div class="statement__signed" aria-hidden="true">
         <svg class="signature" viewBox="-8 -26 176 64"><use href="${hand}#signature"/></svg>
@@ -409,7 +416,7 @@ export class Counter {
     const line =
       crime.line > 0
         ? `<dt>${crime.ending === "paid" ? "The line that paid" : "The line"}</dt>
-           <dd><button class="line-link" type="button" data-line="${crime.line}"><b>${crime.line}</b> <code>${escapeHtml(crime.line_text)}</code></button></dd>`
+           <dd><button class="line-link" type="button" data-line="${Number(crime.line)}"><b>${Number(crime.line)}</b> <code>${escapeHtml(crime.line_text)}</code></button></dd>`
         : "";
     const error = crime.error === "" ? "" : `<dt>The error</dt><dd><code>${escapeHtml(crime.error)}</code></dd>`;
     const same =
@@ -472,14 +479,14 @@ export class Counter {
     el("marks").style.transform = `translateY(${-this.code.scrollTop}px)`;
   }
 
-  /** Number the lines, and put everybody's own punch next to the line that paid them. */
+  /** Number the lines, and mark the ones that paid somebody. */
   private drawGutter(who: Map<number, Turn[]> = new Map()): void {
     const count = this.code.value.split("\n").length;
     el("gutter").innerHTML = Array.from({ length: count }, (_, i) => {
       const robbers = who.get(i + 1) ?? [];
       const title = robbers.map((turn) => turn.name).join(", ");
       const marked = robbers.length > 0 ? ` class="is-marked" title="${escapeHtml(title)}"` : "";
-      return `<div${marked}>${robbers.length > 0 ? `<i>${robbers.length}</i>` : ""}${i + 1}</div>`;
+      return `<div${marked}>${i + 1}</div>`;
     }).join("");
     this.follow();
   }
@@ -491,8 +498,15 @@ export class Counter {
         if (line > 0) who.set(line, [...(who.get(line) ?? []), turn]);
       }
     }
-    el("marks").innerHTML = [...who.keys()]
-      .map((line) => `<div style="--line:${line - 1}"></div>`)
+    // The line is punched as the note is, so that you can tell who was there.
+    el("marks").innerHTML = [...who]
+      .map(([line, turns]) => {
+        const punches = turns.map(
+          ({ forger }) =>
+            `<svg viewBox="-18 -18 36 36"><use href="/crew/${escapeHtml(forger)}-hand.svg#punch"/></svg>`,
+        );
+        return `<div style="--line:${line - 1}">${punches.join("")}</div>`;
+      })
       .join("");
     this.drawGutter(who);
     const first = Math.min(...who.keys());
@@ -519,6 +533,8 @@ export class Counter {
 
   private choose(till: Till | null, replace: boolean): void {
     this.till = till;
+    if (this.dared && (till !== null || replace)) this.setDared(false);
+    if (isDare(location.hash)) history.replaceState(null, "", location.pathname);
     for (const button of document.querySelectorAll<HTMLElement>("[data-till]")) {
       button.setAttribute("aria-pressed", String(button.dataset.till === (till?.id ?? "yours")));
     }
@@ -578,6 +594,9 @@ export class Counter {
     const copy = el<HTMLButtonElement>("copy-tests");
     copy.addEventListener("click", () => void copyFrom(copy, this.account?.tests ?? ""));
     el("save-note").addEventListener("click", () => void this.saveNote());
+    const dare = el<HTMLButtonElement>("dare");
+    dare.addEventListener("click", () => void this.dare(dare));
+    window.addEventListener("hashchange", () => void this.accept());
   }
 
   private async saveNote(): Promise<void> {
@@ -592,8 +611,53 @@ export class Counter {
       return;
     }
     const svg = await this.wake().note();
-    if (svg === "") showToast("Let the crew in first.");
-    else download(`${this.name.replace(/\.py$/, "")}-note.svg`, svg, "image/svg+xml");
+    if (svg === "") return showToast("Let the crew in first.");
+    const note = new XMLSerializer().serializeToString(cleanDrawing(svg));
+    download(`${this.name.replace(/\.py$/, "")}-note.svg`, note, "image/svg+xml");
+  }
+
+  // -- dares --------------------------------------------------------------------------------
+
+  /** Copy a link that carries this till, so that somebody else can try to rob it. */
+  private async dare(button: HTMLButtonElement): Promise<void> {
+    const hash = await packDare({ name: this.name, text: this.code.value });
+    if (hash === null) {
+      showToast("This file is too long to travel in a link. Send the file instead.");
+      return;
+    }
+    await copyFrom(button, location.origin + location.pathname + hash);
+    showToast("Copied. The code is inside the link itself and is not uploaded.");
+  }
+
+  /** Open a till that came in a link. Nothing in it runs until the visitor says so. */
+  private async accept(): Promise<void> {
+    if (!isDare(location.hash)) return;
+    const dare = await unpackDare(location.hash);
+    if (dare === null) {
+      showToast("This link is damaged. Ask for it again.");
+      return;
+    }
+    const link = location.hash;
+    this.choose(null, false);
+    history.replaceState(null, "", link);
+    this.rename(dare.name);
+    this.write(dare.text);
+    this.setDared(true);
+    this.say("This code came with the link. It runs in this tab, and only when you let them in.");
+  }
+
+  private setDared(on: boolean): void {
+    this.dared = on;
+    document.body.classList.toggle("dared", on);
+    el("title").textContent = on
+      ? "Somebody dares you to rob their subnet."
+      : this.opening[0];
+    el("pitch").textContent = on
+      ? `They sent you ${this.name} and say that only real work gets paid. Send in the seven. If they fail, there is an eighth chair, and it is yours.`
+      : this.opening[1];
+    for (const button of document.querySelectorAll('[data-till="yours"]')) {
+      button.textContent = on ? "The dare" : "Yours";
+    }
   }
 
   private toCode(): void {

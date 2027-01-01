@@ -564,18 +564,6 @@ h1 {
   color: var(--red);
   font-weight: 700;
 }
-.editor__gutter i {
-  display: grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--red);
-  color: #fff;
-  font-size: 0.78rem;
-  font-style: normal;
-  line-height: 1;
-}
 .editor__page {
   position: relative;
   overflow: hidden;
@@ -589,7 +577,17 @@ h1 {
   top: calc(var(--line) * var(--row));
   width: 100%;
   height: var(--row);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  padding-right: 8px;
   background: #f6c9c5;
+}
+.editor__marks svg {
+  width: 15px;
+  flex: none;
+  fill: var(--ink);
 }
 .editor textarea {
   position: absolute;

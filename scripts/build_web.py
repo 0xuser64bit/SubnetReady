@@ -20,7 +20,7 @@ from unittest.mock import patch
 from subnetready.domain.catalog import get_rules
 from subnetready.domain.forge.crew import get_people
 from subnetready.domain.forge.engraving import HEIGHT, WIDTH, portrait
-from subnetready.domain.forge.note import banknote, ground, hand, plate
+from subnetready.domain.forge.note import PUNCHES, banknote, ground, hand, plate
 from subnetready.domain.forge.session import Session, open_text
 from subnetready.domain.mcp import check_source
 from subnetready.domain.surface import get_surface
@@ -109,7 +109,13 @@ def portraits() -> dict[str, str]:
         files[f"crew/{name}-hand.svg"] = (
             '<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor">'
             f'<path id="signature" d="{marks["signature"]}"/>'
-            f'<path id="thumb" d="{marks["thumb"]}"/></svg>\n'
+            f'<path id="thumb" d="{marks["thumb"]}"/>'
+            f'<path id="punch" d="{PUNCHES.get(name, "")}"/></svg>\n'
+        )
+    for name in ("validator", "stranger"):  # Who signs the letters in the signature panel.
+        files[f"crew/{name}-hand.svg"] = (
+            '<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor">'
+            f'<path id="signature" d="{hand(name)["signature"]}"/></svg>\n'
         )
     return files
 

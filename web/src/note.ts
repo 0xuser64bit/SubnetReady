@@ -1,4 +1,5 @@
 /** Changes the banknote on the counter. What it says comes from Python; this only moves it. */
+import { cleanDrawing } from "./clean";
 import { prefersStillness } from "./dom";
 import type { Plate } from "./types";
 
@@ -13,9 +14,9 @@ export class Note {
     return this.holder.querySelector("svg")!;
   }
 
-  /** Put a new, unpunched note on the counter. The text is Python's own SVG. */
+  /** Put a new, unpunched note on the counter. */
   lay(svg: string): void {
-    this.holder.innerHTML = svg;
+    this.holder.replaceChildren(cleanDrawing(svg));
     this.value = 100;
   }
 
@@ -36,7 +37,10 @@ export class Note {
     svg.querySelectorAll(".promise text").forEach((line, i) => (line.textContent = plate.promise[i]!));
     svg.querySelector(".signature")!.setAttribute("d", plate.signature);
     svg.setAttribute("aria-label", plate.label);
-    if (plate.lamp !== undefined) svg.querySelector(".uv")!.innerHTML = plate.lamp;
+    if (plate.lamp !== undefined) {
+      const lamp = cleanDrawing(`<svg xmlns="${SVG}">${plate.lamp}</svg>`);
+      svg.querySelector(".uv")!.replaceChildren(...lamp.childNodes);
+    }
     this.reprint(plate.sitter, still);
     this.punch(plate.holes, still);
     this.count(plate.value, still);
