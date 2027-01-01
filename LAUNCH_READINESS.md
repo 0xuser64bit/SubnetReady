@@ -40,7 +40,7 @@ on-chain program.
 | Format, lint, types, tests, bundle, build | `make check` |
 | Agreement with the SDK | `make test-sdk`, `make surface-check` |
 | Generated subnet | `make test-starter`, and with `LOCALNET=1` in CI |
-| Forgers on a chain | `make witness`, by hand |
+| Forgers on a chain | `make witness`, also in CI |
 | Web page | `cd web && npm ci && npm test && npm run build` |
 | Web page in a browser | `make test-browser`, by hand |
 | Action | the `action` job in CI |

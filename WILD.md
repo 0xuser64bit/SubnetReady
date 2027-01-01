@@ -4,7 +4,7 @@
 screen, in a terminal and on a local chain, and the full check passed from fresh clones
 ([QA_REPORT.md](QA_REPORT.md)). Going on from here means a third pass: see **Next**.
 
-Branch `wild/counterfeiters`. `main` is untouched.
+Built on the branch `wild/counterfeiters`, and merged into `main` on 2027-01-02.
 
 ## The pitch
 
