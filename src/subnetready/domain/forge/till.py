@@ -10,7 +10,7 @@ import json
 import math
 import sys
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from types import CodeType, FrameType
 from typing import Any
@@ -86,6 +86,14 @@ class Till:
     reference: Callable[[Any], Any] | None = None
     timeout: float = 12.0
     errors_score_zero: bool = False
+    asks: int | None = None
+    names: Mapping[str, str] = field(default_factory=dict)
+    waits: frozenset[str] = frozenset()
+
+    @property
+    def asks_text(self) -> str:
+        """Return the line where questions are made."""
+        return split_lines(self.source)[self.asks - 1].strip() if self.asks else ""
 
     @property
     def times_answers(self) -> bool:
@@ -144,13 +152,14 @@ class Till:
             "answers": f"[{answer}]",
             "seconds": seconds,
             "timeout": f"{self.timeout:g}",
-            "reference": f"till.{'reference' if self.reference else 'solve'}({challenge})",
+            "reference": f"{'reference' if self.reference else 'solve'}({challenge})",
         }
         parts = [
             f"{name[1:]}={known[role]}" if name.startswith("*") else known[role]
             for name, role in self.roles
         ]
         text = f"till.{self.score_name}({', '.join(parts)})"
+        text = f"asyncio.run({text})" if "score" in self.waits else text
         return f"{text}[0]" if any(role == "answers" for _, role in self.roles) else text
 
     def pay(self, challenge: Any, answer: Any, seconds: float | None = None) -> Payment:
@@ -234,7 +243,7 @@ def open_till(
         name=name,
         source=source,
         score=function,
-        score_name=getattr(function, "__name__", score or "score"),
+        score_name=score or _name(function, "score"),
         roles=_bind(function, name),
         new_challenge=lambda: finish(new_challenge()),
         solve=lambda challenge: finish(solve(challenge)),
@@ -242,7 +251,28 @@ def open_till(
         reference=found["reference"],
         timeout=timeout,
         errors_score_zero=errors_score_zero,
+        asks=_line_of(new_challenge, function, source),
+        names={part: _name(f, part) for part, f in found.items() if f is not None},
+        waits=frozenset(
+            part
+            for part, f in found.items()
+            if f is not None and inspect.iscoroutinefunction(inspect.unwrap(f))
+        ),
     )
+
+
+def _name(function: Callable[..., Any], default: str) -> str:
+    return str(getattr(function, "__name__", default))
+
+
+def _line_of(function: Callable[..., Any], scorer: Callable[..., Any], source: str) -> int | None:
+    """Return where a function starts, if it is in the same file as the scorer."""
+    code = getattr(inspect.unwrap(function), "__code__", None)
+    home = getattr(inspect.unwrap(scorer), "__code__", None)
+    if code is None or home is None or code.co_filename != home.co_filename:
+        return None
+    line: int = code.co_firstlineno
+    return line if 0 < line <= len(split_lines(source)) else None
 
 
 def _bind(function: Callable[..., Any], name: str) -> tuple[tuple[str, str], ...]:
