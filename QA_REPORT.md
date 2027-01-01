@@ -8,7 +8,7 @@ Run from fresh clones, on Python 3.12 unless it says otherwise.
 | --- | --- |
 | Engine, CLI, MCP, reports | 461 offline tests, also on Python 3.10 and 3.14 |
 | Agreement with the SDK | 178 tests against `bittensor` 11.3.18; `make surface-check` |
-| Generated subnet | its own 22 tests; one validation round on a local chain |
+| Generated subnet | its own 22 tests, on Python 3.14; one validation round on a local chain |
 | Forgers on a chain | `make witness`: eight miners, two scoring files, incentive read back |
 | Action | its script, run locally on v10 code, v11 code, a till with holes and one without |
 | Built wheel | `forge`, `scan`, `explain`, `btauth golden`, `init` and the MCP server |
