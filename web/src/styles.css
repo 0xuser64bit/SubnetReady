@@ -513,7 +513,7 @@ h1 {
   fill: #c8ff5a;
 }
 .lamp .stamp {
-  background: none;
+  background: #1b1046;
 }
 .lamp .forger[data-ending] .stamp {
   color: #c8ff5a;
