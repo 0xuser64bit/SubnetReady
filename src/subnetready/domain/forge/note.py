@@ -122,8 +122,8 @@ font-weight="800" letter-spacing="-5" fill="url(#cut)" stroke="{INK}" stroke-wid
 <text x="490" y="84" font-size="15" text-anchor="middle" letter-spacing="2.5">THE TILL OF</text>
 <text x="490" y="{_fit(till, 124)[1]:.0f}" font-size="{_fit(till, 124)[0]:.1f}" \
 text-anchor="middle" font-weight="800">{escape(till)}</text>
-<g class="promise" font-size="15.6" text-anchor="middle" font-style="italic">\
-<text x="490" y="172">{escape(first)}</text><text x="490" y="196">{escape(second)}</text></g>
+<g class="promise" font-size="14.8" text-anchor="middle" font-style="italic">\
+<text x="484" y="172">{escape(first)}</text><text x="484" y="195">{escape(second)}</text></g>
 <text class="name" x="808" y="413" font-size="13.5" text-anchor="middle" font-style="italic">\
 {escape(print_["name"])}</text>
 <text class="office" x="490" y="404" font-size="11" text-anchor="middle">{print_["office"]}</text>
