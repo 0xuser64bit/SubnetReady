@@ -57,6 +57,17 @@ def score(challenge, answer):
 /** Who signs for the whole crew. */
 const SPOKESMEN = ["quick", "ampersand", "blank"];
 
+const ONLY_TOGETHER = "One by one, all seven were refused. Then they agreed on a story, and were paid.";
+
+/** Say whether the crew was paid as a crowd, and nobody was paid alone. */
+function onlyTogether(account: Account): boolean {
+  const wanted = (turn: Turn): Ending => (turn.forger === TOGETHER ? "paid" : "refused");
+  return (
+    account.turns.some((turn) => turn.forger === TOGETHER) &&
+    account.turns.every((turn) => turn.ending === wanted(turn))
+  );
+}
+
 /** What to go back to when somebody does not want the repair. */
 interface Repair {
   till: Till | null;
@@ -64,6 +75,10 @@ interface Repair {
   text: string;
   before: number;
   checks: number;
+}
+
+function checksIn({ checks }: Repair): string {
+  return checks === 1 ? "one check" : `${checks} checks`;
 }
 
 const wait = (ms: number): Promise<void> => new Promise((done) => window.setTimeout(done, ms));
@@ -161,6 +176,7 @@ export class Counter {
         this.say("This visit was recorded earlier. Python is still on its way to your browser.");
         await this.replay(recorded);
         this.finish(recorded.account);
+        if (onlyTogether(recorded.account)) this.say(ONLY_TOGETHER);
         this.quiet = this.openQuietly(recorded, sitting);
       } else {
         const started = performance.now();
@@ -169,7 +185,11 @@ export class Counter {
         const seconds = ((performance.now() - started) / 1000).toFixed(1);
         if (sitting !== this.sitting) return;
         this.finish(account);
-        this.say(`Your code ran in this tab for ${seconds} seconds. Nothing was sent anywhere.`);
+        this.say(
+          onlyTogether(account)
+            ? ONLY_TOGETHER
+            : `Your code ran in this tab for ${seconds} seconds. Nothing was sent anywhere.`,
+        );
         void this.night(sitting);
       }
     } catch (error) {
@@ -242,7 +262,9 @@ export class Counter {
       const result = await engine.visit(till.text, till.name);
       if (sitting !== this.sitting || "failed" in result) return;
       el("chair-question").textContent = result.question;
-      this.say("Python has arrived. From here on, everything runs in this tab.");
+      if (!onlyTogether(till.account)) {
+        this.say("Python has arrived. From here on, everything runs in this tab.");
+      }
       void this.night(sitting);
     } catch {
       this.say("Python could not be loaded here. The recorded visits still work.");
@@ -342,10 +364,18 @@ export class Counter {
     el("marks").replaceChildren();
     el("punches").replaceChildren();
     this.drawGutter();
-    this.showVerdict(
-      "Nobody has been to the window yet.",
-      "What the forgers sign appears here, next to the lines that paid them.",
-    );
+    if (this.repair === null) {
+      this.showVerdict(
+        "Nobody has been to the window yet.",
+        "What the forgers sign appears here, next to the lines that paid them.",
+      );
+    } else {
+      this.showVerdict(
+        `Oda put ${checksIn(this.repair)} in front of your scoring.`,
+        "Her lines are blue, and yours are as they were. The crew is going back in to try them.",
+      );
+      this.showMended();
+    }
     el("statements").replaceChildren();
     el("evidence").hidden = true;
     this.tell("");
@@ -445,10 +475,9 @@ export class Counter {
     el("save-tests").classList.toggle("button--main", repair !== null);
     button.hidden = this.dared || (repair === null && (account.sound || account.honest.pay <= 0));
     if (repair === null) return;
-    const checks = repair.checks === 1 ? "one check" : `${repair.checks} checks`;
     const left = account.sound ? "" : " What is left is a question of judgment, and that is yours.";
     this.tell(
-      `Oda put ${checks} in front of your scoring and changed nothing else. ` +
+      `Oda put ${checksIn(repair)} in front of your scoring and changed nothing else. ` +
         `The note was worth ${repair.before} and is now worth ${account.face_value}.${left}`,
     );
   }
@@ -626,6 +655,12 @@ export class Counter {
     this.drawGutter(who);
     const first = Math.min(...who.keys());
     if (Number.isFinite(first)) this.reveal(first);
+  }
+
+  private showMended(): void {
+    el("marks").innerHTML = this.mendedLines();
+    const first = this.code.value.split("\n").findIndex((line) => line.startsWith("def only_work("));
+    if (first >= 0) this.reveal(first + 8); // Her first checks, and not only her name.
   }
 
   /** Mark what Oda wrote, from her function down to the line that puts it to use. */

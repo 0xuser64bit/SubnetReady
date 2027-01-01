@@ -217,6 +217,7 @@ def test_the_crew_comes_back_together_to_a_till_that_counts_votes(page: Page, ur
     expect(page.locator('#note .holes [data-forger="together"]')).to_have_count(1)
     expect(page.locator("#crew")).not_to_have_attribute("data-together", "")
     expect(page.locator(".forger__says").first).to_contain_text("It read the page")
+    expect(page.locator("#note-status")).to_contain_text("One by one, all seven were refused.")
 
 
 def test_oda_mends_what_a_check_can_and_takes_it_back(page: Page, url: str) -> None:
@@ -224,6 +225,8 @@ def test_oda_mends_what_a_check_can_and_takes_it_back(page: Page, url: str) -> N
     visit(page)
     before = page.locator("#code").input_value()
     page.click("#mend")  # Python may still be on its way. She waits for it.
+    expect(page.locator("#verdict")).to_contain_text("in front of your scoring", timeout=90_000)
+    expect(page.locator("#marks .is-mended")).to_be_in_viewport()
     expect(page.locator("#mending")).to_contain_text("The note was worth", timeout=90_000)
     worth, now = re.findall(r"\d+", page.locator("#mending").inner_text())[-2:]
     assert int(now) > int(worth)
@@ -254,6 +257,7 @@ def test_an_early_click_on_a_dare_robs_the_dare(page: Page, url: str) -> None:
     expect(page.locator("#run")).to_have_text("Let them in again", timeout=40_000)
     expect(page.locator("#title")).to_contain_text("dares you")
     expect(page.locator("#verdict")).to_have_text("Only real work is paid here.")
+    expect(page.locator("#note-status")).not_to_contain_text("agreed on a story")
 
 
 @pytest.fixture
