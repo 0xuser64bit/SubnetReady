@@ -1,31 +1,34 @@
 # QA report
 
-## 2027-01-01, with the forgers
+## 2027-01-02, with the forgers
 
-Run from fresh clones, on Python 3.12 unless it says otherwise.
+Run from fresh clones, on macOS with Python 3.12 unless it says otherwise.
 
 | Surface | How it was tested |
 | --- | --- |
-| Engine, CLI, MCP, reports | 461 offline tests, also on Python 3.10 and 3.14 |
+| Engine, CLI, MCP, reports | 467 offline tests, also on Linux with Python 3.10, 3.12 and 3.14 |
 | Agreement with the SDK | 178 tests against `bittensor` 11.3.18; `make surface-check` |
 | Generated subnet | its own 22 tests, on Python 3.14; one validation round on a local chain |
 | Forgers on a chain | `make witness`: eight miners, two scoring files, incentive read back |
-| Action | its script, run locally on v10 code, v11 code, a till with holes and one without |
+| Action | on GitHub's machines: v10 code, v11 code, a till with holes and one without |
 | Built wheel | `forge`, `scan`, `explain`, `btauth golden`, `init` and the MCP server |
-| Web page | 14 unit tests; 12 in Chromium with production headers: desktop and phone, early clicks, a failed download, a dare, a hostile dare, saved tests, keyboard, reduced motion, axe |
+| Web page | 18 unit tests; 15 in Chromium with production headers: desktop and phone, early clicks, failed downloads, a dare, a hostile dare, saved tests, keyboard, reduced motion, axe |
 
 | Severity | Defect fixed | Regression test |
 | --- | --- | --- |
 | High | In subnets made by `init`, one odd answer ended the round for every miner, and one `NaN` stayed in the moving average | the starter's own tests |
 | High | The page's buttons did nothing until two files had arrived, or ever, if one failed | `tests/browser` |
+| High | When the connection was cut while Python was on its way, the page waited for ever. Found on the published page, where 9 of 34 dares had no result after 15 seconds | `web/tests/steady.test.ts`, `tests/browser` |
+| Medium | An early click on a dare link started a visit to the sample instead, and lost it | `tests/browser` |
+| Medium | A repair of the same size within the same second was not seen, because of Python's bytecode | `tests/test_forge_cli.py` |
+| Low | One recorded note differed between macOS and Linux by a tenth of a unit | `tests/test_note.py` |
 | Medium | Burr stopped at the first small payment, and missed that a whole answer could be had letter by letter | `tests/test_forge.py` |
 | Medium | Clicking the banknote threw the result away | `tests/browser` |
 | Medium | A hostile dare could draw its own page over ours. Found before this was published | `tests/browser` |
 | Low | Hester reseeded Python's global random numbers and left them so | `tests/test_forge.py` |
 | Low | Long sentences broke in the middle of a word in a terminal | `tests/test_struck.py` |
 
-Not covered: browsers other than Chromium, screen readers, Windows, and the Action on GitHub's own
-machines since `till` was added.
+Not covered: browsers other than Chromium, screen readers and Windows.
 
 ## 2026-12-28
 

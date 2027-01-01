@@ -2,6 +2,16 @@
 
 The version stays at v0, with no releases, until the hackathon is over. Entries are by date.
 
+## 2027-01-02
+
+### Fixed
+
+- The page tries again when the connection is cut while Python is on its way, and says so when it
+  gives up. It used to wait for ever.
+- An early click on a dare link robs the dare, and not our sample.
+- `forge` sees a repair that comes within a second of the last run, and leaves no bytecode in your
+  project.
+
 ## 2027-01-01
 
 Seven forgers moved in. SubnetReady used to ask whether v11 code is real. Now it also asks whether
