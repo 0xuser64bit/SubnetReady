@@ -378,13 +378,16 @@ h1 {
 
 .crew {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 12px;
+  grid-template: auto auto auto 1fr / repeat(7, minmax(0, 1fr));
+  column-gap: 12px;
+  min-height: calc(25.5rem + 24px);
   padding-top: 24px;
 }
+/* Portraits, names, trades and quotes share their rows, so all seven read straight across. */
 .forger {
-  position: relative;
-  min-height: 21.5rem;
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
   padding: 10px 12px 14px;
   border-radius: 2px;
   background: var(--paper-2);
@@ -403,6 +406,7 @@ h1 {
   transform: none;
 }
 .forger > svg {
+  grid-area: 1 / 1;
   display: block;
   width: min(100%, 138px);
   margin: 0 auto 8px;
@@ -412,6 +416,7 @@ h1 {
   fill: #5b6a6c;
 }
 .forger__trade {
+  margin-top: 3px;
   font-size: 0.86rem;
   line-height: 1.35;
 }
@@ -424,9 +429,9 @@ h1 {
   overflow-wrap: anywhere;
 }
 .stamp {
-  position: absolute;
-  top: 31%;
-  left: 50%;
+  grid-area: 1 / 1;
+  place-self: center;
+  margin-top: 42%;
   padding: 3px 11px 4px;
   border: 3px solid currentColor;
   border-radius: 3px;
@@ -437,13 +442,13 @@ h1 {
   line-height: 1.1;
   white-space: nowrap;
   opacity: 0;
-  transform: translate(-50%, -50%) rotate(-9deg) scale(1);
+  transform: rotate(-9deg);
 }
 .forger:nth-child(2n) .stamp {
-  transform: translate(-50%, -50%) rotate(6deg);
+  transform: rotate(6deg);
 }
 .forger:nth-child(3n) .stamp {
-  transform: translate(-50%, -50%) rotate(-4deg);
+  transform: rotate(-4deg);
 }
 .forger[data-state="done"] .stamp {
   opacity: 1;
@@ -1494,13 +1499,16 @@ summary {
   .crew {
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: 176px;
+    grid-auto-columns: 11rem;
     overflow-x: auto;
     margin-inline: calc(-1 * var(--edge));
     padding: 24px var(--edge) 14px;
     scroll-padding-inline: var(--edge);
     scroll-snap-type: x proximity;
     scrollbar-color: var(--baize-line) transparent;
+  }
+  .forger {
+    scroll-snap-align: center;
   }
 }
 @media (max-width: 900px) {
