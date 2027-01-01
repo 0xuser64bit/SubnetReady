@@ -654,22 +654,16 @@ h1 {
   margin-top: 20px;
 }
 .statements {
-  margin-top: 30px;
+  margin-top: 28px;
 }
 .statement {
   position: relative;
-  margin-top: 22px;
-  padding: 22px 26px 20px;
+  margin-top: 20px;
+  padding: 24px 28px 20px;
   background: #f9fbf6;
   box-shadow:
     0 1px 1px rgb(23 35 63 / 0.22),
     0 9px 18px -9px rgb(23 35 63 / 0.34);
-}
-.statement:nth-of-type(odd) {
-  transform: rotate(-0.35deg);
-}
-.statement:nth-of-type(even) {
-  transform: translateX(6px) rotate(0.3deg);
 }
 .statement__signed {
   display: flex;
@@ -721,8 +715,7 @@ h1 {
   color: var(--blue);
 }
 .statement blockquote {
-  max-width: 36em;
-  margin-top: 12px;
+  margin-top: 14px;
   font: 400 1.05rem/1.55 var(--typed);
 }
 .statement blockquote ~ blockquote {
@@ -766,7 +759,6 @@ h1 {
   text-decoration: underline;
 }
 .statement__fix {
-  max-width: 40em;
   margin-top: 14px;
 }
 .statement details,
@@ -1260,8 +1252,8 @@ summary {
 }
 .letters {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-  gap: 20px 18px;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 20px 16px;
   margin-block: 24px;
 }
 .letter {
@@ -1269,7 +1261,7 @@ summary {
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: 218px;
+  min-height: 14.5rem;
   padding: 12px 13px 10px;
   border: 1.5px solid transparent;
   border-radius: 0;
@@ -1280,12 +1272,6 @@ summary {
   color: var(--ink);
   text-align: left;
   transition: transform 0.18s;
-}
-.letters li:nth-child(3n + 1) .letter {
-  rotate: -0.7deg;
-}
-.letters li:nth-child(4n + 2) .letter {
-  rotate: 0.8deg;
 }
 .letter:hover:enabled {
   transform: translateY(-3px);
