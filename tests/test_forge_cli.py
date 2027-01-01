@@ -417,3 +417,15 @@ class Unimproved:
 def test_a_repair_that_does_not_help_is_not_offered() -> None:
     result = teller._mend(cast(Session, Unimproved()), {}, "task.py", {})
     assert result == {"failed": "Checks were tried, and the crew got as much as before."}
+
+
+def test_a_till_that_ends_the_process_while_mended_keeps_its_visit(project: Path) -> None:
+    source = CARELESS.replace("def score(", "import sys, os\n\n\ndef score(", 1)
+    dies = "    if sys._getframe(1).f_code.co_name == 'checked':\n        os._exit(3)\n"
+    head, body = source.split("def score(", 1)
+    signature, rest = body.split("\n", 1)
+    (project / "my_subnet" / "task.py").write_text(f"{head}def score({signature}\n{dies}{rest}")
+    code, output = run("my_subnet/task.py", "--mend")
+    assert code == 1, output
+    assert "Mrs. Blank" in output
+    assert "stopped while it was being mended" in output

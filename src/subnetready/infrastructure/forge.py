@@ -215,13 +215,16 @@ def _one_visit(
                 limit["seconds"] = max(STALL_SECONDS, 4 * event["solving"])
             last = event["how"] if kind == "note" else last
             tell(event)
+    except ForgeError:
+        if counted is None:
+            raise
     finally:
         events.close()
         child.wait()
         if child.stdout is not None:
             child.stdout.close()
     if counted is not None:
-        counted["mended"] = {"failed": f"The scoring froze on {last} while it was being mended."}
+        counted["mended"] = {"failed": "The scoring froze or stopped while it was being mended."}
         return counted, ""
     if limit["seconds"] == LOADING_SECONDS:
         msg = f"{order.place.path.name} did not answer an honest question"
