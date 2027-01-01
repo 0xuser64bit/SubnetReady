@@ -155,6 +155,18 @@ def test_everything_lines_up_and_nothing_sticks_out(browser: Any, url: str, widt
     context.close()
 
 
+@pytest.mark.parametrize("width", [390, 1280])
+def test_text_at_twice_its_size_stays_on_the_page(browser: Any, url: str, width: int) -> None:
+    context = browser.new_context(viewport={"width": width, "height": 860}, reduced_motion="reduce")
+    page = context.new_page()
+    page.goto(url)
+    page.evaluate("document.documentElement.style.fontSize = '200%'")
+    visit(page)
+    layout = page.evaluate(LAYOUT)
+    assert (layout["sideways"], layout["outside"]) == (0, [])
+    context.close()
+
+
 def test_a_click_that_comes_too_early_still_counts(page: Page, url: str) -> None:
     held: list[Route] = []
     page.route("**/catalog/tills.json", held.append)

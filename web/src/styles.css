@@ -401,6 +401,7 @@ h1 {
   column-gap: 12px;
   min-height: calc(25.5rem + 24px);
   padding-top: 24px;
+  overflow-x: clip; /* With text at twice its size, a stamp is wider than its card. */
 }
 /* Portraits, names, trades and quotes share their rows, so all seven read straight across. */
 .forger {

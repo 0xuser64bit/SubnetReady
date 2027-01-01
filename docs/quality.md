@@ -8,7 +8,7 @@ What is tested, what has been wrong, and what is still open. Every number here c
 | --- | --- | --- |
 | Engine, CLI, MCP, reports | 531 offline tests | CI, on Python 3.10, 3.12 and 3.14 |
 | Agreement with the SDK | every recorded name and signature against `bittensor` 11.3.18 | CI, `make test-sdk` |
-| The page | 27 tests of the built page under its production headers: phone and desk, early clicks, failed downloads, hostile dares, repairs, keyboard, reduced motion, axe | CI, in Chromium, Firefox and WebKit |
+| The page | 29 tests of the built page under its production headers: phone and desk, early clicks, failed downloads, hostile dares, repairs, keyboard, reduced motion, axe | CI, in Chromium, Firefox and WebKit |
 | Page logic | 18 unit tests | CI, `npm test` |
 | A generated subnet | its own tests, and a validation round on a local chain | CI, `make test-starter LOCALNET=1` |
 | The forgers on a chain | eight miners, two scoring files, incentive read back | CI, `make witness` |

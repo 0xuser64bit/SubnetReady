@@ -16,7 +16,7 @@ The version stays at v0, with no releases, until the hackathon is over. Entries 
 
 ### Changed
 
-- The page lines up at every width from 320 to 2560 pixels.
+- The page lines up at every width from 320 to 2560 pixels, and with text at twice its size.
 - Burr can copy the words of a question that change, and not only the whole question.
 
 ### Fixed
