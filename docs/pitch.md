@@ -68,7 +68,7 @@ it is a forged answer that works, on your code, and a test that fails until it n
 
 1. Open [the page](https://subnetready.vercel.app) and press **Let them in**.
 2. Turn on the ultraviolet lamp, and read a confession.
-3. Press **Summaries, fixed** and let them in again.
+3. Press **Fixed** and let them in again.
 4. Scroll to **The chain paid them too**, and press **After the fix**.
 
 Or [watch the film](https://subnetready.vercel.app/demo.mp4), which takes two minutes.

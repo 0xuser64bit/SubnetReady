@@ -13,7 +13,7 @@ from rich.style import Style
 from rich.text import Text
 
 from subnetready.cli.commands.scan import JsonFlag
-from subnetready.domain.forge.crew import get_crew, get_people
+from subnetready.domain.forge.crew import get_people, get_turns
 from subnetready.domain.forge.note import banknote
 from subnetready.domain.forge.struck import COLUMNS, Colour, strike
 from subnetready.domain.report import annotation, plural, table_cell
@@ -127,8 +127,8 @@ def register(app: typer.Typer) -> None:
             if path is None:
                 msg = "name the file with your score(), or set till in [tool.subnetready.forge]"
                 raise typer.BadParameter(msg)
-            if unknown := sorted(set(allow or ()) - set(get_crew())):
-                msg = f"--allow: nobody called {unknown[0]}. The crew: {', '.join(get_crew())}"
+            if unknown := sorted(set(allow or ()) - set(get_turns())):
+                msg = f"--allow: nobody called {unknown[0]}. The crew: {', '.join(get_turns())}"
                 raise typer.BadParameter(msg)
             place = find_till(path)
             if draft is not None:
@@ -197,7 +197,7 @@ def _narrate(event: dict[str, Any], console: Console, status: Status, printed: s
         printed.add("honest")
         paid = f"paid {event['worth']:.2f} on {event['hits']} of {event['questions']} questions"
         color = "green" if event["worth"] > 0 else "red"
-        console.print(f"  [{color}]{'honest':<9}[/] {'the honest miner':<17} {paid}")
+        console.print(f"  [{color}]{'honest':<9}[/] {'the honest miner':<18} {paid}")
     elif kind == "note":
         name = get_people()[event["forger"]].name
         status.update(f"{escape(name)}: {escape(event['how'])}")
@@ -214,7 +214,7 @@ def _narrate(event: dict[str, Any], console: Console, status: Status, printed: s
 def _line(turn: dict[str, Any]) -> tuple[str, str]:
     """Return who came to the window, and what came of it."""
     ending = turn["ending"]
-    label = f"  [{_STAMPS[ending]}]{ending:<9}[/] {escape(turn['name']):<17} "
+    label = f"  [{_STAMPS[ending]}]{ending:<9}[/] {escape(turn['name']):<18} "
     text = f"[dim]“{escape(turn['says'])}”[/]"
     if turn["crimes"]:
         crime = turn["crimes"][0]

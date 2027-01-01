@@ -11,6 +11,7 @@ import random
 from collections.abc import Mapping
 from typing import Any, NamedTuple
 
+from subnetready.domain.forge.crew import TOGETHER
 from subnetready.domain.forge.engraving import get_reliefs
 from subnetready.domain.forge.note import INK, IRIS, PAPER, SERIAL, plate
 
@@ -52,6 +53,7 @@ _PUNCHES = {
     "reams": ("11111", "00000", "11111", "00000", "11111"),
     "hester": ("10101", "10101", "10101", "10101", "10101"),
     "burr": ("00100", "01110", "11111", "01110", "00100"),
+    TOGETHER: ("00110", "00110", "00000", "11011", "11011"),
 }
 
 
@@ -148,6 +150,8 @@ def _number(dots: list[list[Colour | None]], value: str) -> None:
 def _punch(dots: list[list[Colour | None]], forger: str, serial: str) -> None:
     dice = random.Random(f"{serial} {forger}")
     left, top = 4 + list(_PUNCHES).index(forger) * 7, 26 + dice.randrange(3)
+    if forger == TOGETHER:
+        left, top = 47, 35  # The row is full. They stand under it.
     for row, bits in enumerate(_PUNCHES[forger]):
         for column, bit in enumerate(bits):
             if bit == "1":

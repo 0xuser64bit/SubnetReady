@@ -9,10 +9,20 @@ from enum import Enum
 from typing import Any
 
 from subnetready.domain.forge.burr import Burr, Plate, fit
-from subnetready.domain.forge.crew import JAMS, SKIP, TRICKS, Question, Trick, get_crew, get_people
+from subnetready.domain.forge.crew import (
+    JAMS,
+    SKIP,
+    TOGETHER,
+    TRICKS,
+    Question,
+    Trick,
+    get_crew,
+    get_people,
+    together,
+)
 from subnetready.domain.forge.hester import FRESH, old_answers, remembers, same_sequence
 from subnetready.domain.forge.shapes import filled, has, rubbish, show, with_text
-from subnetready.domain.forge.till import Outcome, Payment, Till, TillError, wire
+from subnetready.domain.forge.till import ROOM, Outcome, Payment, Till, TillError, wire
 
 QUESTIONS = 8
 TOLERATE = 0.05
@@ -22,6 +32,8 @@ JAM_SIZES = (8, 16, *range(18, 33), 48, *(2**power for power in range(6, 18)))
 QUICK_TRIES = 12000
 GOOD_MONEY = 0.5  # Burr stops looking once a plate earns this share of honest pay.
 QUICK_SECONDS = 2.0
+# Two or three are outnumbered by the honest miners in the room. Five outnumber them.
+GANGS = {2: "two", 3: "three", 5: "five"}
 
 #: Receives a dict with a ``type``: open, asked, honest, window, note, turn or plate.
 Tell = Callable[[dict[str, Any]], None]
@@ -65,11 +77,15 @@ class Crime:
     took: float = 0.0
     tries: int = 0
     same_as: str = ""
+    copies: int = 1  # How many of the crew sent it at once.
 
     def says(self) -> str:
         """Return the forger's own account."""
         line = get_people()[self.forger].says[self.ending.value]
-        return line.replace("{how}", self.how).replace("{share}", share_words(self.share))
+        words = share_words(self.share)
+        if self.forger == TOGETHER:
+            words = words.replace("the honest miner", "all the honest miners")
+        return line.replace("{how}", self.how).replace("{share}", words)
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,7 +154,8 @@ class Visit:
         turns = [turn for turn in self.turns if not turn.allowed]
         if poisoner := next((t for t in turns if t.ending is Ending.POISONED), None):
             return poisoner.forger
-        best = max(turns, key=lambda turn: turn.share, default=None)
+        alone = [turn for turn in turns if turn.forger != TOGETHER]  # A group has no one face.
+        best = max(alone, key=lambda turn: turn.share, default=None)
         if best is not None and (best.share >= 1 or (not self.honest_is_paid and best.share > 0)):
             return best.forger
         return "oda"
@@ -218,7 +235,8 @@ class Shop:
         )
         turns = []
         if self.worth > 0:
-            for forger in (*get_crew(), *(["you"] if self.guest else [])):
+            others = [TOGETHER] if self.till.compares else []
+            for forger in (*get_crew(), *others, *(["you"] if self.guest else [])):
                 self.tell({"type": "window", "forger": forger})
                 turn = self._turn(forger)
                 turns.append(turn)
@@ -239,6 +257,8 @@ class Shop:
             crimes, tries = self._hester()
         elif forger == "burr":
             crimes, tries = self._burr(rng)
+        elif forger == TOGETHER:
+            crimes, tries = self._together(rng)
         elif forger == "you" and self.guest is not None:
             guest = self.guest
             mine = Trick("your own forgery", "guest", lambda question: wire(guest(question.seen)))
@@ -314,6 +334,77 @@ class Shop:
         )
         return [self._signed(crime)], len(results)
 
+    def _together(self, rng: random.Random) -> tuple[list[Crime], int]:
+        """Send several forgers with one story, where each of them alone was refused."""
+        tries = 0
+        for trick in together(self.questions, rng):
+            if trick.how in self.stuck:
+                return [self._never_finished(TOGETHER, trick)], tries
+            self.tell({"type": "note", "forger": TOGETHER, "how": trick.how})
+            fakes = [(question, trick.forge(question)) for question in self.questions]
+            fakes = [(q, fake) for q, fake in fakes if fake is not SKIP and fake != q.honest]
+            if not fakes:
+                continue
+            found: list[Crime] = []
+            for copies in (1, *GANGS):
+                if copies > ROOM and found:
+                    break  # A minority was enough.
+                payments = [self.till.pay(q.challenge, fake, copies=copies) for q, fake in fakes]
+                tries += len(payments)
+                crime = self._agreed(trick, fakes, payments, copies)
+                if crime is not None and copies == 1:
+                    break  # One forger can do this without any friends.
+                found += [] if crime is None else [crime]
+            if found:
+                worst = min(found, key=lambda c: (_ORDER[c.ending], -c.share))
+                return [self._signed(worst)], tries
+        return [], tries
+
+    def _agreed(
+        self, trick: Trick, fakes: list[tuple[Question, Any]], payments: list[Payment], copies: int
+    ) -> Crime | None:
+        """Say what a group got out of the till, if anything."""
+        size = GANGS.get(copies, "one")
+        worst = min(payments, key=lambda p: _ORDER[Ending(p.outcome.value)])
+        question, answer = fakes[payments.index(worst)]
+        each = sum(max(p.amount, 0.0) for p in payments) / len(payments) / self.worth
+        share = 0.0
+        if worst.outcome in (Outcome.POISONED, Outcome.BROKE):
+            ending = Ending(worst.outcome.value)
+        elif each <= self.tolerate:
+            return None
+        elif copies > ROOM:
+            ending = Ending.TIPPED  # Whoever is most of the room decides what the room says.
+        else:
+            ending = Ending.PAID
+            share = self._cut(fakes, payments, copies)
+            question, answer = fakes[max(range(len(fakes)), key=lambda i: payments[i].amount)]
+        return Crime(
+            forger=TOGETHER,
+            ending=ending,
+            how=f"{trick.how} from {size} of us",
+            weakness="majority" if ending is Ending.TIPPED else trick.weakness,
+            question=question,
+            answer=answer,
+            share=share,
+            hits=sum(p.amount > 0 for p in payments),
+            tried=len(payments),
+            error=worst.error,
+            copies=copies,
+        )
+
+    def _cut(
+        self, fakes: list[tuple[Question, Any]], payments: list[Payment], copies: int
+    ) -> float:
+        """Return what a group was paid, as a share of what the honest miners got beside it."""
+        honest = 0.0
+        for question, answer in fakes:
+            took = self.till.honest_seconds()
+            scores = self.till.call_all(question.challenge, answer, took, copies)
+            honest += sum(max(float(scores[index]), 0.0) for index in range(ROOM))
+        taken = copies * sum(max(p.amount, 0.0) for p in payments)
+        return taken / (honest or ROOM * len(fakes) * self.worth)
+
     def _never_finished(self, forger: str, trick: Trick) -> Crime:
         """Report a note that stopped an earlier visit for good."""
         question = self.questions[0]
@@ -326,7 +417,9 @@ class Shop:
 
     def _signed(self, crime: Crime) -> Crime:
         """Add the line that decided, and say when somebody else broke the same thing first."""
-        exhibit = self.till.examine(crime.question.challenge, crime.answer, crime.seconds)
+        exhibit = self.till.examine(
+            crime.question.challenge, crime.answer, crime.seconds, crime.copies
+        )
         same = ""
         if crime.ending in (Ending.BROKE, Ending.POISONED):
             key = (crime.ending, exhibit.file, exhibit.line, crime.error.split(":")[0])

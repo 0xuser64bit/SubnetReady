@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from subnetready.domain.forge.crew import get_crew, get_people
+from subnetready.domain.forge.crew import get_people, get_turns
 from subnetready.domain.forge.engraving import HEIGHT, WIDTH, get_reliefs, portrait, trace
 from subnetready.domain.forge.note import PUNCHES, banknote, describe, ground, hand
 from subnetready.domain.forge.session import Session, open_text
@@ -35,9 +35,9 @@ def holes(svg: str) -> int:
     return len(mask.findall(f".//{SVG}path"))
 
 
-def test_everyone_but_the_visitor_has_a_portrait() -> None:
-    assert set(get_reliefs()) == set(get_people()) - {"you"}
-    assert set(PUNCHES) == set(get_crew())
+def test_everyone_with_a_face_has_a_portrait() -> None:
+    assert set(get_reliefs()) == set(get_people()) - {"you", "together"}
+    assert set(PUNCHES) == set(get_turns())
 
 
 def test_everybody_signs_in_their_own_hand() -> None:
@@ -51,7 +51,7 @@ def test_the_ground_is_the_pattern_of_that_code() -> None:
     assert ground("abc") == ground("abc") != ground("abd")
 
 
-@pytest.mark.parametrize("name", sorted(set(get_people()) - {"you"}))
+@pytest.mark.parametrize("name", sorted(set(get_people()) - {"you", "together"}))
 def test_portraits_are_lines_and_nothing_else(name: str) -> None:
     path = portrait(name, lines=40, step=4)
     assert path.startswith("M")

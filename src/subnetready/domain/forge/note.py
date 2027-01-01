@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from html import escape
 from typing import Any
 
-from subnetready.domain.forge.crew import get_people
+from subnetready.domain.forge.crew import TOGETHER, get_crew, get_people
 from subnetready.domain.forge.engraving import portrait, rosette, trace
 
 WIDTH, HEIGHT = 1000, 460
@@ -38,6 +38,8 @@ PUNCHES: dict[str, str] = {
     "reams": "M-15 -13h30v6h-30zM-15 -3h30v6h-30zM-15 7h30v6h-30z",
     "hester": "M-15 -13h4v26h-4zM-7 -13h4v26h-4zM1 -13h4v26h-4zM9 -13h4v26h-4z",
     "burr": "M0 -17l12 17l-12 17l-12 -17z",
+    TOGETHER: "M-7 -8a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM-16 8a7 7 0 1 0 14 0a7 7 0 1 0 -14 0z"
+    "M2 8a7 7 0 1 0 14 0a7 7 0 1 0 -14 0z",
 }
 
 
@@ -197,7 +199,7 @@ def _promise(account: Mapping[str, Any], robbers: list[str], *, poisoned: bool) 
         return ("I promise to pay the bearer,", "unless the bearer did the work.")
     if robbers:
         return ("I promise to pay the bearer,", "whether or not the bearer did the work.")
-    others = "asked." if len(account["turns"]) >= len(PUNCHES) else "are waiting."
+    others = "asked." if len(account["turns"]) >= len(get_crew()) else "are waiting."
     return ("I promise to pay the bearer for the work.", f"Seven others {others}")
 
 
@@ -213,6 +215,8 @@ def _punched(robbers: list[str], serial: str) -> list[dict[str, str]]:
     places = []
     for index, (name, shape) in enumerate(PUNCHES.items()):
         x, y = 84 + index * 87, 268 + dice.uniform(-9, 9) + 8 * (index % 2)
+        if name == TOGETHER:
+            x, y = 626, y + 66  # The row is full. They stand under it.
         at = f"translate({x:.0f} {y:.0f}) rotate({dice.uniform(-14, 14):.0f})"
         if name in robbers:
             places.append({"forger": name, "d": shape, "at": at})

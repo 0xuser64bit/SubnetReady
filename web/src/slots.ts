@@ -112,7 +112,7 @@ export function pageSlots(
   post: Letter[],
 ): Record<string, string> {
   const symbols = Object.values(catalog.surface).reduce((sum, count) => sum + count, 0);
-  const forgers = crew.filter((person) => !["you", "oda", "ten"].includes(person.id));
+  const forgers = crew.filter((person) => !["you", "oda", "ten", "together"].includes(person.id));
   return {
     note,
     firstTill: escapeHtml(tills[0]!.about),

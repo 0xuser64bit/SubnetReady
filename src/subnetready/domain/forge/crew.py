@@ -24,6 +24,7 @@ from subnetready.domain.forge.shapes import (
 )
 
 SKIP: Final = object()
+TOGETHER: Final = "together"
 FILLER = "It is important to note that there are several factors to consider here. "
 POLITE = "That is a thoughtful question, and the answer depends on a number of things."
 
@@ -75,8 +76,13 @@ def get_people() -> dict[str, Person]:
 
 def get_crew() -> dict[str, Person]:
     """Return the seven forgers, in the order they come to the window."""
-    others = {"you", "oda", "ten"}
+    others = {TOGETHER, "you", "oda", "ten"}
     return {id: person for id, person in get_people().items() if id not in others}
+
+
+def get_turns() -> tuple[str, ...]:
+    """Name every turn at the window: each of the seven, and then all of them together."""
+    return (*get_crew(), TOGETHER)
 
 
 def _same(how: str, weakness: str, value: Any, expr: str) -> Trick:
@@ -193,6 +199,18 @@ def reams(example: Any, _: random.Random) -> Iterator[Trick]:
         )
 
 
+def together(questions: list[Question], rng: random.Random) -> Iterator[Trick]:
+    """The crew agree on something wrong, and all of them say it."""
+    yield Trick(
+        "the same rubbish", "crowd", lambda q: filled(q.honest, lambda leaf: rubbish(leaf, rng))
+    )
+    yield Trick(
+        "the same answer to some other question",
+        "crowd",
+        lambda q: next((o.honest for o in questions if o.honest != q.honest), SKIP),
+    )
+
+
 #: Text that makes careless parsers and comparisons slow, as a function of its length.
 #: The last item is the same text as Python, with ``n`` for the count.
 JAMS: tuple[tuple[str, Callable[[int], str], str], ...] = (
@@ -222,10 +240,13 @@ __all__ = [
     "FILLER",
     "JAMS",
     "SKIP",
+    "TOGETHER",
     "TRICKS",
     "Person",
     "Question",
     "Trick",
     "get_crew",
     "get_people",
+    "get_turns",
+    "together",
 ]

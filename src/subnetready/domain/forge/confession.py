@@ -6,6 +6,7 @@ fails until the scoring refuses it, and then keeps it refused.
 
 import ast
 import hashlib
+import re
 from dataclasses import replace
 from typing import Any
 
@@ -45,6 +46,11 @@ ADVICE: dict[str, str] = {
     "oracle": "Your scorer works out the answer from the question, and miners have both. That is "
     "fine when working it out is the job you pay for. Otherwise keep the answer on the "
     "validator: return the public part of the question from public().",
+    "crowd": "Agreement is not proof, and one person can run many miners. Pay only an answer that "
+    "more than half the room gave, or mix in questions whose answer you already know and trust "
+    "miners by how they do on those.",
+    "majority": "No vote survives a majority, so what protects you is the price of one: what five "
+    "registrations cost, one voice for each coldkey, or questions whose answer you already know.",
     "crash": "The scorer raises on this answer. Score it zero instead.",
     "guest": "A note written by hand got through. Look at the line that decided, and ask what it "
     "would take for that line to be right about every answer.",
@@ -178,7 +184,7 @@ def test_for(crime: Crime, till: Till) -> str:
     if crime.ending is Ending.TIPPED or crime.weakness == "lost":
         return ""
     person = get_people()[crime.forger]
-    name = person.name.lower().replace(".", "").replace(" ", "_")
+    name = re.sub(r"\W+", "_", person.name.lower())
     if crime.weakness == "repeat":
         asked = _call(till, "public", "question()") if till.public else "question()"
         return (
@@ -202,11 +208,12 @@ def test_for(crime: Crime, till: Till) -> str:
         f"    challenge = {challenge}",
         f"    fake = {crime.expr if plain else to_python(crime.answer)}",
     ]
+    copies = f", copies={crime.copies}" if crime.copies > 1 else ""
     if crime.ending is Ending.PAID:
         verb = "is_not_paid"
         seconds = "" if crime.seconds is None else f", seconds={crime.seconds:g}"
         lines.append("    honest = pay(challenge, solve(challenge))")
-        lines.append(f"    assert pay(challenge, fake{seconds}) <= 0.05 * honest")
+        lines.append(f"    assert pay(challenge, fake{seconds}{copies}) <= 0.05 * honest")
     elif crime.ending is Ending.JAMMED:
         verb = "does_not_hold_up_the_queue"
         lines.append("    started = time.perf_counter()")
@@ -214,7 +221,7 @@ def test_for(crime: Crime, till: Till) -> str:
         lines.append("    assert time.perf_counter() - started < 1")
     else:
         verb = "cannot_break_the_scoring"
-        lines.append("    assert math.isfinite(pay(challenge, fake))")
+        lines.append(f"    assert math.isfinite(pay(challenge, fake{copies}))")
     return "\n".join([f"def test_{name}_{verb}() -> None:", *lines])
 
 

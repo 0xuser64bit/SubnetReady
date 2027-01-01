@@ -133,7 +133,13 @@ class Till:
         return honest
 
     def call(self, challenge: Any, answer: Any, seconds: float, copies: int = 1) -> Any:
-        """Score one answer and return whatever the function returned for it.
+        """Score one answer and return whatever the function returned for it."""
+        raw = self.call_all(challenge, answer, seconds, copies)
+        raw = raw[-1] if self.compares else raw
+        return raw[0] if isinstance(raw, tuple) and raw else raw
+
+    def call_all(self, challenge: Any, answer: Any, seconds: float, copies: int) -> Any:
+        """Call the scoring function and return what it returned.
 
         A function that compares miners gets a full room: alone, the worst answer is also the
         best one, and nothing could be said about it. The honest miners come first.
@@ -154,8 +160,7 @@ class Till:
             if len(raw) != len(given):
                 msg = f"{len(given)} answers got {len(raw)} scores"
                 raise ValueError(msg)
-            raw = raw[-1]
-        return raw[0] if isinstance(raw, tuple) and raw else raw
+        return raw
 
     def _value(self, role: str, challenge: Any, answer: Any, seconds: float) -> Any:
         if role == "challenge":
@@ -209,12 +214,14 @@ class Till:
             return Payment(Outcome.REFUSED, 0.0, error)
         return Payment(Outcome.BROKE, 0.0, error)
 
-    def examine(self, challenge: Any, answer: Any, seconds: float | None = None) -> Exhibit:
+    def examine(
+        self, challenge: Any, answer: Any, seconds: float | None = None, copies: int = 1
+    ) -> Exhibit:
         """Score one answer again, watching which line decided and what it compared."""
         took = self.honest_seconds() if seconds is None else seconds
 
         def score(disguised: Any) -> Any:
-            return self.call(challenge, disguised, took)
+            return self.call(challenge, disguised, took, copies)
 
         return watch(self.score, score, challenge, wire(answer), self.name, self.source)
 

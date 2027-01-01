@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import subnetready
-from subnetready.domain.forge.crew import get_crew
+from subnetready.domain.forge.crew import get_turns
 from subnetready.domain.forge.draft import draft
 from subnetready.infrastructure.scan import ConfigError, read_settings
 
@@ -95,8 +95,8 @@ def load_forge_config(root: Path) -> ForgeConfig:
             msg = f"{path}: {key} in [tool.subnetready.forge] has the wrong type"
             raise ConfigError(msg)
     values = {key.replace("-", "_"): value for key, value in section.items()}
-    if unknown := sorted({str(name) for name in values.get("allow", [])} - set(get_crew())):
-        msg = f"{path}: nobody called {', '.join(unknown)} in allow: {', '.join(get_crew())}"
+    if unknown := sorted({str(name) for name in values.get("allow", [])} - set(get_turns())):
+        msg = f"{path}: nobody called {', '.join(unknown)} in allow: {', '.join(get_turns())}"
         raise ConfigError(msg)
     values["allow"] = tuple(values.get("allow", []))
     return ForgeConfig(**values)

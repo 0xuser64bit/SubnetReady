@@ -19,7 +19,7 @@ from typing import Any
 from unittest.mock import patch
 
 from subnetready.domain.catalog import get_rules
-from subnetready.domain.forge.crew import get_people
+from subnetready.domain.forge.crew import TOGETHER, get_people
 from subnetready.domain.forge.engraving import HEIGHT, WIDTH, portrait
 from subnetready.domain.forge.note import PUNCHES, banknote, ground, hand, plate
 from subnetready.domain.forge.session import Session, open_text
@@ -35,7 +35,8 @@ TILLS = (
     ("forecast", "Forecasts", "It checks that every number is in range."),
     ("quiz", "Quiz", "It pays for right answers only."),
     ("judge", "Essays", "It marks them against a rubric miners never see."),
-    ("sound", "Summaries, fixed", "The first one again, after a visit from the crew."),
+    ("votes", "Votes", "It pays miners for agreeing with each other."),
+    ("sound", "Fixed", "The first one again, repaired after a visit from the crew."),
 )
 SAMPLES = (
     ("agent", "agent.py", "Plausible v11"),
@@ -102,7 +103,9 @@ def portraits() -> dict[str, str]:
     for name in get_people():
         if name == "you":
             continue
-        for suffix, path in (("", portrait(name)), ("-small", portrait(name, lines=62, step=2.5))):
+        cuts = {"": (104, 1.5), "-small": (62, 2.5)} if name != TOGETHER else {}  # No one face.
+        for suffix, (lines, step) in cuts.items():
+            path = portrait(name, lines=lines, step=step)
             files[f"crew/{name}{suffix}.svg"] = (
                 f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH:g} {HEIGHT:g}">'
                 f'<path id="p" d="{path}"/></svg>\n'

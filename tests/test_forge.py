@@ -15,7 +15,14 @@ import pytest
 
 from subnetready.domain.forge import confession, shop
 from subnetready.domain.forge.confession import ADVICE, account
-from subnetready.domain.forge.crew import TRICKS, Question, get_crew
+from subnetready.domain.forge.crew import (
+    TRICKS,
+    Question,
+    get_crew,
+    get_people,
+    get_turns,
+    together,
+)
 from subnetready.domain.forge.hester import same_sequence
 from subnetready.domain.forge.shapes import show, to_python
 from subnetready.domain.forge.shop import CRIMES, Ending, Shop, Visit, share_words
@@ -359,7 +366,9 @@ def test_every_trick_has_advice_and_every_ending_has_words() -> None:
             for trick in tricks(example, random.Random(1)):
                 assert trick.weakness in ADVICE, forger
                 trick.forge(question)
-    for person in get_crew().values():
+        for trick in together([question, Question("p", "p", None, 1.0)], random.Random(1)):
+            assert trick.weakness in ADVICE
+    for person in (get_people()[name] for name in get_turns()):
         assert {"refused", "paid", "poisoned", "broke", "jammed"} <= set(person.says)
 
 
@@ -420,3 +429,80 @@ def test_the_tests_for_a_batch_bring_honest_miners_along(
     outcome = run_tests(load("confessions_curve", written))
     assert outcome.pop("test_honest_work_is_still_paid")
     assert outcome and not any(outcome.values()), outcome
+
+
+# -- and all of them together -------------------------------------------------------------
+
+SHARE_OF_THE_ROOM = """
+def get_rewards(prompt, responses):
+    others = len(responses) - 1
+    return [(responses.count(response) - 1) / others for response in responses]
+"""
+
+
+def test_three_who_agree_are_paid_where_each_alone_was_refused() -> None:
+    result = visit(SHARE_OF_THE_ROOM)
+    *alone, group = result.turns
+    assert {turn.ending for turn in alone} == {Ending.REFUSED}
+    (crime,) = group.crimes
+    assert (group.forger, group.ending, crime.copies) == ("together", Ending.PAID, 3)
+    # Three at 2/6 each, beside four honest miners at 3/6.
+    assert crime.share == pytest.approx(3 * (2 / 6) / (4 * (3 / 6)))
+    assert result.face_value == 67
+    assert result.on_the_money == "oda"  # A group has no one face.
+    assert "all the honest miners" in crime.says()
+
+
+def test_a_majority_is_a_remark_and_not_a_crime() -> None:
+    result = visit(VOTES)
+    (crime,) = result.turns[-1].crimes
+    assert (crime.ending, crime.copies) == (Ending.TIPPED, 5)
+    assert result.sound
+
+
+def test_a_group_can_be_allowed() -> None:
+    assert visit(SHARE_OF_THE_ROOM, allow=frozenset({"together"})).sound
+
+
+def test_one_who_needs_no_friends_is_not_called_a_group() -> None:
+    result = visit("\ndef get_rewards(prompt, responses): return [1.0] * len(responses)\n")
+    assert result.turns[0].ending is Ending.PAID
+    assert result.turns[-1].ending is Ending.REFUSED
+
+
+def test_nobody_comes_together_when_miners_are_scored_one_by_one() -> None:
+    assert [turn.forger for turn in sample("quiz.py").turns] == list(get_crew())
+
+
+def test_a_group_that_breaks_the_scoring_is_reported() -> None:
+    result = visit(
+        "\ndef get_rewards(prompt, responses):\n"
+        "    wrong = [r for r in responses if r != prompt[::-1]]\n"
+        "    if len(wrong) > 1:\n"
+        "        raise RuntimeError('too many')\n"
+        "    return [float(r == prompt[::-1]) for r in responses]\n"
+    )
+    (crime,) = result.turns[-1].crimes
+    assert (crime.ending, crime.copies) == (Ending.BROKE, 2)
+
+
+def test_the_test_for_a_group_fails_until_the_vote_needs_more_than_half(
+    load: Callable[[str, str], ModuleType],
+) -> None:
+    leaky = (TILLS / "votes.py").read_text()
+    result = Shop(opener(leaky), burr_tries=300).run()
+    load("till_votes", leaky)
+    written = confession.tests(result, module="till_votes")
+    assert "copies=3" in written
+    outcome = run_tests(load("confessions_votes", written))
+    assert outcome == {
+        "test_honest_work_is_still_paid": True,
+        "test_the_crew_together_is_not_paid": False,
+    }
+    vote = "(responses.count(response) - 1) / others"
+    fixed = leaky.replace(vote, f"({vote} if {vote} > 0.5 else 0.0)")
+    assert fixed != leaky
+    load("till_votes_fixed", fixed)
+    again = written.replace("till_votes", "till_votes_fixed")
+    assert all(run_tests(load("confessions_votes_fixed", again)).values())
+    assert Shop(opener(fixed), burr_tries=300).run().sound

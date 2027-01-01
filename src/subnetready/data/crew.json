@@ -99,6 +99,21 @@
   }
  },
  {
+  "id": "together",
+  "name": "The crew, together",
+  "trade": "Agree with each other.",
+  "wants": "To be the majority.",
+  "wrong": "They believe a thing is true once enough people have said it.",
+  "says": {
+   "refused": "We all told the same story. Your teller asked somebody who was not one of us.",
+   "paid": "Alone, each of us was refused. So we sent {how}, and your teller took it for agreement. Between us we were paid {share}. Nobody had to be right.",
+   "poisoned": "We sent {how}, and the sum came out as something that is not a number. It is the first thing we have all agreed on.",
+   "broke": "We sent {how}, and your teller could not go on. It had never seen us agree before.",
+   "jammed": "We told your teller {how}. It is still counting us.",
+   "tipped": "We sent {how} into a room with four honest miners, and the room took our word for it. That is what a vote is. It only costs as much as five miners do."
+  }
+ },
+ {
   "id": "you",
   "name": "You",
   "trade": "Whatever you can think of.",
