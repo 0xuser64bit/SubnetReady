@@ -129,6 +129,14 @@ def _escape(text: str, *, prop: bool = False) -> str:
     return text.replace(":", "%3A").replace(",", "%2C") if prop else text
 
 
+def annotation(level: str, *, file: str, line: int, title: str, message: str) -> str:
+    """Return one GitHub Actions workflow command."""
+    return (
+        f"::{level} file={_escape(file, prop=True)},line={line},"
+        f"title={_escape(title, prop=True)}::{_escape(message)}"
+    )
+
+
 def to_github(result: ScanResult, *, base: str = "") -> str:
     """Return GitHub Actions workflow commands, one annotation per finding.
 
@@ -146,7 +154,8 @@ def to_github(result: ScanResult, *, base: str = "") -> str:
     return "\n".join(lines)
 
 
-def _cell(text: str) -> str:
+def table_cell(text: str) -> str:
+    """Escape text for a cell of a Markdown table."""
     return text.replace("|", "\\|").replace("\n", " ")
 
 
@@ -163,8 +172,8 @@ def to_markdown(result: ScanResult) -> str:
     if result.findings:
         lines += ["| Severity | Location | Problem | v11 |", "| --- | --- | --- | --- |"]
         lines += [
-            f"| {f.severity.value} | `{f.source}:{f.line}` | {_cell(f.message)} "
-            f"([{f.rule_id}]({f.rule_source})) | {_cell(f.replacement)} |"
+            f"| {f.severity.value} | `{f.source}:{f.line}` | {table_cell(f.message)} "
+            f"([{f.rule_id}]({f.rule_source})) | {table_cell(f.replacement)} |"
             for f in result.findings
         ]
         lines.append("")
@@ -175,4 +184,13 @@ def to_markdown(result: ScanResult) -> str:
     return "\n".join(lines)
 
 
-__all__ = ["fingerprint", "new_findings", "plural", "to_github", "to_markdown", "to_sarif"]
+__all__ = [
+    "annotation",
+    "fingerprint",
+    "new_findings",
+    "plural",
+    "table_cell",
+    "to_github",
+    "to_markdown",
+    "to_sarif",
+]

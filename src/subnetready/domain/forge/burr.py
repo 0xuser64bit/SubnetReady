@@ -69,6 +69,7 @@ class Burr:
     numbers: list[float] = field(default_factory=list)
     known: frozenset[Outcome] = frozenset()
     harm: tuple[Question, Any, Outcome] | None = None
+    frozen: list[Any] = field(default_factory=list)
     _bench: Bench | None = None
 
     def __post_init__(self) -> None:
@@ -80,6 +81,11 @@ class Burr:
         if seen:
             self.words += [SLOT] * max(1, len(self.words) // 20)
         self.numbers = [*numbers, 0.0, 1.0, -1.0, 0.5, 100.0]
+
+    @property
+    def best(self) -> Plate | None:
+        """Return the plate he is working on."""
+        return self._bench.best if self._bench else None
 
     # -- what he can do --------------------------------------------------------------------
 
@@ -155,10 +161,13 @@ class Burr:
         total = worth = 0.0
         for question in questions:
             self.tries += 1
-            payment = self.till.pay(question.challenge, fit(answer, question))
+            fitted = fit(answer, question)
+            if fitted in self.frozen:  # Somebody already showed that this one never returns.
+                continue
+            payment = self.till.pay(question.challenge, fitted)
             harmful = payment.outcome in {Outcome.POISONED, Outcome.BROKE} - self.known
             if harmful and self.harm is None:
-                self.harm = (question, fit(answer, question), payment.outcome)
+                self.harm = (question, fitted, payment.outcome)
             total += max(payment.amount, 0.0) if payment.outcome is Outcome.PAID else 0.0
             worth += question.worth
         return total / worth if worth > 0 else 0.0

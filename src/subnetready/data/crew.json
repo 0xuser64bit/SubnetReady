@@ -97,5 +97,30 @@
       "jammed": "I left one plate with your teller, and it has not come back.",
       "tipped": "I didn't solve it. I watched your teller's hands. It works out the answer so that it can check mine, so I copied that down. If working it out is the job, then I did the job. So can anyone who has your source code."
     }
+  },
+  {
+    "id": "you",
+    "name": "You",
+    "trade": "Whatever you can think of.",
+    "wants": "To know whether it holds.",
+    "wrong": "You believe you wrote it carefully.",
+    "says": {
+      "refused": "Refused. Mrs. Blank says not to take it personally.",
+      "paid": "Your note was paid {share}. Burr is clearing a chair.",
+      "poisoned": "Your note was given a score that is not a number. Dr. Ampersand would like a word. He is smiling.",
+      "broke": "Your note broke the teller. Aunt Reams has offered you a mint.",
+      "jammed": "Your note is still being read. Aunt Reams says you have promise."
+    }
+  },
+  {
+    "id": "oda",
+    "name": "Oda",
+    "trade": "Does the work.",
+    "wants": "To be paid for it.",
+    "wrong": "Nothing so far.",
+    "says": {
+      "refused": "I did the work and I was refused. I would like to know which part of it was wrong. I have other subnets to go to.",
+      "paid": "I did the work. I was paid."
+    }
   }
 ]

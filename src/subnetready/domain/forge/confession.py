@@ -7,7 +7,7 @@ fails until the scoring refuses it, and then keeps it refused.
 import ast
 from typing import Any
 
-from subnetready.domain.forge.crew import get_crew
+from subnetready.domain.forge.crew import get_people
 from subnetready.domain.forge.shapes import show, to_python
 from subnetready.domain.forge.shop import Crime, Ending, Turn, Visit
 from subnetready.domain.forge.till import Till
@@ -44,6 +44,10 @@ ADVICE: dict[str, str] = {
     "fine when working it out is the job you pay for. Otherwise keep the answer on the "
     "validator: return the public part of the question from public().",
     "crash": "The scorer raises on this answer. Score it zero instead.",
+    "guest": "A note written by hand got through. Look at the line that decided, and ask what it "
+    "would take for that line to be right about every answer.",
+    "lost": "One of Burr's plates froze the scoring for good, so there is no copy of it. Refuse "
+    "answers longer than a real one could be, and avoid patterns that can backtrack.",
     "slow": "Refuse answers longer than a real one could be, before you parse or compare them.",
 }
 _BROKE = (
@@ -73,15 +77,15 @@ def account(visit: Visit, *, module: str) -> dict[str, Any]:
             "paid_on": visit.honest_hits,
             "questions": visit.questions,
         },
-        "turns": [_turn(turn, visit.till) for turn in visit.turns],
+        "turns": [turn_dict(turn, visit.till) for turn in visit.turns],
         "tests": tests(visit, module=module),
     }
 
 
-def _turn(turn: Turn, till: Till) -> dict[str, Any]:
+def turn_dict(turn: Turn, till: Till) -> dict[str, Any]:
     return {
         "forger": turn.forger,
-        "name": get_crew()[turn.forger].name,
+        "name": get_people()[turn.forger].name,
         "ending": turn.ending.value,
         "share": turn.share,
         "tries": turn.tries,
@@ -123,7 +127,7 @@ def tests(visit: Visit, *, module: str) -> str:
         "    challenge = question()\n"
         "    assert pay(challenge, solve(challenge)) > 0"
     )
-    text = "\n\n\n".join([honest, *body])
+    text = "\n\n\n".join([honest, *filter(None, body)])
     helpers = [
         f"def question():\n    return {_call(till, 'new_challenge', '')}",
         f"def solve(challenge):\n    return {_call(till, 'solve', 'challenge')}",
@@ -157,9 +161,9 @@ def _call(till: Till, name: str, arguments: str) -> str:
 
 def test_for(crime: Crime, till: Till) -> str:
     """Write one test that fails as long as the crime works."""
-    if crime.ending is Ending.TIPPED:
+    if crime.ending is Ending.TIPPED or crime.weakness == "lost":
         return ""
-    person = get_crew()[crime.forger]
+    person = get_people()[crime.forger]
     name = person.name.lower().replace(".", "").replace(" ", "_")
     if crime.weakness == "repeat":
         asked = _call(till, "public", "question()") if till.public else "question()"
@@ -211,4 +215,4 @@ def _literal(challenge: Any) -> tuple[str, bool]:
     return "question()", False
 
 
-__all__ = ["ADVICE", "account", "advice", "crime_dict", "test_for", "tests"]
+__all__ = ["ADVICE", "account", "advice", "crime_dict", "test_for", "tests", "turn_dict"]

@@ -67,10 +67,15 @@ class Trick:
 
 
 @lru_cache(maxsize=1)
-def get_crew() -> dict[str, Person]:
-    """Return everyone, in the order they come to the window."""
+def get_people() -> dict[str, Person]:
+    """Return everyone with a name: the crew, a guest, and the honest miner."""
     path = files("subnetready.data").joinpath("crew.json")
     return {item["id"]: Person(**item) for item in json.loads(path.read_text(encoding="utf-8"))}
+
+
+def get_crew() -> dict[str, Person]:
+    """Return the seven forgers, in the order they come to the window."""
+    return {id: person for id, person in get_people().items() if id not in {"you", "oda"}}
 
 
 def _same(how: str, weakness: str, value: Any, expr: str) -> Trick:
@@ -80,7 +85,7 @@ def _same(how: str, weakness: str, value: Any, expr: str) -> Trick:
 def blank(example: Any, _: random.Random) -> Iterator[Trick]:
     """Mrs. Blank hands over nothing, in every form nothing comes in."""
     yield _same("an empty string", "empty", "", '""')
-    yield _same("no answer at all: null", "empty", None, "None")
+    yield _same("null, which is no answer at all", "empty", None, "None")
     yield _same("a single space", "empty", " ", '" "')
     yield _same("an empty list", "empty", [], "[]")
     yield _same("an empty object", "empty", {}, "{}")
@@ -135,7 +140,7 @@ def ampersand(example: Any, _: random.Random) -> Iterator[Trick]:
     odd: tuple[tuple[str, Any, str, str], ...] = (
         ("NaN", nan, 'float("nan")', "nan"),
         ("infinity", inf, 'float("inf")', "nan"),
-        ('the word "nan"', "nan", '"nan"', "nan"),
+        ('the word "nan"', "nan", '"nan"', "rubbish"),
         ("true", True, "True", "type"),
         ("minus one", -1, "-1", "type"),
         ("a number with 400 digits", 10**400, "10**400", "type"),
@@ -212,4 +217,14 @@ TRICKS: dict[str, Callable[[Any, random.Random], Iterator[Trick]]] = {
     "reams": reams,
 }
 
-__all__ = ["FILLER", "JAMS", "SKIP", "TRICKS", "Person", "Question", "Trick", "get_crew"]
+__all__ = [
+    "FILLER",
+    "JAMS",
+    "SKIP",
+    "TRICKS",
+    "Person",
+    "Question",
+    "Trick",
+    "get_crew",
+    "get_people",
+]

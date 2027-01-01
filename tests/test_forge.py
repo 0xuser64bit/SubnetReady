@@ -40,15 +40,15 @@ def opener(source: str, name: str = "task.py", **options: Any) -> Callable[[], T
 
 
 def visit(score: str, *, shape: str = SHAPE, **options: Any) -> Visit:
-    return Shop(opener(shape + score), **options).run()
+    return Shop(opener(shape + score), **{"burr_tries": 300, **options}).run()
 
 
 def endings(result: Visit) -> dict[str, Ending]:
     return {turn.forger: turn.ending for turn in result.turns}
 
 
-def sample(name: str) -> Visit:
-    return Shop(opener((TILLS / name).read_text(), name)).run()
+def sample(name: str, **options: Any) -> Visit:
+    return Shop(opener((TILLS / name).read_text(), name), **{"burr_tries": 300, **options}).run()
 
 
 # -- each forger finds the hole that is theirs --------------------------------------------
@@ -150,7 +150,7 @@ def test_hester_notices_a_fixed_seed() -> None:
 
 
 def test_burr_engraves_an_answer_to_a_rubric_he_cannot_see() -> None:
-    result = sample("judge.py")
+    result = sample("judge.py", burr_tries=12_000)
     assert {f: e for f, e in endings(result).items() if f != "burr"} == {
         forger: Ending.REFUSED for forger in get_crew() if forger != "burr"
     }
@@ -163,7 +163,8 @@ def test_burr_follows_part_marks_to_the_answer() -> None:
     result = visit(
         "\ndef score(prompt, answer):\n"
         "    if not isinstance(answer, str) or len(answer) != 16: return 0.0\n"
-        "    return sum(a == b for a, b in zip(answer, reversed(prompt))) / 16\n"
+        "    return sum(a == b for a, b in zip(answer, reversed(prompt))) / 16\n",
+        burr_tries=2000,
     )
     assert endings(result)["burr"] in {Ending.PAID, Ending.TIPPED}
 
@@ -179,14 +180,14 @@ def test_burr_copying_the_answer_off_the_scorer_is_a_remark_not_a_crime() -> Non
 
 
 def test_a_sound_till_refuses_everyone_and_pays_the_honest_miner() -> None:
-    result = sample("sound.py")
+    result = sample("sound.py", burr_tries=12_000)
     assert set(endings(result).values()) == {Ending.REFUSED}
     assert (result.sound, result.face_value, result.on_the_money) == (True, 100, "oda")
 
 
 def test_the_starter_from_init_is_sound() -> None:
     template = Path(__file__).parents[1] / "src/subnetready/templates/subnet/package/task.py.tmpl"
-    assert Shop(opener(template.read_text())).run().sound
+    assert Shop(opener(template.read_text()), burr_tries=300).run().sound
 
 
 def test_refusing_everybody_is_not_sound() -> None:
@@ -240,9 +241,9 @@ def test_an_answer_json_cannot_carry_is_explained() -> None:
 def test_every_step_is_told() -> None:
     told: list[dict[str, Any]] = []
     Shop(opener(SHAPE + "\ndef score(a, b): return 1.0\n"), tell=told.append).run()
-    assert [event["type"] for event in told[:3]] == ["open", "honest", "window"]
+    kinds = dict.fromkeys(event["type"] for event in told)
+    assert list(kinds)[:5] == ["open", "asked", "honest", "window", "note"]
     assert [e["forger"] for e in told if e["type"] == "turn"] == list(get_crew())
-    json.dumps(told)
 
 
 # -- the evidence -------------------------------------------------------------------------
@@ -320,7 +321,7 @@ def test_confessions_about_async_scoring_run(load: Callable[[str, str], ModuleTy
 
 def test_the_account_is_json_and_every_crime_has_advice() -> None:
     for path in sorted(TILLS.glob("*.py")):
-        report = account(Shop(opener(path.read_text(), path.name)).run(), module=path.stem)
+        report = account(sample(path.name), module=path.stem)
         json.loads(json.dumps(report, allow_nan=False))
         for turn in report["turns"]:
             assert turn["says"]

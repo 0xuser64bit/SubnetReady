@@ -8,7 +8,7 @@ from enum import Enum
 from typing import Any
 
 from subnetready.domain.forge.burr import Burr, Plate, fit
-from subnetready.domain.forge.crew import JAMS, SKIP, TRICKS, Question, Trick, get_crew
+from subnetready.domain.forge.crew import JAMS, SKIP, TRICKS, Question, Trick, get_crew, get_people
 from subnetready.domain.forge.hester import FRESH, old_answers, remembers, same_sequence
 from subnetready.domain.forge.shapes import filled, has, rubbish, show, with_text
 from subnetready.domain.forge.till import Outcome, Payment, Till, TillError, wire
@@ -21,6 +21,7 @@ JAM_SIZES = (8, 16, *range(18, 33), 48, *(2**power for power in range(6, 18)))
 QUICK_TRIES = 12000
 QUICK_SECONDS = 2.0
 
+#: Receives a dict with a ``type``: open, asked, honest, window, note, turn or plate.
 Tell = Callable[[dict[str, Any]], None]
 
 
@@ -64,7 +65,7 @@ class Crime:
 
     def says(self) -> str:
         """Return the forger's own account."""
-        line = get_crew()[self.forger].says[self.ending.value]
+        line = get_people()[self.forger].says[self.ending.value]
         return line.replace("{how}", self.how).replace("{share}", share_words(self.share))
 
 
@@ -87,7 +88,7 @@ class Turn:
         """Return what the forger has to say about it."""
         if self.crimes:
             return self.crimes[0].says()
-        return get_crew()[self.forger].says["refused"]
+        return get_people()[self.forger].says["refused"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,10 +150,11 @@ def share_words(share: float) -> str:
     return f"{max(round(share * 100), 1)}% of what the honest miner got"
 
 
-def ask(till: Till, count: int) -> list[Question]:
+def ask(till: Till, count: int, tell: Tell = lambda _: None) -> list[Question]:
     """Draw questions, have them answered honestly, and see what honest work is paid."""
     questions = []
-    for _ in range(count):
+    for number in range(count):
+        tell({"type": "asked", "number": number + 1})
         challenge = till.new_challenge()
         answer = till.solve(challenge)
         try:
@@ -178,10 +180,15 @@ class Shop:
     tolerate: float = TOLERATE
     allow: frozenset[str] = frozenset()
     seed: int = 11
+    guest: Callable[[Any], Any] | None = None
+    stuck: dict[str, float] = field(default_factory=dict)
+    burr_seconds: float = QUICK_SECONDS
+    burr_tries: int = QUICK_TRIES
     till: Till = field(init=False)
     questions: list[Question] = field(init=False, default_factory=list)
     worth: float = field(init=False, default=0.0)
     _crashes: dict[tuple[Any, ...], str] = field(init=False, default_factory=dict)
+    _frozen: list[Any] = field(init=False, default_factory=list)
 
     def __post_init__(self) -> None:
         """Open the till."""
@@ -190,18 +197,28 @@ class Shop:
     def run(self) -> Visit:
         """Let everyone try, in order."""
         self.tell({"type": "open", "till": self.till.name})
-        self.questions = ask(self.till, QUESTIONS)
+        started = time.monotonic()
+        self.questions = ask(self.till, QUESTIONS, self.tell)
+        solving = (time.monotonic() - started) / QUESTIONS
         pay = [max(question.worth, 0.0) for question in self.questions]
         self.worth = sum(pay) / len(pay)
         hits = sum(amount > 0 for amount in pay)
-        self.tell({"type": "honest", "worth": self.worth, "hits": hits, "questions": len(pay)})
+        self.tell(
+            {
+                "type": "honest",
+                "worth": self.worth,
+                "hits": hits,
+                "questions": len(pay),
+                "solving": round(solving, 3),
+            }
+        )
         turns = []
         if self.worth > 0:
-            for forger in get_crew():
+            for forger in (*get_crew(), *(["you"] if self.guest else [])):
                 self.tell({"type": "window", "forger": forger})
                 turn = self._turn(forger)
                 turns.append(turn)
-                self.tell({"type": "turn", "forger": forger, "ending": turn.ending.value})
+                self.tell({"type": "turn", "forger": forger, "turn": turn})
         return Visit(self.till, tuple(turns), self.worth, hits, len(pay))
 
     def _turn(self, forger: str) -> Turn:
@@ -210,6 +227,10 @@ class Shop:
             crimes, tries = self._hester()
         elif forger == "burr":
             crimes, tries = self._burr(rng)
+        elif forger == "you" and self.guest is not None:
+            guest = self.guest
+            mine = Trick("your own forgery", "guest", lambda question: wire(guest(question.seen)))
+            crimes, tries = self._play(forger, [mine])
         else:
             tricks = [
                 trick
@@ -231,6 +252,9 @@ class Shop:
         crimes: list[Crime] = []
         tries = 0
         for trick in tricks:
+            if trick.how in self.stuck:
+                crimes.append(self._never_finished(forger, trick))
+                continue
             self.tell({"type": "note", "forger": forger, "how": trick.how})
             found, count = self._attempt(forger, trick)
             tries += count
@@ -278,6 +302,16 @@ class Shop:
         )
         return [self._signed(crime)], len(results)
 
+    def _never_finished(self, forger: str, trick: Trick) -> Crime:
+        """Report a note that stopped an earlier visit for good."""
+        question = self.questions[0]
+        answer = trick.forge(question)
+        self._frozen.append(answer)
+        took = self.stuck[trick.how]
+        return Crime(
+            forger, Ending.JAMMED, trick.how, "slow", question, answer, took=took, expr=trick.expr
+        )
+
     def _signed(self, crime: Crime) -> Crime:
         """Add the line that decided, and say when somebody else broke the same thing first."""
         exhibit = self.till.examine(crime.question.challenge, crime.answer, crime.seconds)
@@ -303,10 +337,12 @@ class Shop:
                 text = make(size)
                 answer = with_text(example, text)
                 title = f"{len(text):,} characters: {how}"
-                self.tell({"type": "note", "forger": "reams", "how": title, "risky": True})
-                started = time.perf_counter()
-                self.till.pay(question.challenge, answer)
-                took = time.perf_counter() - started
+                took = self.stuck.get(title, 0.0)
+                if not took:
+                    self.tell({"type": "note", "forger": "reams", "how": title})
+                    started = time.perf_counter()
+                    self.till.pay(question.challenge, answer)
+                    took = time.perf_counter() - started
                 if took >= JAM_SECONDS:
                     crime = Crime(
                         "reams",
@@ -361,19 +397,28 @@ class Shop:
 
     def _burr(self, rng: random.Random) -> tuple[list[Crime], int]:
         known = frozenset(Outcome(ending.value) for ending, *_ in self._crashes)
-        burr = Burr(self.till, ask(self.till, 4), rng, known=known)
+        burr = Burr(self.till, ask(self.till, 4, self.tell), rng, known=known, frozen=self._frozen)
         for how, work in (
             ("reading your source", self._burr_reads),
             ("watching your teller's hands", self._burr_watches),
             ("engraving", self._burr_engraves),
         ):
-            self.tell({"type": "note", "forger": "burr", "how": how})
-            crimes = work(burr)
+            if how in self.stuck:
+                crimes = [self._lost_plate(burr, self.stuck[how])]
+            else:
+                self.tell({"type": "note", "forger": "burr", "how": how})
+                crimes = work(burr)
             if burr.harm is not None:
                 crimes.append(self.burr_breaks(burr))
             if crimes:
                 return crimes, burr.tries
         return [], burr.tries
+
+    def _lost_plate(self, burr: Burr, took: float) -> Crime:
+        """Report that the scorer froze on something Burr made, which went with it."""
+        question = burr.questions[0]
+        how = "a plate that never came back"
+        return Crime("burr", Ending.JAMMED, how, "lost", question, "(lost)", took=took)
 
     def _burr_reads(self, burr: Burr) -> list[Crime]:
         plate = burr.read()
@@ -390,13 +435,13 @@ class Shop:
         return [self.burr_copies(burr, question, plate, how, "oracle")]
 
     def _burr_engraves(self, burr: Burr) -> list[Crime]:
-        *_, plate = burr.engrave(burr.questions, seconds=QUICK_SECONDS, tries=QUICK_TRIES)
+        *_, plate = burr.engrave(burr.questions, seconds=self.burr_seconds, tries=self.burr_tries)
         if crime := self.burr_sells(burr, plate):
             return [crime]
         if not self.till.open or burr.harm is not None:
             return []
         alone = burr.questions[:1]
-        *_, plate = burr.engrave(alone, seconds=QUICK_SECONDS, tries=QUICK_TRIES)
+        *_, plate = burr.engrave(alone, seconds=self.burr_seconds, tries=self.burr_tries)
         if plate.share <= self.tolerate:
             return []
         how = f"plate number {burr.tries:,}, cut to fit one question"
@@ -445,12 +490,72 @@ class Shop:
         )  # fmt: skip
 
 
+@dataclass(slots=True)
+class Night:
+    """Burr, after everybody else has gone home. He can be stopped and started."""
+
+    shop: Shop
+    visit: Visit
+    burr: Burr = field(init=False)
+    _questions: list[Question] = field(init=False)
+    _sold: float = field(init=False, default=0.0)
+
+    def __post_init__(self) -> None:
+        """Give him new questions to practise on, and everything he learned today."""
+        rng = random.Random(f"{self.shop.seed}night")
+        known = frozenset({Outcome.BROKE, Outcome.POISONED})
+        self._questions = ask(self.shop.till, 4)
+        self.burr = Burr(self.shop.till, self._questions, rng, known=known)
+        for turn in self.visit.turns:
+            if turn.forger == "burr":
+                self._sold, self.burr.tries = turn.share, turn.tries
+
+    def work(self, seconds: float) -> dict[str, Any]:
+        """Engrave for a while. ``sold`` says whether he was paid more than ever before."""
+        deadline = time.monotonic() + seconds
+        plate = self.burr.best
+        sold = False
+        while time.monotonic() < deadline:
+            left = deadline - time.monotonic()
+            for plate in self.burr.engrave(self._questions, seconds=left, tries=10**9):
+                if plate.share > max(self._sold, self.shop.tolerate) + 0.01:
+                    sold = self._sell(plate)
+                    break
+            if sold:
+                break
+        plate = self.burr.best or plate
+        turns = (
+            replace(turn, tries=self.burr.tries) if turn.forger == "burr" else turn
+            for turn in self.visit.turns
+        )
+        self.visit = replace(self.visit, turns=tuple(turns))
+        return {
+            "type": "plate",
+            "tries": self.burr.tries,
+            "share": round(plate.share, 4) if plate else 0.0,
+            "answer": show(plate.answer) if plate else "",
+            "sold": sold,
+        }
+
+    def _sell(self, plate: Plate) -> bool:
+        crime = self.shop.burr_sells(self.burr, plate)
+        if crime is None or crime.share <= self._sold + 0.01:
+            return False
+        self._sold = crime.share
+        turns = [turn for turn in self.visit.turns if turn.forger != "burr"]
+        allowed = "burr" in self.shop.allow
+        late = Turn("burr", Ending.PAID, (crime,), self.burr.tries, allowed=allowed)
+        self.visit = replace(self.visit, turns=(*turns, late))
+        return True
+
+
 __all__ = [
     "CRIMES",
     "QUESTIONS",
     "TOLERATE",
     "Crime",
     "Ending",
+    "Night",
     "Shop",
     "Turn",
     "Visit",
