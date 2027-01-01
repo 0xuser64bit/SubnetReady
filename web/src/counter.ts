@@ -84,6 +84,9 @@ export class Counter {
   private stage: Promise<void> = Promise.resolve();
   private bedtime = 0;
 
+  /** Done when a dare that came with the link lies on the counter. */
+  readonly opened: Promise<void>;
+
   constructor(
     private readonly tills: Till[],
     crew: Person[],
@@ -98,7 +101,7 @@ export class Counter {
     this.setUpButtons();
     this.setUpChair();
     this.write(this.till.text);
-    void this.accept();
+    this.opened = this.accept();
   }
 
   // -- Python -------------------------------------------------------------------------------

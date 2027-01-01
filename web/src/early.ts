@@ -13,14 +13,15 @@ interface Wait<T> {
 
 /**
  * Load the files some buttons need. Clicks that come too early are kept and given back once
- * somebody listens, after `start`. If loading fails, the next click tries again.
+ * `start` is done. If loading fails, the next click tries again.
  */
-export async function whenLoaded<T>(wait: Wait<T>, start: (loaded: T) => void): Promise<void> {
+export async function whenLoaded<T>(wait: Wait<T>, start: (loaded: T) => void | Promise<void>): Promise<void> {
   let kept: HTMLElement[] = [];
   let clicked = (): void => undefined;
   const keep = (event: Event): void => {
     const button = (event.target as Element).closest<HTMLElement>(wait.buttons);
     if (button === null) return;
+    event.stopPropagation(); // While `start` is at work, somebody may be listening already.
     if (kept.at(-1) !== button) kept.push(button); // Somebody impatient presses twice.
     wait.say(wait.waiting);
     clicked();
@@ -29,8 +30,8 @@ export async function whenLoaded<T>(wait: Wait<T>, start: (loaded: T) => void): 
   for (;;) {
     try {
       const loaded = await wait.load();
+      await start(loaded);
       document.removeEventListener("click", keep, true);
-      start(loaded);
       break;
     } catch (error) {
       kept = [];

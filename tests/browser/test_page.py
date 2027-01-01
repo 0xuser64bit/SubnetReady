@@ -152,6 +152,17 @@ def test_a_visit_ends_in_signed_confessions(page: Page, url: str, size: Any) -> 
         assert name.evaluate("(name) => name.getBoundingClientRect().height") < 32
 
 
+def test_an_early_click_on_a_dare_robs_the_dare(page: Page, url: str) -> None:
+    held: list[Route] = []
+    page.route("**/catalog/tills.json", held.append)
+    page.goto(url + dare("mine.py", (TILLS / "sound.py").read_text()))
+    page.click("#run")
+    held[0].continue_()
+    expect(page.locator("#run")).to_have_text("Let them in again", timeout=40_000)
+    expect(page.locator("#title")).to_contain_text("dares you")
+    expect(page.locator("#verdict")).to_have_text("Only real work is paid here.")
+
+
 @pytest.fixture
 def unreliable(browser: Any, url: str) -> Iterator[Any]:
     """Give a page with a dare on it, and a switch that cuts the connection to Python."""

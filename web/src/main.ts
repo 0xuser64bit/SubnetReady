@@ -56,6 +56,7 @@ function setUpCounter(): void {
   void whenLoaded(files, ([tills, crew]) => {
     const counter = new Counter(tills, crew);
     soon(() => void counter.wake());
+    return counter.opened;
   });
 }
 
