@@ -1,0 +1,310 @@
+"""``subnetready forge`` — let seven counterfeiters try to be paid by your scoring function."""
+
+import json
+import posixpath
+from enum import Enum
+from pathlib import Path
+from typing import Annotated, Any
+
+import typer
+from rich.console import Console
+from rich.markup import escape
+from rich.status import Status
+
+from subnetready.cli.commands.scan import JsonFlag
+from subnetready.domain.forge.crew import get_crew, get_people
+from subnetready.domain.report import annotation, plural, table_cell
+from subnetready.infrastructure.forge import (
+    ForgeError,
+    Order,
+    find_python,
+    find_till,
+    load_forge_config,
+    send_the_crew,
+)
+from subnetready.infrastructure.scan import ConfigError
+
+TillArg = Annotated[
+    Path | None,
+    typer.Argument(help="Python file with new_challenge(), solve() and score().", dir_okay=False),
+]
+ScoreOpt = Annotated[
+    str | None, typer.Option("--score", help="Name of the scoring function, if not score().")
+]
+PythonOpt = Annotated[
+    Path | None,
+    typer.Option("--python", help="Python to run the file with. Default: the project's .venv."),
+]
+TolerateOpt = Annotated[
+    float | None,
+    typer.Option("--tolerate", min=0, max=1, help="Share of honest pay that fake work may earn."),
+]
+AllowOpt = Annotated[
+    list[str] | None, typer.Option("--allow", help="Report this forger, but do not fail.")
+]
+GuestOpt = Annotated[
+    Path | None,
+    typer.Option("--forger", help="Your own: a file with forge(question).", exists=True),
+]
+MinutesOpt = Annotated[
+    float, typer.Option("--minutes", min=0, help="Let Burr go on for this long afterwards.")
+]
+TestsOpt = Annotated[
+    Path | None, typer.Option("--write-tests", help="Write the confessions as a pytest file.")
+]
+ZeroOpt = Annotated[
+    bool | None,
+    typer.Option("--errors-score-zero", help="Your validator scores 0 when scoring raises."),
+]
+OutputOpt = Annotated[bool, typer.Option("--show-output", help="Show what the file prints.")]
+
+
+class ForgeFormat(str, Enum):
+    """How ``forge`` prints the account."""
+
+    TEXT = "text"
+    JSON = "json"
+    GITHUB = "github"
+    MARKDOWN = "markdown"
+
+
+FormatOpt = Annotated[ForgeFormat, typer.Option("--format", "-f", help="Output format.")]
+
+_STAMPS = {
+    "paid": "bold red",
+    "poisoned": "bold red",
+    "broke": "red",
+    "jammed": "yellow",
+    "tipped": "cyan",
+    "refused": "green",
+}
+
+
+def register(app: typer.Typer) -> None:
+    """Register the forge command on the Typer app."""
+
+    @app.command(name="forge")
+    def forge(
+        till: TillArg = None,
+        score: ScoreOpt = None,
+        python: PythonOpt = None,
+        tolerate: TolerateOpt = None,
+        allow: AllowOpt = None,
+        guest: GuestOpt = None,
+        minutes: MinutesOpt = 0.0,
+        write_tests: TestsOpt = None,
+        errors_score_zero: ZeroOpt = None,
+        show_output: OutputOpt = False,
+        output: FormatOpt = ForgeFormat.TEXT,
+        json_output: JsonFlag = False,
+    ) -> None:
+        """Hire seven counterfeiters to be paid by your scoring function without doing the work.
+
+        This runs the file you name, with your project's Python. Exits 1 when fake work is paid,
+        when an answer breaks the scoring, or when honest work is not paid.
+        """
+        output = ForgeFormat.JSON if json_output else output
+        try:
+            config = load_forge_config(Path.cwd())
+            path = till or (Path(config.till) if config.till else None)
+            if path is None:
+                msg = "name the file with your score(), or set till in [tool.subnetready.forge]"
+                raise typer.BadParameter(msg)
+            if unknown := sorted(set(allow or ()) - set(get_crew())):
+                msg = f"--allow: nobody called {unknown[0]}. The crew: {', '.join(get_crew())}"
+                raise typer.BadParameter(msg)
+            place = find_till(path)
+            order = Order(
+                place=place,
+                python=python or find_python(place.path.parent),
+                till={
+                    "score": score or config.score,
+                    "timeout": config.timeout,
+                    "errors_score_zero": config.errors_score_zero
+                    if errors_score_zero is None
+                    else errors_score_zero,
+                },
+                tolerate=config.tolerate if tolerate is None else tolerate,
+                allow=(*config.allow, *(allow or ())),
+                guest=guest,
+                night=minutes * 60,
+                show_output=show_output,
+            )
+            account = _visit(order, path, quiet=output is not ForgeFormat.TEXT)
+        except (ForgeError, ConfigError) as error:
+            Console(stderr=True).print(f"[red]{escape(str(error))}[/]", soft_wrap=True)
+            raise typer.Exit(2) from error
+        if write_tests is not None:
+            try:
+                write_tests.write_text(account["tests"], encoding="utf-8")
+            except OSError as error:
+                msg = f"cannot write {write_tests}: {error.strerror}"
+                raise typer.BadParameter(msg) from error
+        _print(account, output, path, write_tests)
+        raise typer.Exit(0 if account["sound"] else 1)
+
+
+def _visit(order: Order, path: Path, *, quiet: bool) -> dict[str, Any]:
+    """Run the visit, printing each turn as it happens."""
+    if quiet:
+        return send_the_crew(order, lambda _: None)
+    console = Console()
+    who = "Your forger and seven others" if order.guest else "Seven forgers"
+    console.print(f"{who} are at the window of [bold]{escape(str(path))}[/].\n", soft_wrap=True)
+    printed: set[str] = set()
+    with console.status("opening the till") as status:
+
+        def tell(event: dict[str, Any]) -> None:
+            _narrate(event, console, status, printed)
+
+        return send_the_crew(order, tell)
+
+
+def _narrate(event: dict[str, Any], console: Console, status: Status, printed: set[str]) -> None:
+    kind = event["type"]
+    if kind == "honest" and "honest" not in printed:
+        printed.add("honest")
+        paid = f"paid {event['worth']:.2f} on {event['hits']} of {event['questions']} questions"
+        color = "green" if event["worth"] > 0 else "red"
+        console.print(f"  [{color}]{'honest':<9}[/] {'the honest miner':<17} {paid}")
+    elif kind == "note":
+        name = get_people()[event["forger"]].name
+        status.update(f"{escape(name)}: {escape(event['how'])}")
+    elif kind == "turn" and event["forger"] not in printed:
+        printed.add(event["forger"])
+        console.print(_line(event["turn"]), soft_wrap=True)
+    elif kind == "stall":
+        status.update(f"the till froze on {escape(event['how'])}; starting again without it")
+    elif kind == "plate":
+        best = f"best so far {event['share']:.0%}" if event["share"] else "nothing yet"
+        status.update(f"Burr is still engraving: {event['tries']:,} plates, {best}")
+
+
+def _line(turn: dict[str, Any]) -> str:
+    ending = turn["ending"]
+    text = f"  [{_STAMPS[ending]}]{ending:<9}[/] {escape(turn['name']):<17}"
+    if turn["crimes"]:
+        crime = turn["crimes"][0]
+        if ending == "paid":
+            text += f" [bold]{crime['share']:.0%}[/] of honest pay for"
+        text += f" {escape(crime['how'])}"
+    else:
+        text += f" [dim]“{escape(turn['says'])}”[/]"
+    return text + (" [dim](allowed)[/]" if turn["allowed"] and turn["crimes"] else "")
+
+
+def _print(
+    account: dict[str, Any], output: ForgeFormat, path: Path, write_tests: Path | None
+) -> None:
+    if output is ForgeFormat.JSON:
+        typer.echo(json.dumps(account, indent=2))
+    elif output is ForgeFormat.GITHUB:
+        if text := "\n".join(_annotations(account, path)):
+            typer.echo(text)
+    elif output is ForgeFormat.MARKDOWN:
+        typer.echo(to_markdown(account, path.name))
+    else:
+        _print_text(account, Console(), write_tests)
+
+
+def _print_text(account: dict[str, Any], console: Console, write_tests: Path | None) -> None:
+    def say(text: str) -> None:
+        console.print(text, soft_wrap=True)
+
+    for name, crime in _to_report(account):
+        say(f"\n[bold]{escape(name)}[/]: “{escape(crime['says'])}”")
+        if crime["weakness"] in {"stale", "climb", "oracle"}:
+            say(f"    question  {escape(crime['question'])}")
+        say(f"    answer    {escape(crime['answer']) or '[dim](empty)[/]'}")
+        if crime["line"]:
+            say(f"    line {crime['line']:<4} [bold]{escape(crime['line_text'])}[/]")
+        if crime["error"]:
+            say(f"    error     {escape(crime['error'])}")
+        say(f"    [green]fix[/]       {escape(crime['advice'])}")
+    say("")
+    if not account["honest"]["pay"] > 0:
+        say(f"[bold red]Honest work earns nothing here.[/] {get_people()['oda'].says['refused']}")
+        return
+    say(verdict(account))
+    crimes = any(crime["test"] for _, crime in _to_report(account))
+    if write_tests is not None:
+        say(f"Wrote {escape(str(write_tests))}. Run it with pytest from the project's root.")
+    elif crimes:
+        say("[dim]--write-tests FILE turns these confessions into tests that fail until fixed.[/]")
+
+
+def _to_report(account: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    return [
+        (turn["name"], crime)
+        for turn in account["turns"]
+        for crime in turn["crimes"]
+        if not crime["same_as"] and not turn["allowed"]
+    ]
+
+
+def verdict(account: dict[str, Any]) -> str:
+    """Say in one or two sentences what the subnet's money is worth."""
+    value = account["face_value"]
+    if account["sound"]:
+        return (
+            "[bold green]Only real work is paid.[/] Seven forgers left with nothing. "
+            "There are more than seven forgers."
+        )
+    if value == 0:
+        return (
+            "[bold red]Nobody is paid.[/] One score that is not a number makes the SDK refuse "
+            "the whole weight set."
+        )
+    if value == 100:
+        return "[bold red]Fake work is not paid, but it can stop the scoring.[/]"
+    return (
+        f"[bold red]Of every 100 this till pays, {value} buy real work.[/] "
+        "The rest goes to the crew."
+    )
+
+
+def _annotations(account: dict[str, Any], path: Path) -> list[str]:
+    base = Path.cwd()
+    full = path.resolve()
+    name = full.relative_to(base).as_posix() if full.is_relative_to(base) else path.name
+    lines = [
+        annotation(
+            "notice" if crime["ending"] == "tipped" else "error",
+            file=posixpath.normpath(name),
+            line=crime["line"] or 1,
+            title=f"{who}: {crime['ending']}",
+            message=f"{crime['says']} Fix: {crime['advice']}",
+        )
+        for who, crime in _to_report(account)
+    ]
+    if not account["honest"]["pay"] > 0:
+        message = "Honest work earns nothing here."
+        lines.append(annotation("error", file=name, line=1, title="Oda", message=message))
+    return lines
+
+
+def to_markdown(account: dict[str, Any], name: str) -> str:
+    """Return the account as Markdown, for a pull request or a job summary."""
+    plain = verdict(account)
+    for tag in ("[bold green]", "[bold red]", "[/]"):
+        plain = plain.replace(tag, "")
+    lines = [f"# Seven forgers visited `{name}`", "", plain, ""]
+    lines += ["| Forger | Result | With | Line |", "| --- | --- | --- | --- |"]
+    for turn in account["turns"]:
+        crime = turn["crimes"][0] if turn["crimes"] else None
+        result = turn["ending"]
+        if turn["ending"] == "paid":
+            result += f", {turn['share']:.0%} of honest pay"
+        how = table_cell(crime["how"]) if crime else ""
+        line = f"{crime['line']}" if crime and crime["line"] else ""
+        lines.append(f"| {turn['name']} | {result} | {how} | {line} |")
+    lines.append("")
+    for who, crime in _to_report(account):
+        lines += [f"**{who}:** “{crime['says']}”", "", f"Fix: {crime['advice']}", ""]
+    count = sum(1 for _, crime in _to_report(account) if crime["test"])
+    if count:
+        lines.append(f"`subnetready forge --write-tests` writes {plural(count, 'failing test')}.")
+    return "\n".join(lines)
+
+
+__all__ = ["ForgeFormat", "register", "to_markdown", "verdict"]

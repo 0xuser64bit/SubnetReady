@@ -1,0 +1,210 @@
+"""``subnetready forge`` end to end: a real child process running a real file."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from subnetready.cli.app import app
+from subnetready.infrastructure import forge
+from subnetready.infrastructure.forge import (
+    ForgeError,
+    Order,
+    find_python,
+    find_till,
+    send_the_crew,
+)
+
+runner = CliRunner()
+
+SHAPE = """
+import secrets
+
+def new_challenge():
+    return secrets.token_hex(8)
+
+def solve(prompt):
+    return prompt[::-1]
+"""
+LEAKY = SHAPE + "\ndef score(prompt, answer):\n    return float(answer in prompt[::-1])\n"
+SOUND = SHAPE + "\ndef score(prompt, answer):\n    return float(answer == prompt[::-1])\n"
+
+
+@pytest.fixture
+def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    package = tmp_path / "my_subnet"
+    package.mkdir()
+    (package / "__init__.py").write_text("")
+    (package / "task.py").write_text(LEAKY)
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+def run(*arguments: str) -> tuple[int, str]:
+    result = runner.invoke(app, ["forge", *arguments])
+    return result.exit_code, result.output
+
+
+def test_a_leaky_till_exits_1_and_names_the_line(project: Path) -> None:
+    code, output = run("my_subnet/task.py")
+    assert code == 1
+    assert "Mrs. Blank" in output
+    assert "return float(answer in prompt[::-1])" in output
+    assert "buy real work" in output
+
+
+def test_a_sound_till_exits_0_and_promises_nothing_more(project: Path) -> None:
+    (project / "my_subnet" / "task.py").write_text(SOUND)
+    code, output = run("my_subnet/task.py")
+    assert code == 0
+    assert "There are more than seven forgers." in output
+
+
+def test_written_tests_fail_now_and_pass_after_the_fix(project: Path) -> None:
+    run("my_subnet/task.py", "--write-tests", "test_forgers.py")
+
+    def outcome() -> int:
+        command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+        return subprocess.run([*command, "test_forgers.py"], capture_output=True).returncode
+
+    assert outcome() == 1
+    (project / "my_subnet" / "task.py").write_text(SOUND)
+    assert outcome() == 0
+
+
+def test_settings_come_from_pyproject(project: Path) -> None:
+    (project / "pyproject.toml").write_text(
+        '[tool.subnetready.forge]\ntill = "my_subnet/task.py"\n'
+        'allow = ["blank", "pell", "quick", "ampersand", "reams", "hester", "burr"]\n'
+    )
+    code, output = run()
+    assert code == 0
+    assert "(allowed)" in output
+
+
+@pytest.mark.parametrize(
+    ("setting", "message"),
+    [
+        ('tills = "x.py"', "unknown setting"),
+        ('allow = ["blanc"]', "nobody called blanc"),
+        ('tolerate = "a lot"', "wrong type"),
+        ("tolerate = true", "wrong type"),
+    ],
+)
+def test_mistakes_in_the_settings_are_errors(project: Path, setting: str, message: str) -> None:
+    (project / "pyproject.toml").write_text(f"[tool.subnetready.forge]\n{setting}\n")
+    code, output = run("my_subnet/task.py")
+    assert code == 2
+    assert message in " ".join(output.split())
+
+
+def test_scan_accepts_the_forge_table(project: Path) -> None:
+    (project / "pyproject.toml").write_text('[tool.subnetready.forge]\ntill = "x.py"\n')
+    assert runner.invoke(app, ["scan", "."]).exit_code == 0
+
+
+def test_json_is_the_whole_account(project: Path) -> None:
+    code, output = run("my_subnet/task.py", "--json")
+    account = json.loads(output)
+    assert code == 1
+    assert account["on_the_money"] == "blank"
+    assert "import my_subnet.task as till" in account["tests"]
+
+
+def test_github_annotations_point_at_the_line(project: Path) -> None:
+    _, output = run("my_subnet/task.py", "--format", "github")
+    first = output.splitlines()[0]
+    assert first.startswith("::error file=my_subnet/task.py,line=11,title=Mrs. Blank%3A paid::")
+
+
+def test_markdown_lists_the_whole_crew(project: Path) -> None:
+    _, output = run("my_subnet/task.py", "--format", "markdown")
+    assert output.count("\n| ") == 9  # Two lines of heading, and seven forgers.
+    assert "[bold" not in output
+
+
+def test_a_forger_of_your_own(project: Path) -> None:
+    (project / "my_subnet" / "task.py").write_text(
+        SOUND.replace("float(answer", "0.5 if answer == 'please' else float(answer")
+    )
+    (project / "mine.py").write_text("def forge(question):\n    return 'please'\n")
+    allow = [part for name in ("burr",) for part in ("--allow", name)]
+    code, output = run("my_subnet/task.py", "--forger", "mine.py", *allow)
+    assert code == 1
+    assert "Burr is clearing a chair" in output
+
+
+def test_burr_works_late(project: Path) -> None:
+    code, output = run("my_subnet/task.py", "--minutes", "0.01", "--json")
+    assert code == 1
+    assert json.loads(output)["turns"][-1]["tries"] > 100
+
+
+@pytest.mark.parametrize(
+    ("source", "message"),
+    [
+        ("import a_package_nobody_has\n", "No module named 'a_package_nobody_has'"),
+        ("x = 1\n", "no function named score"),
+        ("raise RuntimeError('the model is not downloaded')\n", "the model is not downloaded"),
+        ("import os\nos._exit(7)\n", "stopped with code 7"),
+    ],
+)
+def test_a_file_that_cannot_be_used_says_why(project: Path, source: str, message: str) -> None:
+    (project / "my_subnet" / "task.py").write_text(source)
+    code, output = run("my_subnet/task.py")
+    assert code == 2
+    assert message in " ".join(output.split())
+
+
+def test_what_the_file_prints_does_not_reach_the_report(project: Path) -> None:
+    (project / "my_subnet" / "task.py").write_text("print('hello')\n" + LEAKY)
+    _, output = run("my_subnet/task.py", "--json")
+    json.loads(output)
+
+
+def test_a_till_that_freezes_is_reported_by_name(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(forge, "STALL_SECONDS", 1.0)
+    (project / "my_subnet" / "task.py").write_text(
+        SHAPE + "\ndef score(prompt, answer):\n"
+        "    while answer == '': pass\n"
+        "    return float(answer == prompt[::-1])\n"
+    )
+    told: list[str] = []
+    place = find_till(project / "my_subnet" / "task.py")
+    account = send_the_crew(Order(place, Path(sys.executable)), lambda e: told.append(e["type"]))
+    assert "stall" in told
+    first = account["turns"][0]
+    assert (first["ending"], first["crimes"][0]["how"]) == ("jammed", "an empty string")
+    assert not account["sound"]
+
+
+def test_the_projects_own_python_is_found(project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("VIRTUAL_ENV", raising=False)
+    (project / ".git").mkdir()
+    assert find_python(project / "my_subnet") == Path(sys.executable)
+    inside = project / ".venv" / ("Scripts" if sys.platform == "win32" else "bin")
+    inside.mkdir(parents=True)
+    python = inside / ("python.exe" if sys.platform == "win32" else "python")
+    python.write_text("")
+    assert find_python(project / "my_subnet") == python
+
+
+def test_a_module_name_follows_the_packages(project: Path) -> None:
+    place = find_till(project / "my_subnet" / "task.py")
+    assert (place.module, place.root) == ("my_subnet.task", project.resolve())
+    with pytest.raises(ForgeError, match="not a Python file"):
+        find_till(project / "nothing.py")
+
+
+def test_the_child_sees_only_the_standard_library_and_subnetready(project: Path) -> None:
+    """A project's Python has neither Typer nor Rich."""
+    source = (
+        "import sys\nassert not {'typer', 'rich', 'click'} & set(sys.modules), 'leaked'\n" + SOUND
+    )
+    (project / "my_subnet" / "task.py").write_text(source)
+    assert run("my_subnet/task.py")[0] == 0

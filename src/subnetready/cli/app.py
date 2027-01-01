@@ -9,7 +9,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 
-from subnetready.cli.commands import btauth, doctor, explain, fix, init, mcp, scan
+from subnetready.cli.commands import btauth, doctor, explain, fix, forge, init, mcp, scan
 from subnetready.cli.commands.scan import FailOn, JsonFlag, OutputFormat, ScanPath
 from subnetready.domain.version import get_version
 
@@ -57,6 +57,7 @@ def main() -> None:
 
 scan.register(app)
 fix.register(app)
+forge.register(app)
 explain.register(app)
 doctor.register(app)
 btauth.register(app)
