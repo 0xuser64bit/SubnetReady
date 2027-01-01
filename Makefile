@@ -1,4 +1,4 @@
-.PHONY: witness portraits web-data web-check test-sdk test-starter surface surface-check install format format-check lint typecheck test build check clean
+.PHONY: test-browser witness portraits web-data web-check test-sdk test-starter surface surface-check install format format-check lint typecheck test build check clean
 
 UV ?= uv
 
@@ -26,6 +26,11 @@ SDK_ARGS = --v10 .cache/bittensor-v10 --out src/subnetready/data/sdk-surface.jso
 
 test-sdk:
 	$(SDK_RUN) pytest tests/sdk -o norecursedirs= -W default
+
+# Use the built page in a real browser, under the headers it is published with.
+test-browser:
+	npm --prefix web run build
+	$(UV) run --with playwright --with pytest-xdist pytest tests/browser -o norecursedirs= -W default -n 4
 
 # Generate a subnet, run its own tests, and (LOCALNET=1) run it on a local chain.
 test-starter:

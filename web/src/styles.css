@@ -90,7 +90,8 @@ h2 {
   font-size: clamp(1.7rem, 3.2vw, 2.5rem);
   letter-spacing: -0.012em;
 }
-h3 {
+h3,
+.forger h2 {
   font-size: 1.12rem;
 }
 code,

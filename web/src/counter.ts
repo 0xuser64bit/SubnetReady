@@ -317,7 +317,7 @@ export class Counter {
   }
 
   private async layRecorded(till: Till): Promise<void> {
-    const shown = el("note").dataset.till;
+    const shown = el("note").dataset.shows;
     if (shown === till.id) {
       this.note.apply(till.plates[0]!, true);
       return;
@@ -326,7 +326,7 @@ export class Counter {
     const svg = await fetch(`/notes/${till.id}.svg`).then((response) => response.text());
     if (sitting !== this.sitting || this.served.size > 0) return;
     this.note.lay(svg);
-    el("note").dataset.till = till.id;
+    el("note").dataset.shows = till.id;
   }
 
   private finish(account: Account): void {
@@ -550,8 +550,8 @@ export class Counter {
         this.write(YOURS);
       }
       this.say("This is yours now. Everything you type stays in this tab.");
-      if (el("note").dataset.till !== "") {
-        el("note").dataset.till = "";
+      if (el("note").dataset.shows !== "") {
+        el("note").dataset.shows = "";
         el("note").innerHTML = `<div class="note-unprinted"><p>Your note is printed when the crew comes in.</p></div>`;
       }
     }

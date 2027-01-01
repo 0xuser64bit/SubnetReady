@@ -5,6 +5,11 @@ import type { Plate } from "./types";
 
 const SVG = "http://www.w3.org/2000/svg";
 
+/** What the page writes on. A drawing without all of these did not come from our press. */
+const PARTS = [
+  ".under", ".name", ".office", ".latent", ".signature", ".uv", ".portrait use", ".holes", ".value",
+]; // prettier-ignore
+
 export class Note {
   private value = 100;
 
@@ -16,7 +21,9 @@ export class Note {
 
   /** Put a new, unpunched note on the counter. */
   lay(svg: string): void {
-    this.holder.replaceChildren(cleanDrawing(svg));
+    const drawing = cleanDrawing(svg);
+    if (!PARTS.every((part) => drawing.querySelector(part) !== null)) return;
+    this.holder.replaceChildren(drawing);
     this.value = 100;
   }
 

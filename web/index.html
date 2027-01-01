@@ -14,7 +14,7 @@
     <meta property="og:image" content="https://subnetready.vercel.app/og-card.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A banknote with seven holes punched in it. It says that 15 of every 100 paid buy real work, and a woman with blank eyes is on it." />
+    <meta property="og:image:alt" content="A banknote with seven holes punched in it. It says that {{value}} of every 100 paid buy real work, and a woman with blank eyes is on it." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Seven forgers would like to be paid by your subnet" />
     <meta name="twitter:description" content="Seven forgers hand your Bittensor subnet fake work and see who gets paid. You get a banknote worth what your scoring is worth, a confession for every hole, and a failing test." />
@@ -68,7 +68,7 @@
             </div>
           </div>
           <div class="hero__note">
-            <div class="note-holder" id="note" data-till="summary">{{note}}</div>
+            <div class="note-holder" id="note" data-shows="summary">{{note}}</div>
             <div class="note-tools">
               <p id="note-status" role="status">{{firstTill}}</p>
               <button class="switch" id="lamp" type="button" aria-pressed="false">Ultraviolet lamp</button>

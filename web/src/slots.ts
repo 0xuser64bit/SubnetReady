@@ -127,7 +127,7 @@ export function pageSlots(
         (person) => `<li class="forger" data-forger-card="${person.id}" data-state="waiting">
             <svg viewBox="0 0 184 232" aria-hidden="true"><use href="/crew/${person.id}-small.svg#p" /></svg>
             <span class="stamp"></span>
-            <h3>${escapeHtml(person.name)}</h3>
+            <h2>${escapeHtml(person.name)}</h2>
             <p class="forger__trade">${escapeHtml(person.trade)}</p>
             <p class="forger__says">${escapeHtml(person.wants)}</p>
           </li>`,
@@ -135,6 +135,7 @@ export function pageSlots(
       .join("\n          "),
     ruleCount: String(catalog.rules.length),
     symbolCount: symbols.toLocaleString("en-US"),
+    value: String(tills[0]!.account.face_value),
     letters: letters(post),
     cut: cut(record, crew),
     honestShare: `${(record.incentive["summary.py"]["oda"]! * 100).toFixed(1)}%`,

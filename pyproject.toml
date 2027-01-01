@@ -62,7 +62,7 @@ module-root = "src"
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
-norecursedirs = ["tests/sdk"]
+norecursedirs = ["tests/sdk", "tests/browser"]
 addopts = "-ra --strict-markers --strict-config"
 filterwarnings = ["error"]
 
@@ -103,6 +103,7 @@ show_error_codes = true
 module = [
     "typer", "rich", "rich.*", "bittensor", "bittensor.*", "tomli",
     "fastapi", "localnet", "starter_subnet", "starter_subnet.*",  # Only scripts/witness.py.
+    "playwright", "playwright.*", "pyte",  # Only make film and make test-browser.
 ]
 ignore_missing_imports = true
 

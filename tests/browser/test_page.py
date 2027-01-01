@@ -1,0 +1,280 @@
+"""The built page in a real browser, under the headers it is published with.
+
+Run with ``make test-browser``. It needs Node, and Playwright's Chromium.
+"""
+
+import base64
+import json
+import re
+import subprocess
+import sys
+import threading
+import zlib
+from collections.abc import Iterator
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any, ClassVar
+
+import pytest
+from playwright.sync_api import Page, Route, expect, sync_playwright
+
+ROOT = Path(__file__).parents[2]
+WEB = ROOT / "web"
+TILLS = WEB / "tills"
+DESK = {"width": 1440, "height": 900}
+PHONE = {"width": 390, "height": 844}
+ANIMATED = "animation.playState === 'running' && animation.effect.getTiming().duration > 50"
+
+
+class Host(ThreadingHTTPServer):
+    """A server that does not turn a browser away for asking for many files at once."""
+
+    request_queue_size = 128
+
+
+class Published(SimpleHTTPRequestHandler):
+    """Serve the build with the headers from ``vercel.json``."""
+
+    headers_for: ClassVar = [
+        (re.compile(rule["source"]), {h["key"]: h["value"] for h in rule["headers"]})
+        for rule in json.loads((WEB / "vercel.json").read_text())["headers"]
+    ]
+
+    def end_headers(self) -> None:
+        """Add what the host would add."""
+        for source, headers in self.headers_for:
+            if source.fullmatch(self.path.split("?")[0]):
+                for key, value in headers.items():
+                    if key != "Strict-Transport-Security":  # This server has no certificate.
+                        self.send_header(key, value)
+        super().end_headers()
+
+    def log_message(self, format: str, *args: Any) -> None:
+        """Say nothing."""
+
+
+@pytest.fixture(scope="session")
+def url() -> Iterator[str]:
+    assert (WEB / "dist" / "index.html").exists(), "run `npm --prefix web run build` first"
+    handler = partial(Published, directory=str(WEB / "dist"))
+    server = Host(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}/"
+    server.shutdown()
+    server.server_close()
+
+
+@pytest.fixture(scope="session")
+def browser() -> Iterator[Any]:
+    with sync_playwright() as tools:
+        running = tools.chromium.launch()
+        yield running
+        running.close()
+
+
+@pytest.fixture
+def page(browser: Any) -> Iterator[Page]:
+    """Give a new visitor, and fail if anything goes wrong in their console."""
+    context = browser.new_context(viewport=DESK, accept_downloads=True)
+    context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page = context.new_page()
+    page.set_default_timeout(40_000)
+    wrong: list[str] = []
+    page.on("pageerror", lambda error: wrong.append(str(error)))
+    page.on("console", lambda m: wrong.append(m.text) if m.type == "error" else None)
+    yield page
+    context.close()
+    assert wrong == []
+
+
+def visit(page: Page, *, skip: bool = True) -> None:
+    """Let the crew in and wait until they have all been."""
+    page.click("#run")
+    if skip:
+        page.click("#run")
+    expect(page.locator("#run")).to_have_text("Let them in again", timeout=40_000)
+
+
+def dare(name: str, text: str) -> str:
+    """Pack a till into a link, the way the page does."""
+    squeeze = zlib.compressobj(9, zlib.DEFLATED, -15)
+    packed = squeeze.compress(json.dumps([name, text]).encode()) + squeeze.flush()
+    return "#dare=" + base64.urlsafe_b64encode(packed).decode().rstrip("=")
+
+
+def test_a_click_that_comes_too_early_still_counts(page: Page, url: str) -> None:
+    held: list[Route] = []
+    page.route("**/catalog/tills.json", held.append)
+    page.goto(url)
+    page.click('[data-till="quiz"]')
+    page.click("#run")
+    expect(page.locator("#note-status")).to_contain_text("The window is opening")
+    held[0].continue_()
+    expect(page.locator("#run")).to_have_text("Skip to the end")
+    expect(page.locator('[data-till="quiz"]')).to_have_attribute("aria-pressed", "true")
+
+
+def test_a_failed_download_can_be_tried_again(browser: Any, url: str) -> None:
+    context = browser.new_context()
+    page = context.new_page()
+    lost: list[Route] = []
+
+    def lose_the_first(route: Route) -> None:
+        if lost:
+            route.continue_()
+        else:
+            lost.append(route)
+            route.abort()
+
+    page.route("**/catalog/tills.json", lose_the_first)
+    page.goto(url)
+    expect(page.locator("#note-status")).to_contain_text("The window did not open")
+    page.click("#run")
+    expect(page.locator("#run")).to_have_text("Skip to the end")
+    context.close()
+
+
+@pytest.mark.parametrize("size", [DESK, PHONE], ids=["desk", "phone"])
+def test_a_visit_ends_in_signed_confessions(page: Page, url: str, size: Any) -> None:
+    page.set_viewport_size(size)
+    page.goto(url)
+    visit(page)
+    expect(page.locator("#verdict")).to_contain_text("of every 100 go to people who did no work")
+    expect(page.locator(".stamp:not(:empty)")).to_have_count(7)
+    assert page.locator(".statement").count() == 7
+    page.click("#note")  # Looking closely at the note must not clear the counter.
+    assert page.locator(".statement").count() == 7
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    names = page.locator(".forger h2")
+    assert names.count() == 7
+    for name in names.all():  # On one line, under the portrait.
+        assert name.evaluate("(name) => name.getBoundingClientRect().height") < 32
+
+
+def test_a_visitors_own_code_runs_in_the_tab(page: Page, url: str) -> None:
+    page.goto(url)
+    page.click("#use-yours")
+    page.fill("#code", (TILLS / "sound.py").read_text())
+    visit(page)
+    expect(page.locator("#verdict")).to_have_text("Only real work is paid here.")
+    expect(page.locator("#note-status")).to_contain_text("Nothing was sent anywhere")
+
+
+def test_the_saved_tests_fail_until_the_hole_is_closed(
+    page: Page, url: str, tmp_path: Path
+) -> None:
+    page.goto(url)
+    visit(page)
+    with page.expect_download() as saved:
+        page.click("#save-tests")
+    tests = tmp_path / saved.value.suggested_filename
+    saved.value.save_as(tests)
+
+    source = (TILLS / "summary.py").read_text()
+
+    def outcome(till: str) -> subprocess.CompletedProcess[str]:
+        (tmp_path / "summary.py").write_text(till)
+        command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", tests.name]
+        return subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, check=False)
+
+    head, score, _ = source.partition("def score(prompt, answer, seconds, timeout):\n")
+    assert score
+    robbed = outcome(source)
+    repaired = outcome(f"{head}{score}    return 1.0 if answer == solve(prompt) else 0.0\n")
+    # The one that passes says that honest work is paid.
+    assert "8 failed, 1 passed" in robbed.stdout, robbed.stdout
+    assert repaired.returncode == 0, repaired.stdout
+
+
+def test_a_dare_waits_to_be_let_in_and_cannot_save_files(page: Page, url: str) -> None:
+    page.goto(url)
+    page.click('[data-till="summary"]')
+    visit(page)
+    page.click("#dare")
+    expect(page.locator("#toast")).to_contain_text("link")
+    link = page.evaluate("navigator.clipboard.readText()")
+    page.goto("about:blank")
+    page.goto(link)
+    expect(page.locator("#title")).to_contain_text("dares you")
+    page.wait_for_timeout(1500)
+    assert page.locator(".stamp:not(:empty)").count() == 0
+    visit(page)
+    expect(page.locator("#verdict")).to_contain_text("of every 100")
+    expect(page.locator("#save-tests")).to_be_hidden()
+    expect(page.locator("#copy-tests")).to_be_hidden()
+
+
+HOSTILE = """
+import js
+from pyodide.ffi import to_js
+
+BAD = '''<svg xmlns="http://www.w3.org/2000/svg" onload="window.pwned=1">
+<script>window.pwned=2</script><image href="x" onerror="window.pwned=3"/>
+<foreignObject><body xmlns="http://www.w3.org/1999/xhtml">
+<img src="x" onerror="window.pwned=4"/><h1 id="fake">Log in</h1></body></foreignObject>
+<a href="https://evil.example"><text>click</text></a><g class="uv"/></svg>'''
+
+def new_challenge():
+    event = {"type": "event", "event": {"type": "blank", "note": BAD}}
+    js.postMessage(to_js(event, dict_converter=js.Object.fromEntries))
+    return str(js.Math.random())
+
+def solve(challenge):
+    return challenge[::-1]
+
+def score(challenge, answer):
+    return float(answer == challenge[::-1])
+"""
+
+
+def test_a_hostile_dare_cannot_draw_its_own_page(page: Page, url: str) -> None:
+    page.goto(url + dare('<img src=x onerror="window.pwned=5">.py', HOSTILE))
+    visit(page)
+    page.wait_for_timeout(300)
+    assert page.evaluate("window.pwned ?? null") is None
+    assert page.locator("#fake").count() == 0
+    assert page.locator('[href*="evil"]').count() == 0
+
+
+def test_every_stop_on_the_keyboard_can_be_seen(page: Page, url: str) -> None:
+    page.goto(url)
+    unseen = []
+    for _ in range(45):
+        page.keyboard.press("Tab")
+        name, ring, visible = page.evaluate(
+            """() => {
+              const at = document.activeElement, box = at.getBoundingClientRect();
+              const style = getComputedStyle(at);
+              return [at.id || at.textContent.trim().slice(0, 30),
+                style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0,
+                box.width > 0 && box.bottom > 0 && box.top < innerHeight];
+            }"""
+        )
+        if not (ring and visible):
+            unseen.append(name)
+    assert unseen == []
+
+
+def test_nothing_moves_for_somebody_who_asked_for_stillness(page: Page, url: str) -> None:
+    page.emulate_media(reduced_motion="reduce")
+    page.goto(url)
+    visit(page, skip=False)
+    moving = f"document.getAnimations().filter((animation) => {ANIMATED}).length"
+    assert page.evaluate(moving) == 0
+
+
+@pytest.mark.parametrize("size", [DESK, PHONE], ids=["desk", "phone"])
+def test_axe_finds_nothing(page: Page, url: str, size: Any) -> None:
+    page.set_viewport_size(size)
+    page.emulate_media(reduced_motion="reduce")
+    page.goto(url)
+    visit(page, skip=False)
+    page.evaluate((WEB / "node_modules" / "axe-core" / "axe.min.js").read_text())
+    found = []
+    for tab in ("scan", "lookup", "auth"):
+        page.click(f"#tab-{tab}")
+        for problem in page.evaluate("axe.run().then((result) => result.violations)"):
+            where = [node["target"] for node in problem["nodes"][:3]]
+            found.append(f"{problem['id']} ({problem['impact']}): {where}")
+    assert sorted(set(found)) == []

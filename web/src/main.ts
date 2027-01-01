@@ -2,13 +2,15 @@ import "./styles.css";
 import { loadAuthSpec, loadCrew, loadRules, loadSamples, loadTills } from "./catalog";
 import { setUpChain } from "./chain";
 import { Counter } from "./counter";
-import { copyFrom, el, errorText } from "./dom";
+import { copyFrom, el } from "./dom";
+import { whenLoaded } from "./early";
 import { Engine } from "./engine";
 import { setUpLetters } from "./letters";
 import { setUpLookup } from "./lookup";
 import { setUpRulebook } from "./rulebook";
 import { setUpScan } from "./scan";
 import { setUpSignature } from "./signature";
+import type { AuthSpec, Person, RulesCatalog, Sample } from "./types";
 import { setUpVernon } from "./vernon";
 
 /** Tabs that follow the arrow keys, as the ARIA pattern asks. `opened` hears each change. */
@@ -43,19 +45,32 @@ function soon(start: () => void): void {
   else setTimeout(start, 1200);
 }
 
-async function setUpCounter(): Promise<void> {
-  const [tills, crew] = await Promise.all([loadTills(), loadCrew()]);
-  const counter = new Counter(tills, crew);
-  soon(() => void counter.wake());
+function setUpCounter(): void {
+  const files = {
+    buttons: "#top button, #run-again",
+    load: () => Promise.all([loadTills(), loadCrew()]),
+    say: (text: string) => (el("note-status").textContent = text),
+    waiting: "One moment. The window is opening.",
+    failed: "The window did not open.",
+  };
+  void whenLoaded(files, ([tills, crew]) => {
+    const counter = new Counter(tills, crew);
+    soon(() => void counter.wake());
+  });
 }
 
-async function setUpTools(): Promise<void> {
-  const [rules, samples, spec, crew] = await Promise.all([
-    loadRules(),
-    loadSamples(),
-    loadAuthSpec(),
-    loadCrew(),
-  ]);
+function setUpTools(): void {
+  const files = {
+    buttons: "#others button:not([data-copy])",
+    load: () => Promise.all([loadRules(), loadSamples(), loadAuthSpec(), loadCrew()]),
+    say: (text: string) => (el("scan-summary").textContent = text),
+    waiting: "One moment. The rules are on their way.",
+    failed: "The rules did not arrive.",
+  };
+  void whenLoaded(files, startTools);
+}
+
+function startTools([rules, samples, spec, crew]: [RulesCatalog, Sample[], AuthSpec, Person[]]): void {
   const say = setUpVernon(crew);
   // A second Python, because the first one may be stuck in a visitor's own loop.
   let engine: Engine | null = null;
@@ -78,9 +93,5 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")
   button.addEventListener("click", () => void copyFrom(button, button.dataset.copy ?? ""));
 }
 setUpChain();
-setUpCounter().catch((error: unknown) => {
-  el("note-status").textContent = `The window could not be opened. ${errorText(error)}`;
-});
-setUpTools().catch((error: unknown) => {
-  el("scan-summary").textContent = `The rules could not be loaded. ${errorText(error)}`;
-});
+setUpCounter();
+setUpTools();
