@@ -34,10 +34,11 @@ def test_the_plainest_scoring_function_is_wrapped_by_name() -> None:
     assert "return reward(query=challenge, response=answer)\n" in text
 
 
-def test_a_batch_is_given_one_answer_and_one_score_is_taken_out() -> None:
+def test_a_batch_keeps_its_batch() -> None:
     text = written(TEMPLATE, score="get_rewards")
-    assert "responses=[answer]" in text
-    assert ")[0]\n" in text
+    assert "def score(challenge, answers, seconds, timeout):" in text
+    assert "responses=answers" in text
+    assert "[0]" not in text
     assert "self=...,  # Yours to fill in." in text
 
 

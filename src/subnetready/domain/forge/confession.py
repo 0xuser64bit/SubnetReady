@@ -12,7 +12,7 @@ from typing import Any
 from subnetready.domain.forge.crew import get_people
 from subnetready.domain.forge.shapes import show, to_python
 from subnetready.domain.forge.shop import Crime, Ending, Visit
-from subnetready.domain.forge.till import Till
+from subnetready.domain.forge.till import ROOM, Till
 
 ADVICE: dict[str, str] = {
     "empty": "Refuse empty answers before anything else. An empty text is inside every other "
@@ -146,8 +146,10 @@ def tests(visit: Visit, *, module: str) -> str:
         helpers.append(
             f"def reference(challenge):\n    return {_call(till, 'reference', 'challenge')}"
         )
+    copies = ", copies=1" if till.compares else ""
+    others = f"    others = [solve(challenge) for _ in range({ROOM})]\n" if till.compares else ""
     helpers.append(
-        "def pay(challenge, answer, seconds=HONEST_SECONDS):\n"
+        f"def pay(challenge, answer, seconds=HONEST_SECONDS{copies}):\n{others}"
         f"    return float({till.call_text('challenge', 'answer', 'seconds')})"
     )
     whole = "\n\n\n".join([*helpers, text])

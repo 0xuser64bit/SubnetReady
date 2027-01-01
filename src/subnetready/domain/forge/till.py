@@ -18,7 +18,7 @@ from subnetready.domain.forge.exhibit import Exhibit, watch
 from subnetready.domain.text import split_lines
 
 _NAMES: dict[str, tuple[str, ...]] = {
-    "score": ("score", "reward", "grade"),
+    "score": ("score", "reward", "grade", "get_rewards"),
     "new_challenge": ("new_challenge", "make_challenge", "generate_challenge"),
     "solve": ("solve",),
     "public": ("public",),
@@ -38,6 +38,10 @@ _ROLES: dict[str, frozenset[str]] = {
     ),
     "timeout": frozenset({"timeout", "time_limit", "max_time"}),
 }
+
+
+#: How many honest miners stand beside a forger when the scoring compares miners.
+ROOM = 4
 
 
 class TillError(ValueError):
@@ -85,6 +89,7 @@ class Till:
     names: Mapping[str, str] = field(default_factory=dict)
     waits: frozenset[str] = frozenset()
     others: tuple[str, ...] = ()  # The source of other files of the project that it runs.
+    company: dict[int, tuple[Any, str]] = field(default_factory=dict, compare=False)
 
     @property
     def asks_text(self) -> str:
@@ -102,7 +107,13 @@ class Till:
 
         True when everything it needs is in the question a miner receives.
         """
-        return self.public is None and all(role != "reference" for _, role in self.roles)
+        known = self.public is None and all(role != "reference" for _, role in self.roles)
+        return known and not self.compares
+
+    @property
+    def compares(self) -> bool:
+        """Whether the scoring function sees everybody's answers at once."""
+        return any(role == "answers" for _, role in self.roles)
 
     def seen_by_miner(self, challenge: Any) -> Any:
         """Return the part of a challenge that is sent to miners."""
@@ -112,28 +123,45 @@ class Till:
         """Return how long the honest miner is assumed to take: a quarter of the limit."""
         return self.timeout / 4
 
-    def call(self, challenge: Any, answer: Any, seconds: float) -> Any:
-        """Score one answer and return whatever the function returned."""
+    def honest_room(self, challenge: Any) -> list[Any]:
+        """Return what the honest miners in the room answer. They are asked once."""
+        if id(challenge) not in self.company:
+            answers = json.dumps([self.solve(challenge) for _ in range(ROOM)])
+            # The question is kept too, so that no later one can be taken for it.
+            self.company[id(challenge)] = challenge, answers
+        honest: list[Any] = json.loads(self.company[id(challenge)][1])
+        return honest
+
+    def call(self, challenge: Any, answer: Any, seconds: float, copies: int = 1) -> Any:
+        """Score one answer and return whatever the function returned for it.
+
+        A function that compares miners gets a full room: alone, the worst answer is also the
+        best one, and nothing could be said about it. The honest miners come first.
+        """
+        given = [*self.honest_room(challenge), *[answer] * copies] if self.compares else answer
         positional: list[Any] = []
         named: dict[str, Any] = {}
         for name, role in self.roles:
-            value = self._value(role, challenge, answer, seconds)
+            value = self._value(role, challenge, given, seconds)
             if name.startswith("*"):
                 named[name[1:]] = value
             else:
                 positional.append(value)
         raw = finish(self.score(*positional, **named))
-        if any(role == "answers" for _, role in self.roles):
-            raw = raw[0]
+        if self.compares:
+            if isinstance(raw, tuple) and len(raw) != len(given):
+                raw = raw[0]  # The scores, and something for the log.
+            if len(raw) != len(given):
+                msg = f"{len(given)} answers got {len(raw)} scores"
+                raise ValueError(msg)
+            raw = raw[-1]
         return raw[0] if isinstance(raw, tuple) and raw else raw
 
     def _value(self, role: str, challenge: Any, answer: Any, seconds: float) -> Any:
         if role == "challenge":
             return challenge
-        if role == "answer":
+        if role in {"answer", "answers"}:
             return answer
-        if role == "answers":
-            return [answer]
         if role == "seconds":
             return seconds
         if role == "timeout":
@@ -145,7 +173,7 @@ class Till:
         known = {
             "challenge": challenge,
             "answer": answer,
-            "answers": f"[{answer}]",
+            "answers": f"[*others, *[{answer}] * copies]",
             "seconds": seconds,
             "timeout": f"{self.timeout:g}",
             "reference": f"{'reference' if self.reference else 'solve'}({challenge})",
@@ -156,13 +184,15 @@ class Till:
         ]
         text = f"till.{self.score_name}({', '.join(parts)})"
         text = f"asyncio.run({text})" if "score" in self.waits else text
-        return f"{text}[0]" if any(role == "answers" for _, role in self.roles) else text
+        return f"{text}[-1]" if self.compares else text
 
-    def pay(self, challenge: Any, answer: Any, seconds: float | None = None) -> Payment:
+    def pay(
+        self, challenge: Any, answer: Any, seconds: float | None = None, copies: int = 1
+    ) -> Payment:
         """Score one answer the way a validator would, and never raise."""
         took = self.honest_seconds() if seconds is None else seconds
         try:
-            raw = self.call(challenge, wire(answer), took)
+            raw = self.call(challenge, wire(answer), took, copies)
             if raw is None:
                 return self._broke("the scoring function returned None instead of a number")
             amount = float(raw)
@@ -227,7 +257,7 @@ def open_till(
         found[part] = next((namespace[n] for n in wanted if callable(namespace.get(n))), None)
     function = found["score"]
     if function is None:
-        asked = score or "score, reward or grade"
+        asked = score or "score, reward, grade or get_rewards"
         msg = f"{name} has no function named {asked}. That is the one the forgers try to fool."
         raise TillError(msg)
     for part, purpose in (
@@ -314,6 +344,7 @@ def _bind(function: Callable[..., Any], name: str) -> tuple[tuple[str, str], ...
 
 
 __all__ = [
+    "ROOM",
     "Exhibit",
     "MissingPart",
     "Outcome",

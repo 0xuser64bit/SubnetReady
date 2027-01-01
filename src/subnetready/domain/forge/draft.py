@@ -23,7 +23,7 @@ _SOUNDS_LIKE = (
 _VALUES = {
     "challenge": "challenge",
     "answer": "answer",
-    "answers": "[answer]",
+    "answers": "answers",
     "seconds": "seconds",
     "timeout": "timeout",
 }
@@ -147,29 +147,27 @@ def _scorer(item: _Found, called: str) -> list[str]:
     asynchronous = isinstance(item.node, ast.AsyncFunctionDef)
     alone = item.marked("staticmethod") or item.marked("classmethod")
     target = f"{called}{'' if alone else '(...)'}.{item.node.name}" if item.owner else called
-    arguments, batch, unsure = [], False, bool(item.owner)
+    arguments, unsure = [], bool(item.owner)
+    roles = {role_of(argument.arg) for argument in _parameters(item)}
     for argument in _parameters(item):
         role = role_of(argument.arg)
-        batch = batch or role == "answers"
         unsure = unsure or role not in _VALUES
         value = f"{argument.arg}={_VALUES.get(role, '...')},"
         arguments.append(value if role in _VALUES else f"{value}  # Yours to fill in.")
     first = "async def" if asynchronous else "def"
     start = f"    return {'await ' if asynchronous else ''}{target}("
-    if asynchronous and batch:
-        start = f"    return (await {target}("
-    end = ("))[0]" if asynchronous else ")[0]") if batch else ")"
-    one_line = f"{start}{' '.join(arguments).removesuffix(',')}{end}"
+    one_line = f"{start}{' '.join(arguments).removesuffix(',')})"
+    batch = "answers" in roles
     lines = [
-        f"{first} score(challenge, answer, seconds, timeout):",
-        '    """Return what your validator pays for one answer."""',
+        f"{first} score(challenge, {'answers' if batch else 'answer'}, seconds, timeout):",
+        f'    """Return what your validator pays for {"each" if batch else "one"} answer."""',
     ]
-    if not {role_of(arg.arg) for arg in _parameters(item)} & {"answer", "answers"}:
+    if not roles & {"answer", "answers"}:
         arguments.insert(0, "# One of these has to be the answer.")
         unsure = True
     if not unsure and len(one_line) <= 100:
         return [*lines, one_line]
-    return [*lines, start, *(f"        {argument}" for argument in arguments), f"    {end}"]
+    return [*lines, start, *(f"        {argument}" for argument in arguments), "    )"]
 
 
 __all__ = ["draft"]

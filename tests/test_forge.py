@@ -385,3 +385,38 @@ def test_long_evidence_is_shortened_and_says_so() -> None:
 )
 def test_shares_are_said_in_words(share: float, words: str) -> None:
     assert words in share_words(share)
+
+
+# -- scoring that compares miners ---------------------------------------------------------
+
+VOTES = """
+def get_rewards(prompt, responses):
+    common = max(responses, key=responses.count)
+    return [float(response == common) for response in responses]
+"""
+CURVE = """
+def get_rewards(prompt, responses):
+    raw = [sum(a == b for a, b in zip(str(r), prompt[::-1])) / 16 for r in responses]
+    return [value / (max(raw) or 1.0) for value in raw]
+"""
+
+
+def test_nobody_alone_is_the_majority() -> None:
+    alone = {turn.forger: turn.ending for turn in visit(VOTES).turns if turn.forger in get_crew()}
+    assert set(alone.values()) == {Ending.REFUSED}
+
+
+def test_a_curve_is_drawn_through_honest_answers() -> None:
+    blank, *_ = visit(CURVE).turns
+    assert blank.ending is Ending.REFUSED  # Alone, nothing would be the best of the batch.
+
+
+def test_the_tests_for_a_batch_bring_honest_miners_along(
+    load: Callable[[str, str], ModuleType],
+) -> None:
+    source = SHAPE + CURVE.replace("(max(raw) or 1.0)", "(max(raw) or 1.0) + 0.2")
+    written = confession.tests(Shop(opener(source), burr_tries=300).run(), module="till_curve")
+    load("till_curve", source)
+    outcome = run_tests(load("confessions_curve", written))
+    assert outcome.pop("test_honest_work_is_still_paid")
+    assert outcome and not any(outcome.values()), outcome

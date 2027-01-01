@@ -1,11 +1,12 @@
 """Finding a scoring function in somebody's file, calling it, and watching it decide."""
 
 import math
+from dataclasses import replace
 from typing import Any
 
 import pytest
 
-from subnetready.domain.forge.till import Outcome, Till, TillError, open_till
+from subnetready.domain.forge.till import ROOM, Outcome, Till, TillError, open_till
 
 SHAPE = """
 def new_challenge():
@@ -151,3 +152,68 @@ def test_a_till_is_open_only_when_a_miner_could_run_it() -> None:
 def test_infinite_scores_are_kept_for_the_report() -> None:
     subject = till("\ndef score(prompt, answer): return float('inf')\n")
     assert math.isinf(subject.pay("abc", "x").amount)
+
+
+# -- scoring that compares miners ---------------------------------------------------------
+
+VOTES = """
+import secrets
+from collections import Counter
+
+def new_challenge():
+    return secrets.token_hex(8)
+
+def solve(challenge):
+    return challenge[::-1]
+
+def get_rewards(challenge, responses):
+    common, _ = Counter(map(str, responses)).most_common(1)[0]
+    return [float(str(response) == common) for response in responses]
+"""
+
+
+def test_a_forger_among_honest_miners_is_not_the_majority_of_one() -> None:
+    subject = till(VOTES, shape="")
+    question = subject.new_challenge()
+    assert subject.compares
+    assert not subject.open  # Nobody at home knows what the others will answer.
+    assert subject.pay(question, "").outcome is Outcome.REFUSED
+    assert subject.pay(question, subject.solve(question)).amount == 1.0
+
+
+def test_the_honest_miners_are_asked_once_for_each_question() -> None:
+    asked: list[str] = []
+
+    def solve(question: str) -> str:
+        asked.append(question)
+        return question
+
+    subject = replace(till(VOTES, shape=""), solve=solve)
+    for question in ("a", "a", "b"):
+        subject.pay(question, "")
+    assert asked == ["a"] * ROOM + ["b"] * ROOM
+
+
+def test_scores_may_come_with_something_for_the_log() -> None:
+    source = VOTES.replace("for response in responses]", "for response in responses], {'n': 1}")
+    subject = till(source, shape="")
+    question = subject.new_challenge()
+    assert subject.pay(question, subject.solve(question)).amount == 1.0
+
+
+def test_a_score_missing_from_the_batch_is_reported() -> None:
+    source = VOTES.replace("for response in responses]", "for response in responses[1:]]")
+    subject = till(source, shape="")
+    payment = subject.pay(subject.new_challenge(), "")
+    assert payment.outcome is Outcome.BROKE
+    assert "5 answers got 4 scores" in payment.error
+
+
+def test_a_scorer_that_changes_its_answers_does_not_change_the_next_round() -> None:
+    source = VOTES.replace("return challenge[::-1]", "return [challenge]")
+    source = source.replace("    return [float", "    responses[0].clear()\n    return [float")
+    subject = till(source, shape="")
+    question = subject.new_challenge()
+    assert subject.pay(question, [question]).amount == 1.0
+    assert subject.pay(question, [question]).amount == 1.0
+    assert subject.honest_room(question) == [[question]] * ROOM
