@@ -42,6 +42,10 @@ surface: .cache/bittensor-v10
 	$(SDK_RUN) python scripts/build_surface.py $(SDK_ARGS)
 	$(UV) run python scripts/build_guide.py --out src/subnetready/data/guide.json
 
+# Sculpt and light the crew's heads again.
+portraits:
+	$(UV) run python scripts/portraits.py
+
 # Bundle the engine and example results for the web playground.
 web-data:
 	$(UV) run python scripts/build_web.py

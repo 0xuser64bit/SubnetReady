@@ -46,6 +46,7 @@ dev = [
     "ruff>=0.14,<1",
     "mypy>=1.11,<3",
     "types-click>=7,<9",
+    "numpy>=2.2,<3",  # Only scripts/portraits.py, which sculpts the crew.
 ]
 # The real SDK, for `make test-sdk` and `make surface` only. Never a runtime dependency.
 sdk = ["bittensor==11.3.18"]
@@ -101,6 +102,10 @@ show_error_codes = true
 [[tool.mypy.overrides]]
 module = ["typer", "rich", "rich.*", "bittensor", "bittensor.*", "tomli"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["portraits"]
+warn_return_any = false  # numpy types arithmetic on arrays as Any.
 
 [tool.subnetready]
 # These files contain v10 code on purpose.
