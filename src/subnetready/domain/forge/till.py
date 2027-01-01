@@ -5,6 +5,7 @@ question, something that answers it honestly, and something that scores an answe
 finds those functions, works out how to call them, and records what each payment did.
 """
 
+import ast
 import inspect
 import json
 import math
@@ -12,6 +13,7 @@ import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
+from functools import lru_cache
 from types import CodeType, FrameType
 from typing import Any
 
@@ -382,10 +384,31 @@ def _watch(till: Till, challenge: Any, answer: Any, seconds: float) -> Exhibit:
         pass  # The line is what matters here; pay() reports the error.
     finally:
         sys.settrace(before)
-    line = last[-1] if last else None
+    line = _decider(till.source, last[-1]) if last else None
     lines = split_lines(till.source)
     here = code is not None and line is not None and 0 < line <= len(lines)
     return Exhibit(line, lines[line - 1].strip() if here and line else "", (*compared, *held))
+
+
+@lru_cache(maxsize=4)
+def _plain_returns(source: str) -> dict[int, int]:
+    """Map every ``return 1.0`` that an ``if`` guards to the line of that ``if``."""
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError, RecursionError):
+        return {}
+    return {
+        step.lineno: node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.If)
+        for step in (*node.body, *node.orelse)
+        if isinstance(step, ast.Return) and isinstance(step.value, ast.Constant)
+    }
+
+
+def _decider(source: str, line: int) -> int:
+    """Return the line that made the decision: for a bare ``return 1.0``, the ``if`` above it."""
+    return _plain_returns(source).get(line, line)
 
 
 def _belongs(code: CodeType, scorer: CodeType | None) -> bool:

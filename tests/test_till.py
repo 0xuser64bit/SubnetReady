@@ -102,8 +102,9 @@ def test_examine_names_the_line_that_decided() -> None:
         "    return 0.0\n"
     )
     exhibit = subject.examine("abc", "")
-    assert exhibit.text == "return 1.0"
-    assert subject.source.splitlines()[(exhibit.line or 0) - 1].strip() == "return 1.0"
+    assert exhibit.text == "if answer in prompt:"  # A bare `return 1.0` explains nothing.
+    assert subject.source.splitlines()[(exhibit.line or 0) - 1].strip() == exhibit.text
+    assert subject.examine("abc", "x").text == "return 0.0"
 
 
 @pytest.mark.parametrize(

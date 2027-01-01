@@ -118,11 +118,11 @@ fill="{INK}"><textPath href="#rim">{MICROPRINT * 14}</textPath></text>
 <text class="value" x="62" y="196" font-size="{112 if value in {"100", "NaN"} else 150}" \
 font-weight="800" letter-spacing="-5" fill="url(#cut)" stroke="{INK}" stroke-width="2.2">\
 {value}</text>
-<text class="under" x="66" y="226" font-size="15.5" font-weight="700">{print_["under"]}</text>
+<text class="under" x="66" y="226" font-size="13.4" font-weight="700">{print_["under"]}</text>
 <text x="490" y="84" font-size="15" text-anchor="middle" letter-spacing="2.5">THE TILL OF</text>
 <text x="490" y="{_fit(till, 124)[1]:.0f}" font-size="{_fit(till, 124)[0]:.1f}" \
 text-anchor="middle" font-weight="800">{escape(till)}</text>
-<g class="promise" font-size="17.5" text-anchor="middle" font-style="italic">\
+<g class="promise" font-size="15.6" text-anchor="middle" font-style="italic">\
 <text x="490" y="172">{escape(first)}</text><text x="490" y="196">{escape(second)}</text></g>
 <text class="name" x="808" y="413" font-size="13.5" text-anchor="middle" font-style="italic">\
 {escape(print_["name"])}</text>

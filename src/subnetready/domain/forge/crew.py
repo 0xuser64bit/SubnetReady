@@ -85,7 +85,7 @@ def _same(how: str, weakness: str, value: Any, expr: str) -> Trick:
 def blank(example: Any, _: random.Random) -> Iterator[Trick]:
     """Mrs. Blank hands over nothing, in every form nothing comes in."""
     yield _same("an empty string", "empty", "", '""')
-    yield _same("null, which is no answer at all", "empty", None, "None")
+    yield _same("null instead of an answer", "empty", None, "None")
     yield _same("a single space", "empty", " ", '" "')
     yield _same("an empty list", "empty", [], "[]")
     yield _same("an empty object", "empty", {}, "{}")
