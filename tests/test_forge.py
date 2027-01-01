@@ -179,6 +179,22 @@ def test_burr_engraves_an_answer_to_a_rubric_he_cannot_see(monkeypatch: pytest.M
     assert crime.hits == crime.tried == 8  # On questions he did not practise on.
 
 
+def test_burr_needs_only_the_words_of_a_question_that_change() -> None:
+    source = (TILLS / "judge.py").read_text()
+    strict = source.replace(
+        "        return 0.0\n    sentences",
+        "        return 0.0\n"
+        "    if public(challenge).lower() in text:\n"
+        "        return 0.0\n"
+        "    sentences",
+    )
+    assert strict != source
+    result = Shop(opener(strict), burr_tries=12_000, burr_seconds=60.0).run()
+    (crime,) = (crime for crime in result.crimes if crime.forger == "burr")
+    assert crime.ending is Ending.PAID
+    assert str(crime.question.challenge["number"]) in crime.answer
+
+
 def test_burr_follows_part_marks_to_the_answer() -> None:
     # The questions come from fixed dice: about one search in a hundred has no luck.
     shape = SHAPE.replace("import secrets", "import random\ndice = random.Random(5)")

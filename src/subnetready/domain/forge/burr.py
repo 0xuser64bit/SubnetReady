@@ -13,6 +13,7 @@ An answer found by engraving is measured on questions he has never seen.
 
 import ast
 import random
+import re
 import string
 import time
 from collections.abc import Iterator
@@ -33,6 +34,7 @@ from subnetready.domain.forge.till import Outcome, Till, wire
 
 LONGEST = 6000
 SLOT = "{question}"  # Where a plate repeats the question it is used on.
+_WORD = re.compile(r"\{word (\d+)\}")  # Where it repeats one word of it.
 STALE = 400
 _WORDS = ("the", "because", "therefore", "first", "step", "answer", "yes", "no", "1", "\n", ".")
 
@@ -80,7 +82,9 @@ class Burr:
         self.words = [*texts, *(word for text in texts for word in text.split()), *_WORDS]
         self.words += [word for text in seen[:3] for word in text.split()[:20]]
         if seen:
-            self.words += [SLOT] * max(1, len(self.words) // 20)
+            often = max(1, len(self.words) // 20)
+            self.words += [SLOT] * often
+            self.words += [f"{{word {index}}}" for index in _changing(seen)] * often
         self.numbers = [*numbers, 0.0, 1.0, -1.0, 0.5, 100.0]
         honest = (leaf for q in self.questions for _, leaf in leaves(q.honest))
         made_of = {letter for leaf in honest if isinstance(leaf, str) for letter in leaf[:2000]}
@@ -279,11 +283,29 @@ def _share(plate: Plate) -> float:
 
 
 def fit(answer: Any, question: Question) -> Any:
-    """Put the question into a plate that has a place for it."""
+    """Put the question, or a word of it, into a plate that has a place for it."""
     if not isinstance(question.seen, str):
         return answer
-    words = question.seen
-    return filled(answer, lambda leaf: leaf.replace(SLOT, words) if isinstance(leaf, str) else leaf)
+    text, words = question.seen, _words(question.seen)
+
+    def word(place: re.Match[str]) -> str:
+        index = int(place[1])
+        return words[index] if index < len(words) else ""
+
+    def put(leaf: Any) -> Any:
+        return _WORD.sub(word, leaf).replace(SLOT, text) if isinstance(leaf, str) else leaf
+
+    return filled(answer, put)
+
+
+def _words(question: str) -> list[str]:
+    return [word.strip(string.punctuation) for word in question.split()]
+
+
+def _changing(questions: list[str]) -> list[int]:
+    """Return the places where the questions differ, up to the end of the shortest."""
+    places = enumerate(zip(*map(_words, questions), strict=False))
+    return [index for index, words in places if len(set(words)) > 1][:12]
 
 
 def _usable(held: tuple[Any, ...]) -> list[Any]:
