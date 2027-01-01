@@ -1,13 +1,17 @@
 """Real signatures, in process: no chain, no wallet files, no network."""
 
 import asyncio
+import gzip
+import math
+import time
+from collections.abc import AsyncIterator
 
 import bittensor as bt
 import httpx
 import pytest
 from bittensor.keyfiles import Keypair
 
-from @@package@@ import task
+from @@package@@ import task, validator
 from @@package@@.auth import HotkeyAuth
 from @@package@@.miner import Validators, create_app
 
@@ -86,3 +90,61 @@ def test_scoring() -> None:
     assert task.score("abc", "abc", 0.0, 12.0) == 0.0
     assert task.score("abc", None, 0.0, 12.0) == 0.0
     assert task.moving_average({1: 1.0, 9: 1.0}, {1: 0.0}) == {1: pytest.approx(0.7)}
+
+
+class Drip(httpx.AsyncByteStream):
+    """A miner that sends one byte at a time, each in good time."""
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        for _ in range(1000):
+            await asyncio.sleep(0.05)
+            yield b" "
+
+
+def graded(response: httpx.Response) -> float:
+    transport = httpx.MockTransport(lambda _: response)
+    url = "http://miner"
+    return asyncio.run(validator.challenge(VALIDATOR, MINER.ss58_address, url, transport))
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(500),
+        httpx.Response(200, content=b"not json"),
+        httpx.Response(200, json=["no answer here"]),
+        httpx.Response(200, json={"answer": {"not": ["text"]}}),
+        httpx.Response(200, content=b'{"answer": NaN}'),
+        httpx.Response(200, content=b'{"answer":' + b"[" * 200_000 + b"]" * 200_000 + b"}"),
+        httpx.Response(200, json={"answer": "x" * 2 * validator.MAX_ANSWER}),
+        httpx.Response(
+            200,
+            headers={"content-encoding": "gzip"},
+            content=gzip.compress(b'{"answer": "' + b"x" * 10_000_000 + b'"}'),
+        ),
+    ],
+    ids=["error", "not json", "a list", "an object", "nan", "nested", "too long", "zip bomb"],
+)
+def test_a_strange_miner_scores_zero_and_the_round_goes_on(response: httpx.Response) -> None:
+    assert graded(response) == 0.0
+
+
+def test_a_slow_miner_cannot_hold_the_round(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(validator, "TIMEOUT", 0.3)
+    started = time.monotonic()
+    assert graded(httpx.Response(200, stream=Drip())) == 0.0
+    assert time.monotonic() - started < 5
+
+
+@pytest.mark.parametrize("score", [math.nan, math.inf, -1.0, None, "high"])
+def test_only_a_positive_finite_score_counts(monkeypatch: pytest.MonkeyPatch, score: object) -> None:
+    # The SDK refuses the whole weight set over one NaN, and an average never forgets it.
+    monkeypatch.setattr(task, "score", lambda *_: score)
+    assert validator.grade("question", "answer", 1.0) == 0.0
+
+
+def test_an_answer_that_breaks_the_scoring_is_worth_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(task, "score", lambda *_: 1 / 0)
+    assert validator.grade("question", "answer", 1.0) == 0.0

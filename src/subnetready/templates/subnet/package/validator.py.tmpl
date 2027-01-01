@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import json
 import logging
+import math
 import time
 
 import bittensor as bt
@@ -13,27 +14,56 @@ from @@package@@ import task
 from @@package@@.auth import HotkeyAuth
 
 logger = logging.getLogger("@@package@@.validator")
-TIMEOUT = 12.0
+TIMEOUT = 12.0  # Seconds for the whole answer, however slowly it arrives.
+MAX_ANSWER = 1_000_000  # Bytes.
 
 
-async def challenge(wallet: "bt.Wallet", hotkey: str, url: str) -> float:
-    """Send one signed challenge and grade the answer. A broken miner scores 0."""
+async def ask(http: httpx.AsyncClient, auth: HotkeyAuth, prompt: str) -> object:
+    """Send one signed challenge and return the answer, whatever it turns out to be."""
+    async with http.stream(
+        "POST",
+        "/generate",
+        content=json.dumps({"prompt": prompt}),
+        headers={"content-type": "application/json", "accept-encoding": "identity"},
+        auth=auth,
+    ) as response:
+        response.raise_for_status()
+        body = bytearray()
+        # Raw, because a small compressed answer can unpack into gigabytes.
+        async for chunk in response.aiter_raw():
+            body += chunk
+            if len(body) > MAX_ANSWER:
+                raise ValueError("the answer is too long")
+    return json.loads(body)["answer"]
+
+
+def grade(prompt: str, answer: object, seconds: float) -> float:
+    """Score one answer. Only a positive, finite number counts; anything else is 0.
+
+    The SDK refuses a whole weight set over one NaN, and a moving average never forgets it.
+    """
+    try:
+        score = float(task.score(prompt, answer, seconds, TIMEOUT))
+    except Exception:
+        logger.exception("scoring failed on an answer, which counts as 0")
+        return 0.0
+    return score if math.isfinite(score) and score > 0 else 0.0
+
+
+async def challenge(
+    wallet: "bt.Wallet", hotkey: str, url: str, transport: httpx.AsyncBaseTransport | None = None
+) -> float:
+    """Challenge one miner and grade what comes back. No miner can end the round."""
     prompt = task.new_challenge()
     started = time.monotonic()
     answer = None
     try:
-        async with httpx.AsyncClient(base_url=url, timeout=TIMEOUT) as http:
-            response = await http.post(
-                "/generate",
-                content=json.dumps({"prompt": prompt}),
-                headers={"content-type": "application/json"},
-                auth=HotkeyAuth(wallet, hotkey),
-            )
-            response.raise_for_status()
-            answer = response.json().get("answer")
-    except (httpx.HTTPError, ValueError, AttributeError) as error:
-        logger.info("miner %s failed: %s", hotkey, error)
-    return task.score(prompt, answer, time.monotonic() - started, TIMEOUT)
+        async with httpx.AsyncClient(base_url=url, timeout=TIMEOUT, transport=transport) as http:
+            # httpx limits each read, so a miner that sends a byte at a time needs this too.
+            answer = await asyncio.wait_for(ask(http, HotkeyAuth(wallet, hotkey), prompt), TIMEOUT)
+    except Exception as error:  # Whatever a miner does wrong is that miner's problem only.
+        logger.info("miner %s failed: %s", hotkey, error or type(error).__name__)
+    return grade(prompt, answer, time.monotonic() - started)
 
 
 async def evaluate(

@@ -18,9 +18,12 @@ def solve(prompt: str) -> str:
     return prompt[::-1]
 
 
-def score(prompt: str, answer: str | None, seconds: float, timeout: float) -> float:
-    """Grade one answer from 0 to 1. Runs on the validator."""
-    if answer is None or answer != prompt[::-1]:
+def score(prompt: str, answer: object, seconds: float, timeout: float) -> float:
+    """Grade one answer from 0 to 1. Runs on the validator.
+
+    ``answer`` is whatever a miner sent: text, a number, a list, nothing at all.
+    """
+    if not isinstance(answer, str) or answer != prompt[::-1]:
         return 0.0
     speed = 1.0 - min(seconds / timeout, 1.0)
     return 0.8 + 0.2 * speed
