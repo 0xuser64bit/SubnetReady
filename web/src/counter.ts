@@ -392,11 +392,16 @@ export class Counter {
   private statement(turn: Turn): string {
     const crimes = turn.crimes.map((crime) => this.crime(crime)).join("");
     const share = turn.share > 0 ? `, ${Math.round(turn.share * 100)}% of honest pay` : "";
+    const hand = `/crew/${turn.forger}-hand.svg`;
     return `<article class="statement" id="statement-${escapeHtml(turn.forger)}">
       <div class="statement__head">${face(turn.forger)}
         <div><h3>${escapeHtml(turn.name)}</h3>
         <p class="statement__ending" data-ending="${turn.ending}">${STAMPS[turn.ending]}${share}</p></div>
-      </div>${crimes}</article>`;
+      </div>${crimes}
+      <div class="statement__signed" aria-hidden="true">
+        <svg class="signature" viewBox="-8 -26 176 64"><use href="${hand}#signature"/></svg>
+        <svg class="thumb" viewBox="-28 -37 56 74"><use href="${hand}#thumb"/></svg>
+      </div></article>`;
   }
 
   private crime(crime: Crime): string {

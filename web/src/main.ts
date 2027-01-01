@@ -1,5 +1,6 @@
 import "./styles.css";
 import { loadAuthSpec, loadCrew, loadRules, loadSamples, loadTills } from "./catalog";
+import { setUpChain } from "./chain";
 import { Counter } from "./counter";
 import { copyFrom, el, errorText } from "./dom";
 import { Engine } from "./engine";
@@ -7,6 +8,7 @@ import { setUpLookup } from "./lookup";
 import { setUpRulebook } from "./rulebook";
 import { setUpScan } from "./scan";
 import { setUpSignature } from "./signature";
+import { setUpVernon } from "./vernon";
 
 /** Tabs that follow the arrow keys, as the ARIA pattern asks. `opened` hears each change. */
 function setUpTabs(opened: (name: string) => void): void {
@@ -47,16 +49,24 @@ async function setUpCounter(): Promise<void> {
 }
 
 async function setUpTools(): Promise<void> {
-  const [rules, samples, spec] = await Promise.all([loadRules(), loadSamples(), loadAuthSpec()]);
+  const [rules, samples, spec, crew] = await Promise.all([
+    loadRules(),
+    loadSamples(),
+    loadAuthSpec(),
+    loadCrew(),
+  ]);
+  const say = setUpVernon(crew);
   // A second Python, because the first one may be stuck in a visitor's own loop.
   let engine: Engine | null = null;
   const wake = (): Engine => (engine ??= new Engine());
-  setUpScan(rules, samples, wake);
+  const scanSays = setUpScan(rules, samples, wake, say);
   setUpRulebook(rules);
   setUpSignature(spec);
-  const lookUp = setUpLookup(wake);
+  const lookUp = setUpLookup(wake, say);
   let first = true;
   setUpTabs((tab) => {
+    if (tab === "tab-scan") say(scanSays());
+    if (tab === "tab-auth") say("signed");
     if (tab === "tab-lookup" && first) lookUp();
     first &&= tab !== "tab-lookup";
   });
@@ -65,6 +75,7 @@ async function setUpTools(): Promise<void> {
 for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
   button.addEventListener("click", () => void copyFrom(button, button.dataset.copy ?? ""));
 }
+setUpChain();
 setUpCounter().catch((error: unknown) => {
   el("note-status").textContent = `The window could not be opened. ${errorText(error)}`;
 });

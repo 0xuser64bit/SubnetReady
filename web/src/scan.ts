@@ -1,7 +1,8 @@
 /** Made-up code: every name and argument, checked against the released SDK. */
 import { copyFrom, el, errorText, showToast } from "./dom";
 import type { Engine } from "./engine";
-import { countSeverities, escapeHtml, formatInline, SEVERITIES, sevPill } from "./format";
+import { escapeHtml, formatInline, sevPill } from "./format";
+import type { Say } from "./vernon";
 import type { CheckResult, Finding, RulesCatalog, Sample } from "./types";
 
 const MAX_RENDERED_FINDINGS = 150;
@@ -26,12 +27,17 @@ function renderFindingCard(finding: Finding): string {
   </article>`;
 }
 
-export function setUpScan(catalog: RulesCatalog, samples: Sample[], engine: () => Engine): void {
+/** Returns what Vernon has to say about the code that is there now. */
+export function setUpScan(
+  catalog: RulesCatalog,
+  samples: Sample[],
+  engine: () => Engine,
+  say: Say,
+): () => string {
   const input = el<HTMLTextAreaElement>("code-input");
   const gutter = el("line-gutter");
   const findingsHost = el("findings");
   const summary = el("scan-summary");
-  const tally = el("scan-tally");
   const lineCount = el("line-count");
   const editorFile = el("editor-file");
   const shell = el("code-shell");
@@ -69,20 +75,24 @@ export function setUpScan(catalog: RulesCatalog, samples: Sample[], engine: () =
     current = null;
     copyReport.disabled = true;
     applyFixes.hidden = true;
-    tally.innerHTML = "";
     summary.textContent = status;
     findingsHost.innerHTML = empty(title, body, false);
   };
 
+  const opinion = (): string => {
+    if (current === null || input.value.trim() === "") return "empty";
+    if (current.syntax_error !== undefined) return "broken";
+    if (beforeFixes !== null) return "fixed";
+    if ((current.findings ?? []).length > 0) return "found";
+    return (current.references_checked ?? 0) > 0 ? "clean" : "nothing";
+  };
+
   const render = (result: CheckResult): void => {
     current = result;
+    say(opinion());
     copyReport.disabled = false;
     const findings = result.findings ?? [];
-    const counts = countSeverities(findings);
     const fixable = findings.filter((finding) => finding.fixable).length;
-    tally.innerHTML = SEVERITIES.filter((severity) => counts[severity] > 0)
-      .map((severity) => `<span class="sev sev--${severity}">${counts[severity]} ${severity}</span>`)
-      .join("");
     applyFixes.hidden = fixable === 0 && beforeFixes === null;
     applyFixes.textContent = fixable > 0 ? `Apply ${fixable} ${fixable === 1 ? "fix" : "fixes"}` : "Undo fixes";
 
@@ -251,4 +261,5 @@ export function setUpScan(catalog: RulesCatalog, samples: Sample[], engine: () =
 
   const first = samples[0];
   if (first !== undefined) setContent(first.text, first.name, first);
+  return opinion;
 }

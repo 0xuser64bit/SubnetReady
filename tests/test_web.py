@@ -1,8 +1,11 @@
 """The committed browser bundle must match the package."""
 
 import json
+import re
+from collections import Counter
 from pathlib import Path
 
+from subnetready.domain.forge.crew import get_crew
 from subnetready.domain.surface import get_surface
 
 CATALOG = Path(__file__).resolve().parents[1] / "web" / "public" / "catalog"
@@ -29,3 +32,18 @@ def test_unknown_addresses_are_not_the_page() -> None:
     assert "rewrites" not in config  # A rewrite to the page would answer 200 for any address.
     for name in ("404.html", "robots.txt", "sitemap.xml"):
         assert (web / "public" / name).is_file()
+
+
+def test_nothing_on_the_page_shares_an_id_with_the_note_drawn_into_it() -> None:
+    web = CATALOG.parents[1]
+    page = (web / "index.html").read_text(encoding="utf-8")
+    note = (web / "public" / "notes" / "summary.svg").read_text(encoding="utf-8")
+    ids = Counter(re.findall(r'\sid="([^"{]+)"', page + note))
+    assert [name for name, count in ids.items() if count > 1] == []
+
+
+def test_the_chain_record_adds_up() -> None:
+    record = json.loads((CATALOG / "chain.json").read_text(encoding="utf-8"))
+    for shares in record["incentive"].values():
+        assert set(shares) == {"oda", *get_crew()}
+        assert abs(sum(shares.values()) - 1) < 0.001

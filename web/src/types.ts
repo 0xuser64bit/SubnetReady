@@ -216,3 +216,11 @@ export interface AuthInput {
   receiver: string;
   scheme: string;
 }
+
+/** What a local chain paid the crew, recorded by scripts/witness.py. */
+export interface Incentive {
+  netuid: number;
+  sdk: string;
+  rounds: number;
+  incentive: { "summary.py": Record<string, number>; "sound.py": Record<string, number> };
+}

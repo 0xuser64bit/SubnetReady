@@ -46,7 +46,8 @@
         <a class="brand" href="#top">SubnetReady</a>
         <nav aria-label="Main">
           <a href="#statements-section">Work</a>
-          <a href="#others">Code and signatures</a>
+          <a href="#chain">Chain</a>
+          <a href="#others">Code</a>
           <a href="#take">Install</a>
           <a href="https://github.com/0xuser64bit/subnetready">GitHub</a>
         </nav>
@@ -57,9 +58,9 @@
           <div class="hero__words">
             <h1 id="title">Seven forgers would like to be paid by your subnet.</h1>
             <p>
-              Your scoring function decides who earns. They hand it fake work, and the note shows
-              how much of what you pay still buys the real thing. Everyone who gets paid leaves a
-              confession and a failing test.
+              On Bittensor, your scoring function decides which miners earn. They hand it fake work,
+              and the note shows how much of what you pay still buys the real thing. Everyone who
+              gets paid leaves a confession and a failing test.
             </p>
             <div class="hero__actions">
               <button class="button button--main" id="run" type="button">Let them in</button>
@@ -162,14 +163,47 @@
       </div>
     </section>
 
+    <section class="chain" id="chain" aria-labelledby="chain-title">
+      <div class="wrap">
+        <div class="chain__words">
+          <h2 id="chain-title">The chain paid them too.</h2>
+          <p>
+            We registered the crew as miners on a local Bittensor chain, next to one honest miner. A
+            validator asked everybody the same questions, scored the answers with the first sample on
+            this page, and set the weights. This is one epoch's pay, torn the way the chain divided
+            it.
+          </p>
+          <div class="chain__choice" role="group" aria-label="Scoring file">
+            <button type="button" data-scorer-choice="leaky" data-share="{{honestShare}}" aria-pressed="true">Scored by summary.py</button>
+            <button type="button" data-scorer-choice="sound" data-share="100%" aria-pressed="false">After the fix</button>
+          </div>
+        </div>
+        <ol class="cut" id="torn" data-scorer="leaky">
+          {{cut}}
+        </ol>
+        <p class="chain__result" role="status"><strong><span id="cut-share">{{honestShare}}</span> went to honest work.</strong> <span id="cut-says">Seven people who did no work share the rest.</span></p>
+        <p class="small">
+          Recorded on a private chain with development keys, so no real TAO was paid.
+          <a href="https://github.com/0xuser64bit/SubnetReady/blob/main/docs/evidence/forgers-on-chain.txt">Read the log</a>,
+          or run <code>make witness</code> and tear your own.
+        </p>
+      </div>
+    </section>
+
     <section class="others" id="others" aria-labelledby="others-title">
       <div class="wrap">
-        <h2 id="others-title">Work is not the only thing that gets forged.</h2>
-        <p class="lede">
-          Coding agents learned Bittensor from v10, so they write calls that v11 never had. And a
-          request can be signed by nobody at all. These check both against the released
-          package, bittensor {{sdk}}.
-        </p>
+        <div class="vernon">
+          <svg viewBox="0 0 184 232" aria-hidden="true"><use href="/crew/ten.svg#p" /></svg>
+          <div>
+            <h2 id="others-title">Vernon Ten wrote this from memory.</h2>
+            <p class="lede">
+              Vernon is v10 of the Bittensor SDK, and he is retired. Coding agents learned
+              everything they know from him, so they write calls that v11 never had. Every name and
+              argument here is checked against the released package, bittensor {{sdk}}.
+            </p>
+            <blockquote id="vernon-says" aria-live="polite">{{vernon}}</blockquote>
+          </div>
+        </div>
 
         <div class="tabs" role="tablist" aria-label="Code and signatures">
           <button role="tab" id="tab-scan" type="button" aria-selected="true" aria-controls="scan-panel">Made-up code</button>
@@ -202,7 +236,6 @@
               <button class="button" id="apply-fixes" type="button" hidden>Apply fixes</button>
               <button class="button" id="copy-report" type="button">Copy as JSON</button>
             </div>
-            <div class="tally" id="scan-tally"></div>
             <div id="findings" class="findings" role="region" aria-label="Findings" tabindex="0"></div>
             <p class="small">
               This proves that a call is well formed. It does not prove that the call does what you
@@ -338,7 +371,9 @@
           <h2 id="take-title">Send them to your own subnet.</h2>
           <p class="lede">
             The crew runs your file with your project's own Python, so your models and packages are
-            there. It needs <code>uv</code>, and no keys, wallets or network.
+            there. It needs <code>uv</code>, and no keys, wallets or network. If your validator has a
+            scoring function and nothing else, add <code>--draft till.py</code> and the rest is
+            written around it for you to fill in.
           </p>
           <h3>What is real here</h3>
           <p>

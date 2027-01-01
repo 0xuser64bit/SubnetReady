@@ -2,9 +2,10 @@
 import { el, errorText } from "./dom";
 import type { Engine } from "./engine";
 import { escapeHtml } from "./format";
+import type { Say } from "./vernon";
 import type { Explanation } from "./types";
 
-export function setUpLookup(engine: () => Engine): () => void {
+export function setUpLookup(engine: () => Engine, say: Say): () => void {
   const form = el<HTMLFormElement>("lookup-form");
   const input = el<HTMLInputElement>("lookup-input");
   const host = el("lookup-result");
@@ -22,6 +23,7 @@ export function setUpLookup(engine: () => Engine): () => void {
   let ticket = 0;
 
   const render = (answer: Explanation): void => {
+    say(answer.status === "current" ? "exists" : answer.status);
     const rows = Object.entries(labels)
       .filter(([key]) => answer[key] !== null && answer[key] !== undefined && answer[key] !== "")
       .map(([key, label]) => {

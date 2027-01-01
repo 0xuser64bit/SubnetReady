@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
+import chain from "./public/catalog/chain.json";
 import crew from "./public/catalog/crew.json";
 import catalog from "./public/catalog/rules.json";
 import tills from "./public/catalog/tills.json";
@@ -10,7 +11,13 @@ import type { Person, RulesCatalog, Till } from "./src/types";
 // script starts, and there is something to see without it.
 const first = tills[0]!.id;
 const note = readFileSync(new URL(`./public/notes/${first}.svg`, import.meta.url), "utf8");
-const slots = pageSlots(catalog as RulesCatalog, tills as unknown as Till[], crew as Person[], note);
+const slots = pageSlots(
+  catalog as RulesCatalog,
+  tills as unknown as Till[],
+  crew as unknown as Person[],
+  note,
+  chain,
+);
 
 export default defineConfig({
   plugins: [
