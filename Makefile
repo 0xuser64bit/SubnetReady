@@ -1,4 +1,4 @@
-.PHONY: test-browser witness portraits web-data web-check test-sdk test-starter surface surface-check install format format-check lint typecheck test build check clean
+.PHONY: test-browser film witness portraits web-data web-check test-sdk test-starter surface surface-check install format format-check lint typecheck test build check clean
 
 UV ?= uv
 
@@ -62,6 +62,11 @@ web-data:
 
 web-check:
 	$(UV) run python scripts/build_web.py --check
+
+# Shoot web/public/demo.mp4 and og-card.png. Needs ffmpeg and Playwright's Chromium.
+film:
+	npm --prefix web run build
+	$(UV) run --with playwright --with numpy --with pyte python scripts/film.py $(SCENES)
 
 surface-check: .cache/bittensor-v10
 	$(SDK_RUN) python scripts/build_surface.py $(SDK_ARGS) --check
