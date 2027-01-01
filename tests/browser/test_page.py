@@ -1,10 +1,12 @@
 """The built page in a real browser, under the headers it is published with.
 
-Run with ``make test-browser``. It needs Node, and Playwright's Chromium.
+Run with ``make test-browser``. It needs Node, and Playwright's Chromium. To use another browser:
+``BROWSER_ENGINE=firefox make test-browser``, or ``webkit``.
 """
 
 import base64
 import json
+import os
 import re
 import subprocess
 import sys
@@ -24,6 +26,7 @@ WEB = ROOT / "web"
 TILLS = WEB / "tills"
 DESK = {"width": 1440, "height": 900}
 PHONE = {"width": 390, "height": 844}
+ENGINE = os.environ.get("BROWSER_ENGINE", "chromium")  # Or firefox, or webkit.
 ANIMATED = "animation.playState === 'running' && animation.effect.getTiming().duration > 50"
 
 
@@ -68,7 +71,7 @@ def url() -> Iterator[str]:
 @pytest.fixture(scope="session")
 def browser() -> Iterator[Any]:
     with sync_playwright() as tools:
-        running = tools.chromium.launch()
+        running = getattr(tools, ENGINE).launch()
         yield running
         running.close()
 
@@ -77,7 +80,8 @@ def browser() -> Iterator[Any]:
 def page(browser: Any) -> Iterator[Page]:
     """Give a new visitor, and fail if anything goes wrong in their console."""
     context = browser.new_context(viewport=DESK, accept_downloads=True)
-    context.grant_permissions(["clipboard-read", "clipboard-write"])
+    if ENGINE == "chromium":  # The others have no such permission.
+        context.grant_permissions(["clipboard-read", "clipboard-write"])
     page = context.new_page()
     page.set_default_timeout(40_000)
     wrong: list[str] = []
@@ -339,7 +343,10 @@ def test_a_dare_waits_to_be_let_in_and_cannot_save_files(page: Page, url: str) -
     visit(page)
     page.click("#dare")
     expect(page.locator("#toast")).to_contain_text("link")
-    link = page.evaluate("navigator.clipboard.readText()")
+    page.click("#code")
+    page.keyboard.press("ControlOrMeta+A")
+    page.keyboard.press("ControlOrMeta+V")  # Only Chromium lets a script read the clipboard.
+    link = page.input_value("#code")
     page.goto("about:blank")
     page.goto(link)
     expect(page.locator("#title")).to_contain_text("dares you")
@@ -384,13 +391,17 @@ def test_a_hostile_dare_cannot_draw_its_own_page(page: Page, url: str) -> None:
 
 
 def test_every_stop_on_the_keyboard_can_be_seen(page: Page, url: str) -> None:
+    page.emulate_media(reduced_motion="reduce")  # So that no stop is judged while it scrolls.
     page.goto(url)
     page.wait_for_load_state("networkidle")  # Some stops arrive with the page's data.
+    tab = "Alt+Tab" if ENGINE == "webkit" else "Tab"  # Safari passes buttons by without Option.
     stops, unseen = 0, []
     while stops < 200:
-        page.keyboard.press("Tab")
+        page.keyboard.press(tab)
         stop = page.evaluate(
-            """() => {
+            """async () => {
+              const frame = () => new Promise(requestAnimationFrame);
+              await frame(); await frame();  // The browser scrolls to a stop when it draws.
               const at = document.activeElement, box = at.getBoundingClientRect();
               if (at === document.body) return null;  // Past the last stop.
               const style = getComputedStyle(at);
