@@ -155,7 +155,9 @@ def tests(visit: Visit, *, module: str) -> str:
     head = (
         '"""Confessions collected by `subnetready forge`.\n\n'
         "Each test hands the scoring function a fake answer that worked. It fails until the\n"
-        'answer is refused. Keep these afterwards: the crew comes back.\n"""\n\n'
+        "answer is refused. Keep these afterwards: the crew comes back.\n\n"
+        "A test repeats the question that was asked. If you change what a question looks like,\n"
+        'let the crew in again and replace this file.\n"""\n\n'
         "# ruff: noqa: E501\n"
         + "".join(f"import {name}\n" for name in needs)
         + f"\nimport {module} as till\n\n"
