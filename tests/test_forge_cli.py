@@ -5,12 +5,14 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import cast
 
 import pytest
 from typer.testing import CliRunner
 
 from subnetready.cli.app import app
-from subnetready.infrastructure import forge
+from subnetready.domain.forge.session import Session
+from subnetready.infrastructure import forge, teller
 from subnetready.infrastructure.forge import (
     ForgeError,
     Order,
@@ -387,3 +389,31 @@ def test_a_repair_that_freezes_does_not_lose_the_visit(
     assert code == 1
     assert "Mrs. Blank" in output
     assert "left it as it is. The scoring froze" in output
+
+
+def test_a_byte_order_mark_is_read_past_and_kept(project: Path) -> None:
+    task = project / "my_subnet" / "task.py"
+    task.write_bytes(b"\xef\xbb\xbf" + CARELESS.encode())
+    code, output = run("my_subnet/task.py", "--mend", "--write")
+    assert code == 0, output
+    assert task.read_bytes().startswith(b"\xef\xbb\xbf")
+    assert task.read_bytes().count(b"\xef\xbb\xbf") == 1
+    assert run("my_subnet/task.py")[0] == 0
+
+
+class Unimproved:
+    """A session whose repair changes nothing."""
+
+    def mend(self, load: object) -> dict[str, object]:
+        return {"text": "", "checks": ["one"]}
+
+    def account(self) -> dict[str, object]:
+        return {"sound": False, "face_value": 50, "turns": []}
+
+    def inspect(self, text: str, load: object) -> dict[str, object]:
+        return self.account()
+
+
+def test_a_repair_that_does_not_help_is_not_offered() -> None:
+    result = teller._mend(cast(Session, Unimproved()), {}, "task.py", {})
+    assert result == {"failed": "Checks were tried, and the crew got as much as before."}

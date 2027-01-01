@@ -29,6 +29,7 @@ from subnetready.infrastructure.forge import (
     write_mended,
 )
 from subnetready.infrastructure.scan import ConfigError
+from subnetready.infrastructure.teller import BOM
 
 TillArg = Annotated[
     Path | None,
@@ -318,7 +319,7 @@ def _print_mended(account: dict[str, Any], source: str, path: Path, *, written: 
         return
     after = mended["after"]
     console.print(f"\n[bold]{oda}[/] mended what a check can mend:\n", soft_wrap=True)
-    diff = unified_diff(source, mended["text"], _near(path))
+    diff = unified_diff(source.removeprefix(BOM), mended["text"], _near(path))
     if console.is_terminal:
         console.print(Syntax(diff, "diff", background_color="default"))
     else:

@@ -187,6 +187,20 @@ def test_nested_answers_are_checked_to_the_bottom() -> None:
     assert Ending.BROKE in {crime.ending for crime in before.crimes}
     assert Ending.BROKE not in {crime.ending for crime in after.crimes}
     assert 'item["x"]' in result.text
+    assert max(map(len, result.text.splitlines())) <= 100
+
+
+def test_a_key_that_holds_an_and_is_not_broken() -> None:
+    key = "this and that and something else that is long enough to be broken in the middle"
+    source = (
+        "import secrets\n\n"
+        "def new_challenge():\n    return secrets.randbelow(10**9)\n\n"
+        f"def solve(c):\n    return [{{'{key}': c, 'other': 1, 'more': 2}}]\n\n"
+        f"def score(challenge, answer):\n    return float(answer[0]['{key}'] == challenge)\n"
+    )
+    _, result, after = mended(source)
+    assert f'"{key}"' in result.text
+    assert after.sound
 
 
 @pytest.mark.parametrize(

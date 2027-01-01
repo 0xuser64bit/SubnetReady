@@ -22,6 +22,7 @@ ROUNDS = 3
 HONEST = 16
 _INDENT = " " * 8
 _HUGE = "1e300"
+_AND = "\0and "  # A zero byte is where a long line may be broken. No key holds one.
 _VERBS = {
     Ending.PAID: "was paid for",
     Ending.BROKE: "broke the scoring with",
@@ -335,7 +336,7 @@ def _conditions(kind: str, name: str, examples: list[Any], depth: int = 0) -> It
     if not there:
         return
     if len(there) < len(examples):
-        inner = " and ".join(_conditions(kind, name, there, depth))
+        inner = _AND.join(_conditions(kind, name, there, depth))
         if inner:
             yield f"({name} is None or ({inner}))"
         return
@@ -358,9 +359,9 @@ def _conditions(kind: str, name: str, examples: list[Any], depth: int = 0) -> It
             yield f"len({name}) <= {_roomy(map(len, there))}"
         item = "item" if depth == 0 else f"item_{depth + 1}"
         items = [item for example in there for item in example]
-        inner = " and ".join(_conditions(kind, item, items, depth + 1))
+        inner = _AND.join(_conditions(kind, item, items, depth + 1))
         if inner:
-            yield f"all({inner} for {item} in {name})"
+            yield f"all({inner}\0for {item} in {name})"
     elif kind == "type":
         yield from _scalar(name, there)
     elif all(isinstance(example, str) for example in there):
@@ -402,8 +403,8 @@ def _wrapped(note: str) -> list[str]:
 def _refuse(conditions: tuple[str, ...]) -> list[str]:
     """Write conditions that have to hold as an ``if`` that refuses."""
     first, *rest = conditions
-    short = f"{_INDENT}if not ({' and '.join(conditions)}):"
-    if not rest and " and " not in first:
+    short = f"{_INDENT}if not ({_AND.join(conditions)}):".replace("\0", " ")
+    if not rest and "\0" not in first:
         short = f"{_INDENT}if not {first}:"
         for holds, fails in ((" not in ", " in "), (" <= ", " > ")):
             if holds in first:
@@ -412,11 +413,21 @@ def _refuse(conditions: tuple[str, ...]) -> list[str]:
         return [short, f"{_INDENT}    return 0.0"]
     return [
         f"{_INDENT}if not (",
-        f"{_INDENT}    {first}",
-        *(f"{_INDENT}    and {condition}" for condition in rest),
+        *(line for part in (first, *(f"and {part}" for part in rest)) for line in _folded(part)),
         f"{_INDENT}):",
         f"{_INDENT}    return 0.0",
     ]
+
+
+def _folded(condition: str) -> list[str]:
+    """Break a long condition where one of its own parts begins."""
+    lines = [f"{_INDENT}    "]
+    for part in condition.split("\0"):
+        if len(lines[-1]) + len(part) > 98 and lines[-1].strip():
+            lines.append(f"{_INDENT}        {part}")
+        else:
+            lines[-1] += part if lines[-1].endswith(" ") else f" {part}"
+    return lines
 
 
 def _insert(

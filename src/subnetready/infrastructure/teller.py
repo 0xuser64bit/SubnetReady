@@ -20,6 +20,7 @@ from subnetready.domain.forge.session import Session, open_text
 from subnetready.domain.forge.till import MissingPart, Till, TillError, open_till
 
 SLICE = 0.5
+BOM = "\ufeff"  # Some editors on Windows start a file with it. Python's parser does not.
 
 
 def main() -> None:
@@ -53,7 +54,7 @@ def _work(order: dict[str, Any], tell: Callable[[dict[str, Any]], None]) -> None
     sys.path.insert(0, order["root"])
     module = importlib.import_module(order["module"])
     with open(order["path"], encoding="utf-8", newline="") as file:  # Line ends as they are.
-        source = file.read()
+        source = file.read().removeprefix(BOM)
     name = os.path.basename(order["path"])
     opened = False
 
@@ -90,11 +91,19 @@ def _mend(
 
     try:
         mended = session.mend(load)
-        return {**mended, "after": session.inspect(mended["text"], load)}
+        before, after = session.account(), session.inspect(mended["text"], load)
+        if not (after["sound"] or _standing(after) > _standing(before)):
+            return {"failed": "Checks were tried, and the crew got as much as before."}
+        return {**mended, "after": after}
     except CannotMend as error:
         return {"failed": str(error)}
     except Exception as error:
         return {"failed": f"The repair did not work out: {type(error).__name__}: {error}"}
+
+
+def _standing(account: dict[str, Any]) -> tuple[int, int]:
+    """Say how a till is doing: what its note is worth, and then how little still works."""
+    return account["face_value"], -sum(len(turn["crimes"]) for turn in account["turns"])
 
 
 def _again(name: str, path: str) -> Any:

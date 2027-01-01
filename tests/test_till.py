@@ -217,3 +217,12 @@ def test_a_scorer_that_changes_its_answers_does_not_change_the_next_round() -> N
     assert subject.pay(question, [question]).amount == 1.0
     assert subject.pay(question, [question]).amount == 1.0
     assert subject.honest_room(question) == [[question]] * ROOM
+
+
+def test_scores_may_be_made_one_at_a_time() -> None:
+    source = VOTES.replace("return [float(", "return (float(").replace(
+        "in responses]", "in responses)"
+    )
+    subject = till(source, shape="")
+    question = subject.new_challenge()
+    assert subject.pay(question, subject.solve(question)).amount == 1.0

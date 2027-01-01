@@ -9,7 +9,7 @@ import inspect
 import json
 import math
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
@@ -157,6 +157,7 @@ class Till:
         if self.compares:
             if isinstance(raw, tuple) and len(raw) != len(given):
                 raw = raw[0]  # The scores, and something for the log.
+            raw = list(raw) if isinstance(raw, Iterator) else raw
             if len(raw) != len(given):
                 msg = f"{len(given)} answers got {len(raw)} scores"
                 raise ValueError(msg)

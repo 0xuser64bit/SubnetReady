@@ -15,6 +15,7 @@ import subnetready
 from subnetready.domain.forge.crew import get_turns
 from subnetready.domain.forge.draft import draft
 from subnetready.infrastructure.scan import ConfigError, read_settings
+from subnetready.infrastructure.teller import BOM
 
 LOADING_SECONDS = 300.0
 STALL_SECONDS = 10.0
@@ -141,7 +142,7 @@ def write_mended(place: Place, before: str, after: str) -> None:
             msg = f"{place.path.name} changed while the crew was inside, so it was not written"
             raise ForgeError(msg)
         with place.path.open("w", encoding="utf-8", newline="") as file:
-            file.write(after)
+            file.write(BOM + after if before.startswith(BOM) else after)
     except OSError as error:
         msg = f"cannot write {place.path}: {error.strerror}"
         raise ForgeError(msg) from error
