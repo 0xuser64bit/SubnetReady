@@ -1,7 +1,7 @@
 # Evidence
 
-What was measured, how, and how to repeat it. Results are for `bittensor` 11.3.18,
-recorded on 2026-12-28.
+What was measured, how, and how to repeat it. Results are for `bittensor` 11.3.18. Sections 1 to 5
+were recorded on 2026-12-28, and the others on 2027-01-01.
 
 ## 1. The checker agrees with the real SDK
 
@@ -69,3 +69,33 @@ make test-starter LOCALNET=1
 `subnetready btauth probe` against that running miner: three valid requests accepted,
 eleven forged, stale or replayed requests refused.
 [Output of the run](evidence/btauth-probe.txt).
+
+## 6. A chain that pays the forgers
+
+`make witness` registers eight miners on a local Subtensor node: Oda, who does the work, and the
+seven forgers. One validator asks all of them the same questions, scores the answers with
+`web/tills/summary.py`, and sets weights. Then it does the same with `web/tills/sound.py`. These
+are the shares of one epoch's incentive, as the chain reports them:
+
+| Miner | `summary.py` | `sound.py` |
+| --- | ---: | ---: |
+| Oda | 14.8% | 100.0% |
+| Mrs. Blank | 14.8% | 0.0% |
+| Pell | 14.8% | 0.0% |
+| Ines Quick | 7.3% | 0.0% |
+| Dr. Ampersand | 4.4% | 0.0% |
+| Aunt Reams | 14.8% | 0.0% |
+| Hester Tally | 14.8% | 0.0% |
+| Burr | 14.2% | 0.0% |
+
+[Output of the run](evidence/forgers-on-chain.txt). The chain is local and the keys are development
+keys, so nobody lost anything. The two scoring files were written for this project, and the first
+has its holes on purpose: this shows that a chain pays what the scoring says, not how common such
+holes are.
+
+## 7. How reliable the search is
+
+Burr searches at random, so he can have bad luck. On a scorer that gives one sixteenth of the pay
+for each right letter, with 4,000 tries, he got more than 40% of honest pay or the whole answer in
+952 of 960 visits. The other forgers always try the same things. This was measured once, with a
+script that is not kept here; `tests/test_forge.py` holds one such visit with fixed dice.

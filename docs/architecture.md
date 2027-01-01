@@ -4,6 +4,10 @@ SubnetReady is a Python library, a CLI, an MCP server, a GitHub Action and a sta
 page. All five run the same pure engine over the same recorded data. There is no server,
 database or background service.
 
+It asks three questions. `scan` asks whether the code is real, `btauth probe` whether the
+signature is checked, and `forge` whether the work is real. The first two compare with the SDK.
+The third runs the subnet's own scoring function and tries to be paid by it.
+
 ```
 CLI · MCP · Action · web worker      presentation
         │
@@ -33,19 +37,49 @@ infrastructure/ · integrations/      files · HTTP and the real SDK
 A name that is in neither SDK is reported only when the object is known to come from
 Bittensor. When that is a guess, the finding says `likely`.
 
+## How a visit works
+
+A *till* is a Python file with `new_challenge()`, `solve()` and `score()`. A *forger* is a set of
+fake answers with one idea behind them.
+
+1. `infrastructure/forge.py` finds the till and the project's own Python, and starts
+   `infrastructure/teller.py` with it in a separate process. That Python does not have SubnetReady
+   installed, so the child imports the package from its location, and may use only the standard
+   library and `domain`.
+2. `domain/forge/till.py` finds the functions, works out which argument is which, and pays for one
+   answer at a time. An answer first becomes what JSON would make of it, because that is how a
+   miner sends it.
+3. `domain/forge/shop.py` takes the crew to the window one by one. `crew.py` holds the tricks,
+   `hester.py` the questions that repeat, and `burr.py` the search. Everything is measured as a
+   share of what honest answers earn on the same questions.
+4. `domain/forge/exhibit.py` traces a paid answer through the scoring to the line that decided.
+5. `domain/forge/confession.py` turns the visit into an account: advice, and one test per crime.
+6. `domain/forge/note.py` prints the banknote and `struck.py` strikes it for a terminal.
+
+The child reports one JSON event per line. When a forgery makes the scoring hang, the parent ends
+the process, starts another one, and tells it which trick to skip: a hang is a finding.
+
+Burr and every other search use a seeded `random.Random`. The crew must leave the global one as
+they found it, because a visit can happen inside somebody else's process.
+
 ## Layout
 
 ```
 src/subnetready/
-├── cli/commands/     scan, fix, explain, doctor, init, mcp, btauth, probe
+├── cli/commands/     scan, fix, forge, explain, doctor, init, mcp, btauth, probe
 ├── domain/           pyscan, textscan, rules, fix, lookup, report, mcp, probe,
 │                     auth, surface, catalog, models, text, version
-├── infrastructure/   scan (walk and read files), scaffold (write a new subnet)
+├── domain/forge/     till, shop, crew, burr, hester, exhibit, confession, draft,
+│                     session, booth (for the page), note, engraving, struck
+├── infrastructure/   scan (walk and read files), scaffold (write a new subnet),
+│                     forge and teller (run a till in its own process)
 ├── integrations/     btauth_probe (HTTP requests signed by the real SDK)
-├── data/             rules, migrations, guide, sdk-surface, auth-spec (JSON)
+├── data/             rules, migrations, guide, sdk-surface, auth-spec, crew, portraits
 └── templates/subnet/ files written by `subnetready init`
-scripts/              build_surface, build_guide, build_web, evidence
-tests/                offline tests; tests/sdk/ needs the real package
+scripts/              build_surface, build_guide, build_web, evidence, witness,
+                      portraits, film
+tests/                offline tests; tests/sdk/ needs the real package, tests/browser/
+                      a browser
 web/                  static page; runs the engine in Pyodide
 action.yml            GitHub Action
 ```
@@ -73,7 +107,10 @@ exception to "no I/O". `tests/test_imports.py` enforces the boundaries.
   leave the project or touch an environment.
 - `integrations/btauth_probe.py` and `domain/probe.py` judge security. A case that could
   not be tested must come out as unknown, never as a pass.
-- `data/sdk-surface.json` is generated. Never edit it by hand.
+- `data/sdk-surface.json` and `data/portraits.json` are generated. Never edit them by hand.
+- `domain/forge/shop.py` decides what counts as paid. A false confession costs more trust than a
+  missed one, so a forger is paid only for answers that are not the honest one.
+- `web/src/clean.ts` stands between a stranger's code and the page. See the security model.
 
 ## Design constraints
 
@@ -101,6 +138,9 @@ exception to "no I/O". `tests/test_imports.py` enforces the boundaries.
 - `scan`, `fix`, `explain`, `doctor` and `mcp` read files and package data only: no
   network, no wallet and no `bittensor` import. The scanner parses with `ast` and never
   executes the target project.
+- `forge` is the exception: it runs the one file the user names, with that project's Python, in a
+  separate process. That process protects us from a till that hangs or prints, not the user from
+  a till that is malicious, so the docs say to run only code you trust. `--draft` runs nothing.
 - `btauth payload` and `btauth golden` build and compare the documented eight-line
   payload. They do not verify signatures; server-side verification belongs to
   `bt.http_auth.verify`, hashing the raw received bytes and pinning the sender's trusted
@@ -113,6 +153,11 @@ exception to "no I/O". `tests/test_imports.py` enforces the boundaries.
   keys that exist only there.
 - The web page runs the packaged engine in Pyodide under a content security policy that
   allows its own origin only, and escapes everything rendered from pasted code.
+- A dare puts somebody else's till in a link (`#dare=`, compressed, up to 200 KB unpacked). It is
+  never run until the visitor presses the button. Its Python runs in a web worker, which cannot
+  touch the page, but it can send the page any message it likes. So a drawing is rebuilt from a
+  short list of shapes and attributes (`web/src/clean.ts`), text is escaped, and a dare cannot save
+  or copy tests, because those are files that somebody would then run.
 
 ## Web page
 
@@ -121,8 +166,24 @@ worker loads them into Pyodide and calls the same functions the MCP server uses,
 page cannot disagree with the CLI. `make check` fails if the bundle is stale. Example
 results are precomputed, so the page is useful before Python has loaded.
 
+The crew works in a second worker, so that a till that hangs does not stop the code checker. The
+visits people see before Python has arrived are recorded by `scripts/build_web.py` with fixed dice.
+Buttons that need a file are kept waiting by `web/src/early.ts`, which gives early clicks back.
+
 The btauth inspector is the exception: `web/src/auth.ts` builds the payload in TypeScript,
 and `web/tests/auth.test.ts` holds it to the published vectors.
+
+## Adding a trick
+
+1. Add a `Trick` to its forger in `domain/forge/crew.py`: a few words that say how, the weakness it
+   shows, and a function from a question to a fake answer. Nothing in it may know one subnet.
+2. If the weakness is new, give it advice in `domain/forge/confession.py`.
+3. Test it in `tests/test_forge.py` against a scorer with that hole, and make sure that `sound.py`
+   still refuses everybody.
+4. Run `make web-data` and `make check`.
+
+A new forger also needs a name, a trade and lines in `data/crew.json`, a head in
+`scripts/portraits.py` (`make portraits`) and a punch in `domain/forge/note.py`.
 
 ## Adding a rule
 

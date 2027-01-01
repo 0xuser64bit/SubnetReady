@@ -2,6 +2,44 @@
 
 The version stays at v0, with no releases, until the hackathon is over. Entries are by date.
 
+## 2027-01-01
+
+Seven forgers moved in. SubnetReady used to ask whether v11 code is real. Now it also asks whether
+the work is.
+
+### Added
+
+- **`subnetready forge`** hands your scoring function fake answers until something pays, and reports
+  each one with the line that decided, advice, and a failing test. It runs the file you name with
+  your project's own Python.
+  - `--draft` writes the file it needs around a validator you already have.
+  - `--write-tests`, `--forger`, `--minutes`, `--allow`, `--tolerate`, `--note`, `--summary` and
+    `--errors-score-zero`.
+  - `[tool.subnetready.forge]` in `pyproject.toml`, and a pre-commit hook, `subnetready-forge`.
+- The GitHub Action has an input `till`, which sends the crew on every pull request.
+- A banknote made from your code. Its value is the share of pay that buys real work. It is printed
+  as SVG, on the page, and in terminals with enough colours.
+- The page is new. It runs the crew on samples or your own code, and you can dare somebody to rob
+  your scoring with a link.
+- The fourteen requests of `btauth probe` are fourteen letters on the page: pick the three you would
+  answer.
+- `make witness` registers the forgers on a local chain and reads back whom it paid.
+- `make test-browser` uses the built page in a real browser, and `make film` shoots the demo.
+
+### Changed
+
+- New subnets from `init` come with the crew in their tests, settings and CI.
+- The MCP server tells agents how to test a scoring function. It does not run one.
+
+### Fixed
+
+- **In subnets made by `init`, one miner could end the round for everybody.** An odd answer that
+  made the scoring raise stopped the validator, a `NaN` stayed in the moving average for good, and
+  an endless or enormous answer was read to the end. If you made a subnet before this date, make a
+  new one and take `ask`, `grade` and `challenge` from its `validator.py`.
+- The page ignored clicks that came before its files had arrived, and could not recover from a
+  failed download.
+
 ## 2026-12-28
 
 Checks against `bittensor` 11.3.18.

@@ -2,10 +2,18 @@
 
 ## Scope
 
-SubnetReady checks Bittensor v11 code against the real SDK. Good contributions add a
-rule with an official source, remove a false positive, or follow a new SDK release.
-[docs/architecture.md](docs/architecture.md) explains how to add a rule. A false
-positive report needs only the snippet and the SDK version.
+SubnetReady asks whether a subnet's work, code and signatures are real, and answers by trying to
+get past the check. Good contributions:
+
+- teach a forger a new trick, or bring a forger with a trade nobody has yet;
+- add a rule with an official source, or remove a false positive;
+- follow a new SDK release.
+
+[docs/architecture.md](docs/architecture.md) explains how to add a trick and how to add a rule. A
+report needs only the snippet and the SDK version.
+
+A hole in somebody else's subnet does not belong in an issue here. Tell its owners in private, and
+send us the trick without their name.
 
 ## Development setup
 
@@ -58,7 +66,8 @@ not add tests that merely restate implementation details.
 
 ## Quality expectations
 
-- `make check` must pass before a commit is considered complete.
+- `make check` must pass before a commit is considered complete, and `make test-browser`
+  after a change to the page.
 - Keep `domain/` pure; external I/O stays in `integrations/` or `infrastructure/`.
 - Add explicit types to public functions; mypy runs in strict mode.
 - Keep dependencies minimal and justified; update `uv.lock` with any change.
@@ -79,6 +88,9 @@ not add tests that merely restate implementation details.
   signatures or claim to replace `bt.http_auth.verify`.
 - `scan`, `fix`, `explain`, `doctor` and `mcp` never execute the project, import
   `bittensor`, open a wallet or use the network.
+- `forge` is the one command that runs a project's code. It runs only the file the user named, in
+  a separate process, and opens no wallet and no connection of its own. The MCP server never
+  starts it. Do not point the crew at a live subnet, in code or in examples.
 - `btauth probe` is the one live command. It contacts only the URL given, signs
   with a throwaway key unless the user names a wallet, and never prints keys or
   signatures. Probe only miners you operate.
@@ -86,7 +98,9 @@ not add tests that merely restate implementation details.
   uses development keys that exist only there.
 - The MCP server is read-only and confined to the directory it was started in.
 - The web page sets a content security policy that allows its own origin only,
-  and escapes everything it renders from pasted code.
+  and escapes everything it renders from pasted code. A dare link brings a stranger's
+  code, so nothing that comes out of the Python worker is trusted: drawings go through
+  `cleanDrawing`, and a dare can never save or copy a test file.
 - The GitHub Action passes inputs through environment variables, never into
   shell source, and needs only `contents: read`.
 - Keep `.env` ignored; commit only `.env.example` with placeholder values.

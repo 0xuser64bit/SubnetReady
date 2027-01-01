@@ -34,10 +34,14 @@ The layout and layering rules are in [architecture.md](architecture.md).
 | `make format` | Apply Ruff formatting. |
 | `make check` | Format check, lint, typecheck, tests, web bundle check, build. |
 | `make test-sdk` | Compare the checker with the real `bittensor` package. |
+| `make test-browser` | Build the page and use it in Chromium, under its production headers. |
 | `make surface-check` | Confirm the recorded SDK API matches the pinned release. |
+| `make witness` | Register the crew as miners on a local chain and read back who it paid. |
 | `make test-starter` | Generate a subnet and run its tests (`LOCALNET=1` for a local chain). |
 | `make surface` | Re-record the SDK API and migration guide after changing the pin. |
 | `make web-data` | Rebuild the browser bundle after changing `src/` or `data/`. |
+| `make portraits` | Sculpt and light the crew's heads again. |
+| `make film` | Shoot `demo.mp4` and the preview card. `SCENES="chain dare"` shoots only those. |
 | `make clean` | Remove build output and Python test/lint caches. |
 
 ## Verification gate
@@ -54,13 +58,15 @@ It runs, in order:
 | Web bundle | `uv run python scripts/build_web.py --check` | The browser runs this exact engine. |
 | Build | `uv build` | sdist and wheel build into `dist/`. |
 
-These need the network and run as separate CI jobs:
+These need the network and run as separate CI jobs, except `make test-browser`, which runs only on
+your machine:
 
 | Command | What it proves |
 | --- | --- |
 | `make test-sdk` | The checker agrees with the installed `bittensor` package. |
 | `make surface-check` | The recorded API matches the pinned release. |
 | `make test-starter LOCALNET=1` | A generated subnet completes a validation round on a chain. |
+| `make test-browser` | The page works, also for early clicks, hostile dares, keyboards and axe. |
 
 Run individual steps with `make format-check`, `make lint`, `make typecheck`,
 `make test`, `make web-check`, and `make build`. Apply formatting with `make format`.
@@ -100,9 +106,15 @@ deploy the static playground. `web/public/catalog/` holds generated files: run
 `web/`, so they are committed. The build copies Pyodide out of `node_modules` and fills
 the `{{...}}` slots in `index.html` from the catalog.
 
-`npm test` covers the engine client and the btauth inspector. `npm run preview` does not
-send the headers from `vercel.json`, so check a change to the content security policy on
-the preview deployment of its pull request.
+`npm test` covers the engine client, dare links and the btauth inspector. `npm run preview` does
+not send the headers from `vercel.json`; `make test-browser` does. It needs Chromium once:
+
+```bash
+uv run --with playwright playwright install chromium
+```
+
+`make film` needs `ffmpeg` as well. Whoever installs from the repository downloads the film, so
+keep it small, and commit a new one only when the product looks different.
 
 ## Versioning
 
@@ -147,6 +159,10 @@ make test-starter LOCALNET=1
 ```
 
 The generated `scripts/localnet.py` refuses any network other than a local one.
+
+`make witness` uses the same node. It registers Oda and the seven forgers as miners, lets the
+validator score them with two different files, and reads the incentive back from the chain. It takes
+about two minutes. `make witness OUT=web/public/catalog/chain.json` updates what the page shows.
 
 ## Verifying the distributable
 
