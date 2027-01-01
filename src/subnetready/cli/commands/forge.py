@@ -179,7 +179,7 @@ def _visit(order: Order, path: Path, *, quiet: bool) -> dict[str, Any]:
     """Run the visit, printing each turn as it happens."""
     if quiet:
         return send_the_crew(order, lambda _: None)
-    console = Console()
+    console = Console(highlight=False)
     who = "Your forger and seven others" if order.guest else "Seven forgers"
     console.print(f"{who} are at the window of [bold]{escape(str(path))}[/].\n", soft_wrap=True)
     printed: set[str] = set()
@@ -203,7 +203,7 @@ def _narrate(event: dict[str, Any], console: Console, status: Status, printed: s
         status.update(f"{escape(name)}: {escape(event['how'])}")
     elif kind == "turn" and event["forger"] not in printed:
         printed.add(event["forger"])
-        console.print(_line(event["turn"]), soft_wrap=True)
+        _hang(console, *_line(event["turn"]))
     elif kind == "stall":
         status.update(f"the till froze on {escape(event['how'])}; starting again without it")
     elif kind == "plate":
@@ -211,17 +211,28 @@ def _narrate(event: dict[str, Any], console: Console, status: Status, printed: s
         status.update(f"Burr is still engraving: {event['tries']:,} plates, {best}")
 
 
-def _line(turn: dict[str, Any]) -> str:
+def _line(turn: dict[str, Any]) -> tuple[str, str]:
+    """Return who came to the window, and what came of it."""
     ending = turn["ending"]
-    text = f"  [{_STAMPS[ending]}]{ending:<9}[/] {escape(turn['name']):<17}"
+    label = f"  [{_STAMPS[ending]}]{ending:<9}[/] {escape(turn['name']):<17} "
+    text = f"[dim]“{escape(turn['says'])}”[/]"
     if turn["crimes"]:
         crime = turn["crimes"][0]
+        text = escape(crime["how"])
         if ending == "paid":
-            text += f" [bold]{crime['share']:.0%}[/] of honest pay for"
-        text += f" {escape(crime['how'])}"
-    else:
-        text += f" [dim]“{escape(turn['says'])}”[/]"
-    return text + (" [dim](allowed)[/]" if turn["allowed"] and turn["crimes"] else "")
+            text = f"[bold]{crime['share']:.0%}[/] of honest pay for {text}"
+    return label, text + (" [dim](allowed)[/]" if turn["allowed"] and turn["crimes"] else "")
+
+
+def _hang(console: Console, label: str, text: str) -> None:
+    """Print text beside its label. A terminal breaks it between words; a log keeps one line."""
+    if not console.is_terminal:
+        console.print(label + text, soft_wrap=True)
+        return
+    head = Text.from_markup(label)
+    room = max(min(console.width, 104) - head.cell_len, 24)
+    for index, line in enumerate(Text.from_markup(text).wrap(console, room)):
+        console.print((head if index == 0 else Text(" " * head.cell_len)) + line)
 
 
 def _print(
@@ -239,7 +250,7 @@ def _print(
     elif output is ForgeFormat.MARKDOWN:
         typer.echo(to_markdown(account, path.name))
     else:
-        _print_text(account, Console(), write_tests, note)
+        _print_text(account, Console(highlight=False), write_tests, note)
 
 
 def _print_text(
@@ -249,18 +260,19 @@ def _print_text(
         console.print(text, soft_wrap=True)
 
     for name, crime in _to_report(account):
-        say(f"\n[bold]{escape(name)}[/]: “{escape(crime['says'])}”")
+        say("")
+        _hang(console, "", f"[bold]{escape(name)}[/]: “{escape(crime['says'])}”")
         if crime["weakness"] in {"stale", "climb", "oracle"}:
-            say(f"    question  {escape(crime['question'])}")
-        say(f"    answer    {escape(crime['answer']) or '[dim](empty)[/]'}")
+            _hang(console, "    question  ", escape(crime["question"]))
+        _hang(console, "    answer    ", escape(crime["answer"]) or "[dim](empty)[/]")
         if crime["line"]:
             where = f"line {crime['line']:<4}"
             if crime["file"]:
                 where = escape(f"{_near(Path(crime['file']))}:{crime['line']}\n   ")
             say(f"    {where} [bold]{escape(crime['line_text'])}[/]")
         if crime["error"]:
-            say(f"    error     {escape(crime['error'])}")
-        say(f"    [green]fix[/]       {escape(crime['advice'])}")
+            _hang(console, "    error     ", escape(crime["error"]))
+        _hang(console, "    [green]fix[/]       ", escape(crime["advice"]))
     say("")
     if _can_strike(console):
         console.print(_struck(account), soft_wrap=True)

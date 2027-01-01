@@ -1,6 +1,7 @@
 """The banknote, as a terminal shows it."""
 
 import io
+import re
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -56,10 +57,7 @@ def test_a_long_name_stays_on_the_note() -> None:
     assert "…" in words(cells)
 
 
-@pytest.mark.parametrize(
-    ("width", "terminal", "struck"), [(120, True, True), (80, True, False), (120, False, False)]
-)
-def test_only_a_wide_terminal_gets_one(*, width: int, terminal: bool, struck: bool) -> None:
+def printed(*, width: int, terminal: bool) -> str:
     out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
     console = Console(
         file=out,
@@ -70,4 +68,26 @@ def test_only_a_wide_terminal_gets_one(*, width: int, terminal: bool, struck: bo
     )
     _print_text(account("summary"), console, None, None)
     out.seek(0)
-    assert ("▀" in out.read()) is struck
+    return out.read()
+
+
+@pytest.mark.parametrize(
+    ("width", "terminal", "struck"), [(120, True, True), (80, True, False), (120, False, False)]
+)
+def test_only_a_wide_terminal_gets_one(*, width: int, terminal: bool, struck: bool) -> None:
+    assert ("▀" in printed(width=width, terminal=terminal)) is struck
+
+
+@pytest.mark.parametrize("width", [60, 80, 100])
+def test_a_terminal_never_breaks_a_word(width: int) -> None:
+    text = re.sub(r"\x1b\[[\d;]*m", "", printed(width=width, terminal=True))
+    assert max(map(len, text.splitlines())) <= width or width == 60  # Code is never rewrapped.
+    fix = text.split("fix       ", 2)[1].split("\n\n")[0]
+    assert " ".join(fix.split()) == (
+        "Refuse empty answers before anything else. An empty text is inside every other text, "
+        "and zero is less than every limit."
+    )
+
+
+def test_a_log_keeps_each_sentence_on_one_line() -> None:
+    assert "An empty text is inside every other text, and zero" in printed(width=60, terminal=False)
