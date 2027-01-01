@@ -10,6 +10,7 @@ sample till, so the page has something true to show before Pyodide has loaded.
 import argparse
 import json
 import random
+import re
 import secrets
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
@@ -23,6 +24,7 @@ from subnetready.domain.forge.engraving import HEIGHT, WIDTH, portrait
 from subnetready.domain.forge.note import PUNCHES, banknote, ground, hand, plate
 from subnetready.domain.forge.session import Session, open_text
 from subnetready.domain.mcp import check_source
+from subnetready.domain.probe import CASES
 from subnetready.domain.surface import get_surface
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -120,6 +122,16 @@ def portraits() -> dict[str, str]:
     return files
 
 
+def letters() -> list[dict[str, Any]]:
+    """Return the probe's requests with the answers a real miner gave, from the recorded run."""
+    log = (ROOT / "docs" / "evidence" / "btauth-probe.txt").read_text()
+    answers = {
+        title.strip(): int(status)
+        for title, status in re.findall(r"^pass  (.+?)\s+(\d{3})$", log, flags=re.MULTILINE)
+    }
+    return [{**asdict(case), "status": answers[case.title]} for case in CASES]
+
+
 def outputs() -> dict[str, str]:
     """Return every generated file by its path under web/public."""
     surface = get_surface()
@@ -133,6 +145,7 @@ def outputs() -> dict[str, str]:
         "engine": engine(),
         "samples": samples,
         "tills": records,
+        "letters": letters(),
         "crew": [asdict(person) for person in get_people().values()],
         "rules": {
             "sdk_version": surface.version,

@@ -4,6 +4,7 @@ import { setUpChain } from "./chain";
 import { Counter } from "./counter";
 import { copyFrom, el, errorText } from "./dom";
 import { Engine } from "./engine";
+import { setUpLetters } from "./letters";
 import { setUpLookup } from "./lookup";
 import { setUpRulebook } from "./rulebook";
 import { setUpScan } from "./scan";
@@ -62,6 +63,7 @@ async function setUpTools(): Promise<void> {
   const scanSays = setUpScan(rules, samples, wake, say);
   setUpRulebook(rules);
   setUpSignature(spec);
+  setUpLetters();
   const lookUp = setUpLookup(wake, say);
   let first = true;
   setUpTabs((tab) => {

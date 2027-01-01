@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 from subnetready.domain.forge.crew import get_crew
+from subnetready.domain.probe import CASES
 from subnetready.domain.surface import get_surface
 
 CATALOG = Path(__file__).resolve().parents[1] / "web" / "public" / "catalog"
@@ -47,3 +48,10 @@ def test_the_chain_record_adds_up() -> None:
     for shares in record["incentive"].values():
         assert set(shares) == {"oda", *get_crew()}
         assert abs(sum(shares.values()) - 1) < 0.001
+
+
+def test_every_letter_has_the_answer_a_real_miner_gave() -> None:
+    letters = json.loads((CATALOG / "letters.json").read_text(encoding="utf-8"))
+    assert [letter["id"] for letter in letters] == [case.id for case in CASES]
+    for letter in letters:
+        assert (letter["status"] == 200) is letter["accepted"]

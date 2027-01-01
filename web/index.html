@@ -209,7 +209,7 @@
         <div class="tabs" role="tablist" aria-label="Code and signatures">
           <button role="tab" id="tab-scan" type="button" aria-selected="true" aria-controls="scan-panel">Made-up code</button>
           <button role="tab" id="tab-lookup" type="button" aria-selected="false" aria-controls="lookup-panel" tabindex="-1">Made-up names</button>
-          <button role="tab" id="tab-auth" type="button" aria-selected="false" aria-controls="auth-panel" tabindex="-1">Signed requests</button>
+          <button role="tab" id="tab-auth" type="button" aria-selected="false" aria-controls="auth-panel" tabindex="-1">Forged letters</button>
         </div>
 
         <section class="panel scan" id="scan-panel" role="tabpanel" aria-labelledby="tab-scan">
@@ -264,7 +264,32 @@
           <div class="lookup__result" id="lookup-result" aria-live="polite">Fetching Python. Your browser only does this once.</div>
         </section>
 
-        <section class="panel auth" id="auth-panel" role="tabpanel" aria-labelledby="tab-auth" hidden>
+        <section class="auth" id="auth-panel" role="tabpanel" aria-labelledby="tab-auth" hidden>
+          <div class="post">
+            <div class="post__words">
+              <h3>Fourteen letters for your miner. Three are real.</h3>
+              <p>
+                It is noon, you are the miner, and every letter says that it comes from your
+                validator. Pick the three you would answer, then open them all.
+              </p>
+            </div>
+            <ol class="letters" id="letters">
+            {{letters}}
+            </ol>
+            <div class="post__result">
+              <button class="button button--main" id="open-letters" type="button">Open them all</button>
+              <p id="letters-result" role="status">None picked yet.</p>
+            </div>
+            <p class="small">
+              These are the requests that <code>subnetready btauth probe</code> sends to a running
+              miner. The stamps are the recorded answers of a miner made by
+              <code>subnetready init subnet</code>, which got all fourteen right.
+              <a href="https://github.com/0xuser64bit/SubnetReady/blob/main/docs/evidence/btauth-probe.txt">Read the log</a>.
+            </p>
+          </div>
+          <details class="by-hand">
+            <summary>Check what one request commits to, line by line</summary>
+            <div class="panel">
           <div>
             <div class="chips" role="group" aria-label="Published examples">
               <button class="chip" type="button" data-vector="ed25519">Published ed25519 example</button>
@@ -356,6 +381,8 @@
               <code>subnetready btauth probe</code>.
             </p>
           </div>
+            </div>
+          </details>
         </section>
 
         <details class="rulebook" id="rules">

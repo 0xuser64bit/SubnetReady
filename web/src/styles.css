@@ -1194,6 +1194,121 @@ summary {
 .payload .button {
   margin-top: 12px;
 }
+.post {
+  padding-top: 26px;
+}
+.post__words p,
+.post .small {
+  max-width: 44em;
+  margin-top: 8px;
+}
+.letters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 20px 18px;
+  margin-block: 24px;
+}
+.letter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 218px;
+  padding: 12px 13px 10px;
+  border: 1.5px solid transparent;
+  border-radius: 0;
+  background: #f9fbf6;
+  box-shadow:
+    0 1px 1px rgb(23 35 63 / 0.22),
+    0 8px 14px -8px rgb(23 35 63 / 0.34);
+  color: var(--ink);
+  text-align: left;
+  transition: transform 0.18s;
+}
+.letters li:nth-child(3n + 1) .letter {
+  rotate: -0.7deg;
+}
+.letters li:nth-child(4n + 2) .letter {
+  rotate: 0.8deg;
+}
+.letter:hover:enabled {
+  transform: translateY(-3px);
+}
+.letter[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: #fff;
+  transform: translateY(-7px);
+}
+.letter.is-wrong {
+  border-color: var(--red);
+}
+.letter__top {
+  display: flex;
+  justify-content: space-between;
+  color: var(--red);
+  font: 700 0.86rem var(--typed);
+}
+.letter__to {
+  margin-block: 7px 4px;
+  font-style: italic;
+}
+.letter code {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.letter code i,
+.letter small i,
+.letter__top i {
+  font-style: italic;
+  text-decoration: underline wavy var(--red) 1px;
+  text-underline-offset: 3px;
+}
+.letter .signature {
+  width: 118px;
+  margin-top: auto;
+}
+.letter__unsigned {
+  height: 38px;
+  margin-top: auto;
+}
+.letter__from {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 4px;
+  border-top: 1px solid var(--ink);
+  font-size: 0.8rem;
+}
+.letter__from small {
+  font: 0.78rem var(--typed);
+}
+.letter__truth {
+  margin-top: 9px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+.letter__stamp {
+  padding: 1px 5px;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--typed);
+}
+.letter__stamp[data-real="true"] {
+  background: #1f6240;
+}
+.post__result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+}
+.post__result p {
+  font-size: 1.1rem;
+}
+.by-hand {
+  margin-top: 30px;
+}
 .rulebook {
   margin-top: 44px;
 }
@@ -1432,6 +1547,10 @@ summary {
   }
 }
 @media (max-width: 560px) {
+  .letters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+  }
   .counter {
     padding-bottom: 16px;
   }

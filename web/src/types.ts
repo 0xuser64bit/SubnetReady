@@ -224,3 +224,12 @@ export interface Incentive {
   rounds: number;
   incentive: { "summary.py": Record<string, number>; "sound.py": Record<string, number> };
 }
+
+/** One request of `btauth probe`, with the recorded answer of a miner that checks signatures. */
+export interface Letter {
+  id: string;
+  title: string;
+  accepted: boolean;
+  advice: string;
+  status: number;
+}

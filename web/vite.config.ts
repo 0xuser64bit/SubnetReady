@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import chain from "./public/catalog/chain.json";
 import crew from "./public/catalog/crew.json";
+import letters from "./public/catalog/letters.json";
 import catalog from "./public/catalog/rules.json";
 import tills from "./public/catalog/tills.json";
 import { pageSlots } from "./src/slots";
@@ -17,6 +18,7 @@ const slots = pageSlots(
   crew as unknown as Person[],
   note,
   chain,
+  letters,
 );
 
 export default defineConfig({
