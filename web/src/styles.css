@@ -101,12 +101,6 @@ h3,
 .forger h2 {
   font-size: 1.12rem;
 }
-code,
-pre,
-textarea,
-input {
-  font-family: var(--typed);
-}
 a {
   color: inherit;
   text-decoration-thickness: 1px;
@@ -124,6 +118,20 @@ select {
 }
 button {
   cursor: pointer;
+}
+code,
+pre,
+textarea,
+input,
+select {
+  font-family: var(--typed);
+}
+/* Typed words inside a sentence must not push its lines apart. */
+p > code {
+  line-height: 0;
+}
+p {
+  text-wrap: pretty;
 }
 :focus-visible {
   outline: 3px solid #e9a820;
@@ -721,6 +729,7 @@ h1 {
   display: grid;
   grid-template-columns: 9.6em minmax(0, 1fr);
   gap: 6px 16px;
+  align-items: baseline;
   margin-top: 14px;
   font-size: 0.94rem;
 }
@@ -731,15 +740,22 @@ h1 {
   overflow-wrap: anywhere;
 }
 .line-link {
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr);
   padding: 0;
   border: 0;
   background: #f6c9c5;
   text-align: left;
 }
 .line-link b {
-  padding-inline: 6px;
+  min-width: 2.2em;
+  padding: 1px 6px;
   background: var(--red);
   color: #fff;
+  text-align: center;
+}
+.line-link code {
+  padding: 1px 8px;
 }
 .line-link:hover code {
   text-decoration: underline;
@@ -838,6 +854,19 @@ summary {
   border: 1.5px solid var(--ink);
   border-radius: 2px;
   background: #f8faf5;
+  line-height: 1.5;
+}
+.field input,
+.field select,
+.lookup input {
+  height: 46px;
+}
+.field select {
+  appearance: none;
+  padding-right: 36px;
+  background: #f8faf5
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2317233f' stroke-width='1.8'/%3E%3C/svg%3E")
+    right 13px center / 12px 8px no-repeat;
 }
 .chair__result {
   min-height: 6em;
@@ -1194,6 +1223,7 @@ summary {
 }
 .payload__lines li {
   display: grid;
+  align-items: baseline;
   grid-template-columns: 1.4em 6em minmax(0, 1fr);
   gap: 10px;
   padding-block: 7px;
