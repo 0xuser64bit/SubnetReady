@@ -103,6 +103,54 @@ def dare(name: str, text: str) -> str:
     return "#dare=" + base64.urlsafe_b64encode(packed).decode().rstrip("=")
 
 
+LAYOUT = """() => {
+  const width = document.documentElement.clientWidth;
+  const scrolls = (node) => {
+    for (; node && node !== document.body; node = node.parentElement)
+      if (getComputedStyle(node).overflowX !== 'visible') return true;
+    return false;
+  };
+  const left = (query) => Math.round(document.querySelector(query).getBoundingClientRect().left);
+  const tops = (query) =>
+    [...document.querySelectorAll(query)].map((n) => Math.round(n.getBoundingClientRect().top));
+  const outside = [...document.querySelectorAll('body *:not(svg *)')].filter((node) => {
+    const box = node.getBoundingClientRect();
+    if (!box.width || node.closest('.sr-only, .skip-link, .toast')) return false;
+    return (box.right > width + 1 || box.left < -1) && !scrolls(node.parentElement);
+  });
+  return {
+    sideways: document.documentElement.scrollWidth - width,
+    outside: outside.map((node) => node.tagName + '.' + node.className),
+    beside: [left('#note'), left('.chain__words p'), left('.commands')],
+    halves: [left('#verdict'), left('#findings'), left('.chair')],
+    panes: tops('#code-shell, #findings'),
+    names: tops('.forger h2'),
+    quotes: tops('.forger__says'),
+  };
+}"""
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1024, 1440, 2560])
+def test_everything_lines_up_and_nothing_sticks_out(browser: Any, url: str, width: int) -> None:
+    context = browser.new_context(viewport={"width": width, "height": 860}, reduced_motion="reduce")
+    page = context.new_page()
+    page.goto(url)
+    visit(page)
+    page.click("#rules > summary")
+    layout = page.evaluate(LAYOUT)
+    assert (layout["sideways"], layout["outside"]) == (0, [])
+    assert len(set(layout["names"])) == len(set(layout["quotes"])) == 1
+    assert len(set(layout["beside"])) == len(set(layout["halves"])) == 1
+    if width > 900:
+        assert len(set(layout["panes"])) == 1
+    page.click("#tab-auth")
+    page.click("#open-letters")
+    page.click(".by-hand > summary")
+    layout = page.evaluate(LAYOUT.replace("left('#findings'), ", ""))
+    assert (layout["sideways"], layout["outside"]) == (0, [])
+    context.close()
+
+
 def test_a_click_that_comes_too_early_still_counts(page: Page, url: str) -> None:
     held: list[Route] = []
     page.route("**/catalog/tills.json", held.append)
