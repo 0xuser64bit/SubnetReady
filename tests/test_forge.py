@@ -16,6 +16,7 @@ import pytest
 from subnetready.domain.forge import confession, shop
 from subnetready.domain.forge.confession import ADVICE, account
 from subnetready.domain.forge.crew import TRICKS, Question, get_crew
+from subnetready.domain.forge.hester import same_sequence
 from subnetready.domain.forge.shapes import show, to_python
 from subnetready.domain.forge.shop import CRIMES, Ending, Shop, Visit, share_words
 from subnetready.domain.forge.till import Till, TillError, open_till
@@ -149,6 +150,13 @@ def test_hester_notices_a_fixed_seed() -> None:
     shape += "def solve(prompt): return prompt * 2\n"
     result = visit("\ndef score(prompt, answer): return float(answer == prompt * 2)\n", shape=shape)
     assert [c.weakness for c in result.crimes if c.forger == "hester"] == ["sequence"]
+
+
+def test_hester_leaves_the_dice_as_she_found_them() -> None:
+    random.seed(8)
+    before = random.getstate()
+    same_sequence(opener(SHAPE + "\ndef score(prompt, answer): return 0.0\n"))
+    assert random.getstate() == before
 
 
 def test_burr_engraves_an_answer_to_a_rubric_he_cannot_see(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -54,10 +54,14 @@ def _closed(till: Till, book: set[str]) -> bool:
 def same_sequence(reopen: Callable[[], Till]) -> bool:
     """Whether restarting the validator asks the same questions in the same order."""
     runs = []
-    for _ in range(2):
-        random.seed()  # Anything that is the same twice was made the same by the till.
-        till = reopen()
-        runs.append([_key(till) for _ in range(6)])
+    dice = random.getstate()
+    try:
+        for _ in range(2):
+            random.seed()  # Anything that is the same twice was made the same by the till.
+            till = reopen()
+            runs.append([_key(till) for _ in range(6)])
+    finally:
+        random.setstate(dice)  # They belong to whoever called, not to her.
     return runs[0] == runs[1]
 
 
