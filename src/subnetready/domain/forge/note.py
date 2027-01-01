@@ -139,6 +139,27 @@ letter-spacing="1.5"><text x="62" y="404">{serial}</text>\
 """
 
 
+def hand(name: str) -> dict[str, str]:
+    """Return how somebody signs, and the print of their thumb, as SVG paths."""
+    return {"signature": _signature(name), "thumb": _thumb(name)}
+
+
+def ground(serial: str) -> str:
+    """Return the pattern of a note with nothing printed on it yet."""
+    digest = hashlib.sha256(serial.encode()).digest()
+    dice = random.Random(digest)
+    left, middle, right = IRIS[digest[0] % len(IRIS)]
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" \
+preserveAspectRatio="none"><linearGradient id="i" gradientUnits="userSpaceOnUse" x1="0" \
+x2="{WIDTH}"><stop offset=".04" stop-color="{left}"/><stop offset=".48" stop-color="{middle}"/>\
+<stop offset=".96" stop-color="{right}"/></linearGradient>\
+<rect width="{WIDTH}" height="{HEIGHT}" fill="{PAPER}"/><g fill="none" stroke="url(#i)">\
+<path d="{_waves(dice, 0.0)}" stroke-width=".9" opacity=".72"/>{_rosettes(dice)}</g>\
+<path d="M14 14H986V446H14zM36 36H964V424H36z" fill="none" stroke="{INK}" \
+stroke-width="1.1"/></svg>
+"""
+
+
 _FACE = "Besley, 'Clarendon Text', 'Bodoni 72', Georgia, serif"
 _TYPED = "'Courier Prime', 'Courier New', monospace"
 _LATENT = (

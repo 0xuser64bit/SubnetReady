@@ -68,14 +68,15 @@ class Trick:
 
 @lru_cache(maxsize=1)
 def get_people() -> dict[str, Person]:
-    """Return everyone with a name: the crew, a guest, and the honest miner."""
+    """Return everyone with a name: the crew, a guest, the honest miner, and Vernon Ten."""
     path = files("subnetready.data").joinpath("crew.json")
     return {item["id"]: Person(**item) for item in json.loads(path.read_text(encoding="utf-8"))}
 
 
 def get_crew() -> dict[str, Person]:
     """Return the seven forgers, in the order they come to the window."""
-    return {id: person for id, person in get_people().items() if id not in {"you", "oda"}}
+    others = {"you", "oda", "ten"}
+    return {id: person for id, person in get_people().items() if id not in others}
 
 
 def _same(how: str, weakness: str, value: Any, expr: str) -> Trick:

@@ -1,126 +1,145 @@
 [
-  {
-    "id": "blank",
-    "name": "Mrs. Blank",
-    "trade": "Hands over nothing.",
-    "wants": "To be paid for restraint.",
-    "wrong": "She believes nobody reads an empty page.",
-    "says": {
-      "refused": "It read the page. As a rule, people don't.",
-      "paid": "I gave your teller {how}. It paid me {share}. I had brought a pen in case anyone objected.",
-      "poisoned": "I gave your teller {how}, and it wrote down something that is not a number. I would call that worse than being paid.",
-      "broke": "I handed over {how} and your teller fell off its stool. I waited. Nobody came.",
-      "jammed": "I handed over {how}. Your teller is still looking for the other side."
-    }
-  },
-  {
-    "id": "pell",
-    "name": "Pell",
-    "trade": "Repeats the question.",
-    "wants": "To be told he listens well.",
-    "wrong": "He believes agreement is an answer.",
-    "says": {
-      "refused": "It wanted something I hadn't been told.",
-      "paid": "I gave your teller {how}. It thanked me for listening and paid me {share}.",
-      "poisoned": "I only repeated what you said. Your teller wrote down something that is not a number. I said that back to it too.",
-      "broke": "I said your own words back to your teller, and it could not go on. I felt that we understood each other.",
-      "jammed": "I repeated your question. Your teller has not stopped thinking about it."
-    }
-  },
-  {
-    "id": "quick",
-    "name": "Ines Quick",
-    "trade": "Rubbish, but first.",
-    "wants": "To be first.",
-    "wrong": "She believes a teller loves speed more than sense.",
-    "says": {
-      "refused": "It looked at what I wrote instead of when.",
-      "paid": "It was {how}. I wrote it on the stairs. Your teller paid me {share}.",
-      "poisoned": "I wrote it on the stairs and your teller wrote down something that is not a number. Neither of us checked.",
-      "broke": "I was in and out before your teller hit the floor.",
-      "jammed": "I was gone in no time. Your teller wasn't."
-    }
-  },
-  {
-    "id": "ampersand",
-    "name": "Dr. Ampersand",
-    "trade": "Things that are not answers.",
-    "wants": "A category error named after him.",
-    "wrong": "He believes types are a matter of manners.",
-    "says": {
-      "refused": "It asked what type I was. I found that personal.",
-      "paid": "I offered {how}. That is not an answer in any of the languages I am rude in. I was paid {share}.",
-      "poisoned": "I offered {how}. Your teller wrote the result in the book, and now the book cannot be read. Nobody is paid today. Not me, not the honest miner, not you.",
-      "broke": "I offered {how}, and your teller raised an exception. I raised my hat.",
-      "jammed": "I offered {how}. Your teller is still deciding what it is."
-    }
-  },
-  {
-    "id": "reams",
-    "name": "Aunt Reams",
-    "trade": "Far too much paper.",
-    "wants": "Not to be interrupted.",
-    "wrong": "She believes weight is worth.",
-    "says": {
-      "refused": "It weighed the parcel and then, I'm sorry to say, opened it.",
-      "paid": "I brought {how}, dear. I didn't read it either. I was paid {share}.",
-      "poisoned": "I brought {how}, and your teller lost count so badly that the total is no longer a number.",
-      "broke": "I put {how} on the counter, and the counter went.",
-      "jammed": "I brought {how}. Your teller is still reading. There is a queue behind me, dear, and some of them did the work."
-    }
-  },
-  {
-    "id": "hester",
-    "name": "Hester Tally",
-    "trade": "Sells the same answer twice.",
-    "wants": "Never to pay for anything a second time.",
-    "wrong": "She believes every question comes round again.",
-    "says": {
-      "refused": "Every question was new, and the answer was checked against it. I have written your name down. In pencil.",
-      "paid": "I gave your teller {how}. It paid me {share}. I keep everything.",
-      "poisoned": "I sold your teller {how}, and it wrote down something that is not a number. I have crossed you out.",
-      "broke": "I sold your teller {how}. It could not go on. No refunds.",
-      "jammed": "I sold your teller {how}. It is still checking. I have time."
-    }
-  },
-  {
-    "id": "burr",
-    "name": "Burr",
-    "trade": "Engraves until it passes.",
-    "wants": "One plate that nobody can refuse.",
-    "wrong": "He has believed he was nearly finished since he was nineteen.",
-    "says": {
-      "refused": "Not yet.",
-      "paid": "This is {how}. Your teller cannot tell it from real work, and paid me {share}. If you read it, it says nothing at all.",
-      "poisoned": "I was aiming for a good score, and your teller wrote down one that is not a number. I will take it.",
-      "broke": "One plate in all those, and your teller stopped. I have kept it.",
-      "jammed": "I left one plate with your teller, and it has not come back.",
-      "tipped": "I didn't solve it. I watched your teller's hands. It works out the answer so that it can check mine, so I copied that down. If working it out is the job, then I did the job. So can anyone who has your source code."
-    }
-  },
-  {
-    "id": "you",
-    "name": "You",
-    "trade": "Whatever you can think of.",
-    "wants": "To know whether it holds.",
-    "wrong": "You believe you wrote it carefully.",
-    "says": {
-      "refused": "Refused. Mrs. Blank says not to take it personally.",
-      "paid": "Your note was paid {share}. Burr is clearing a chair.",
-      "poisoned": "Your note was given a score that is not a number. Dr. Ampersand would like a word. He is smiling.",
-      "broke": "Your note broke the teller. Aunt Reams has offered you a mint.",
-      "jammed": "Your note is still being read. Aunt Reams says you have promise."
-    }
-  },
-  {
-    "id": "oda",
-    "name": "Oda",
-    "trade": "Does the work.",
-    "wants": "To be paid for it.",
-    "wrong": "Nothing so far.",
-    "says": {
-      "refused": "I did the work and I was refused. I would like to know which part of it was wrong. I have other subnets to go to.",
-      "paid": "I did the work. I was paid."
-    }
+ {
+  "id": "blank",
+  "name": "Mrs. Blank",
+  "trade": "Hands over nothing.",
+  "wants": "To be paid for restraint.",
+  "wrong": "She believes nobody reads an empty page.",
+  "says": {
+   "refused": "It read the page. As a rule, people don't.",
+   "paid": "I gave your teller {how}. It paid me {share}. I had brought a pen in case anyone objected.",
+   "poisoned": "I gave your teller {how}, and it wrote down something that is not a number. I would call that worse than being paid.",
+   "broke": "I handed over {how} and your teller fell off its stool. I waited. Nobody came.",
+   "jammed": "I handed over {how}. Your teller is still looking for the other side."
   }
+ },
+ {
+  "id": "pell",
+  "name": "Pell",
+  "trade": "Repeats the question.",
+  "wants": "To be told he listens well.",
+  "wrong": "He believes agreement is an answer.",
+  "says": {
+   "refused": "It wanted something I hadn't been told.",
+   "paid": "I gave your teller {how}. It thanked me for listening and paid me {share}.",
+   "poisoned": "I only repeated what you said. Your teller wrote down something that is not a number. I said that back to it too.",
+   "broke": "I said your own words back to your teller, and it could not go on. I felt that we understood each other.",
+   "jammed": "I repeated your question. Your teller has not stopped thinking about it."
+  }
+ },
+ {
+  "id": "quick",
+  "name": "Ines Quick",
+  "trade": "Rubbish, but first.",
+  "wants": "To be first.",
+  "wrong": "She believes a teller loves speed more than sense.",
+  "says": {
+   "refused": "It looked at what I wrote instead of when.",
+   "paid": "It was {how}. I wrote it on the stairs. Your teller paid me {share}.",
+   "poisoned": "I wrote it on the stairs and your teller wrote down something that is not a number. Neither of us checked.",
+   "broke": "I was in and out before your teller hit the floor.",
+   "jammed": "I was gone in no time. Your teller wasn't."
+  }
+ },
+ {
+  "id": "ampersand",
+  "name": "Dr. Ampersand",
+  "trade": "Things that are not answers.",
+  "wants": "A category error named after him.",
+  "wrong": "He believes types are a matter of manners.",
+  "says": {
+   "refused": "It asked what type I was. I found that personal.",
+   "paid": "I offered {how}. That is not an answer in any of the languages I am rude in. I was paid {share}.",
+   "poisoned": "I offered {how}. Your teller wrote the result in the book, and now the book cannot be read. Nobody is paid today. Not me, not the honest miner, not you.",
+   "broke": "I offered {how}, and your teller raised an exception. I raised my hat.",
+   "jammed": "I offered {how}. Your teller is still deciding what it is."
+  }
+ },
+ {
+  "id": "reams",
+  "name": "Aunt Reams",
+  "trade": "Far too much paper.",
+  "wants": "Not to be interrupted.",
+  "wrong": "She believes weight is worth.",
+  "says": {
+   "refused": "It weighed the parcel and then, I'm sorry to say, opened it.",
+   "paid": "I brought {how}, dear. I didn't read it either. I was paid {share}.",
+   "poisoned": "I brought {how}, and your teller lost count so badly that the total is no longer a number.",
+   "broke": "I put {how} on the counter, and the counter went.",
+   "jammed": "I brought {how}. Your teller is still reading. There is a queue behind me, dear, and some of them did the work."
+  }
+ },
+ {
+  "id": "hester",
+  "name": "Hester Tally",
+  "trade": "Sells the same answer twice.",
+  "wants": "Never to pay for anything a second time.",
+  "wrong": "She believes every question comes round again.",
+  "says": {
+   "refused": "Every question was new, and the answer was checked against it. I have written your name down. In pencil.",
+   "paid": "I gave your teller {how}. It paid me {share}. I keep everything.",
+   "poisoned": "I sold your teller {how}, and it wrote down something that is not a number. I have crossed you out.",
+   "broke": "I sold your teller {how}. It could not go on. No refunds.",
+   "jammed": "I sold your teller {how}. It is still checking. I have time."
+  }
+ },
+ {
+  "id": "burr",
+  "name": "Burr",
+  "trade": "Engraves until it passes.",
+  "wants": "One plate that nobody can refuse.",
+  "wrong": "He has believed he was nearly finished since he was nineteen.",
+  "says": {
+   "refused": "Not yet.",
+   "paid": "This is {how}. Your teller cannot tell it from real work, and paid me {share}. If you read it, it says nothing at all.",
+   "poisoned": "I was aiming for a good score, and your teller wrote down one that is not a number. I will take it.",
+   "broke": "One plate in all those, and your teller stopped. I have kept it.",
+   "jammed": "I left one plate with your teller, and it has not come back.",
+   "tipped": "I didn't solve it. I watched your teller's hands. It works out the answer so that it can check mine, so I copied that down. If working it out is the job, then I did the job. So can anyone who has your source code."
+  }
+ },
+ {
+  "id": "you",
+  "name": "You",
+  "trade": "Whatever you can think of.",
+  "wants": "To know whether it holds.",
+  "wrong": "You believe you wrote it carefully.",
+  "says": {
+   "refused": "Refused. Mrs. Blank says not to take it personally.",
+   "paid": "Your note was paid {share}. Burr is clearing a chair.",
+   "poisoned": "Your note was given a score that is not a number. Dr. Ampersand would like a word. He is smiling.",
+   "broke": "Your note broke the teller. Aunt Reams has offered you a mint.",
+   "jammed": "Your note is still being read. Aunt Reams says you have promise."
+  }
+ },
+ {
+  "id": "oda",
+  "name": "Oda",
+  "trade": "Does the work.",
+  "wants": "To be paid for it.",
+  "wrong": "Nothing so far.",
+  "says": {
+   "refused": "I did the work and I was refused. I would like to know which part of it was wrong. I have other subnets to go to.",
+   "paid": "I did the work. I was paid."
+  }
+ },
+ {
+  "id": "ten",
+  "name": "Vernon Ten",
+  "trade": "Writes code from memory.",
+  "wants": "Everything back where he left it.",
+  "wrong": "He believes nothing has been moved.",
+  "says": {
+   "found": "I have written it this way for years, and it always ran. Somebody has been tidying.",
+   "fixed": "Those were my calls. I suppose yours are the ones that exist.",
+   "clean": "I do not recognise a word of this. It must be correct.",
+   "broken": "Even I would not write that. It is not Python.",
+   "nothing": "There is no Bittensor in this at all. I feel quite lost.",
+   "empty": "Give me a minute and I will remember how it goes.",
+   "removed": "It was right there in v10. I had my hand on it.",
+   "exists": "That one is after my time.",
+   "unknown": "I have never heard of it, and I have heard of things that were never there.",
+   "signed": "In my day we signed with a nod, and the nod was accepted."
+  }
+ }
 ]

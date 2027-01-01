@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from subnetready.domain.forge.crew import get_people
+from subnetready.domain.forge.crew import get_crew, get_people
 from subnetready.domain.forge.engraving import HEIGHT, WIDTH, get_reliefs, portrait, trace
-from subnetready.domain.forge.note import PUNCHES, banknote, describe
+from subnetready.domain.forge.note import PUNCHES, banknote, describe, ground, hand
 from subnetready.domain.forge.session import Session, open_text
 
 TILLS = Path(__file__).parents[1] / "web" / "tills"
@@ -36,7 +36,18 @@ def holes(svg: str) -> int:
 
 def test_everyone_but_the_visitor_has_a_portrait() -> None:
     assert set(get_reliefs()) == set(get_people()) - {"you"}
-    assert set(PUNCHES) == set(get_people()) - {"you", "oda"}
+    assert set(PUNCHES) == set(get_crew())
+
+
+def test_everybody_signs_in_their_own_hand() -> None:
+    hands = [hand(name) for name in get_reliefs()]
+    assert len({mark["signature"] for mark in hands}) == len(hands)
+    assert len({mark["thumb"] for mark in hands}) == len(hands)
+
+
+def test_the_ground_is_the_pattern_of_that_code() -> None:
+    ElementTree.fromstring(ground("abc"))
+    assert ground("abc") == ground("abc") != ground("abd")
 
 
 @pytest.mark.parametrize("name", sorted(set(get_people()) - {"you"}))

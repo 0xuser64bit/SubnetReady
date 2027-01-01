@@ -379,6 +379,46 @@ def oda(p: Array) -> Solid:
     return shoulders(s, p, wide=0.96, light=0.45)
 
 
+def ten(p: Array) -> Solid:
+    """Vernon Ten: retired. A clerk's eyeshade, half-moon glasses, a moustache gone to seed."""
+    s = face(p, wide=0.95, jaw=0.9, long=1.06, cheek=0.2, hollow=0.75, nose=1.3, hook=0.03,
+             open_eyes=0.78, look=(0.02, 0.03), smile=0.12, ears=1.5, chin=0.14, lines=1.3,
+             brow=0.07, frown=-0.02)  # fmt: skip
+    s = eyebrows(s, p, thick=0.055, tilt=-0.09, light=0.88)
+    m = p.copy()
+    m[..., 0] = np.abs(m[..., 0])
+    wisp = p.copy()
+    wisp[..., 0] += 0.06 * np.sin(p[..., 1] * 13)
+    for x, y, r in ((0.9, 0.3, 0.19), (0.99, 0.12, 0.15), (0.94, 0.5, 0.15)):
+        for side in (-1, 1):
+            tuft = ellipsoid(wisp, (side * x, y, -0.16), (r, r * 1.15, r))
+            s = add(s, tuft, 0.78 + 0.22 * np.sin(p[..., 1] * 34 + p[..., 0] * 20))
+    hair = 0.72 + 0.26 * np.sin(p[..., 0] * 46 + 2.0 * np.sin(p[..., 1] * 6))
+    s = add(s, capsule(m, (0.03, -0.34, 1.02), (0.3, -0.45, 0.88), 0.1, 0.085), hair)
+    s = add(s, capsule(m, (0.3, -0.45, 0.88), (0.46, -0.78, 0.7), 0.085, 0.02), hair)
+    for side in (-1, 1):  # Half-moons, low on the nose, so that he can look over them.
+        rim = ring(p, (side * 0.29, -0.05, 1.02), 0.215, 0.03)
+        s = add(s, np.maximum(rim, p[..., 1] + 0.05), 0.04)
+        bar = capsule(p, (side * 0.07, -0.05, 1.07), (side * 0.51, -0.05, 0.98), 0.026)
+        s = add(s, bar, 0.04)
+        s = add(s, capsule(p, (side * 0.51, -0.05, 0.98), (side * 0.84, 0.1, 0.0), 0.02), 0.06)
+    s = add(s, _band(p, 0.74, 0.04, 0.07), 0.16)
+    tip = p.copy()
+    tip[..., 1] -= 0.3 * np.maximum(p[..., 2] - 0.4, 0)  # Pushed up, so that he can read.
+    peak = ellipsoid(tip, (0, 0.72, 0.5), (0.94, 0.05, 0.66))
+    s = add(s, np.maximum(peak, -(p[..., 2] - 0.2)), 0.42 + 0.1 * np.sin(p[..., 0] * 8))
+    for side in (-1, 1):
+        s = add(s, box(p, (side * 0.3, -1.2, 0.16), (0.2, 0.15, 0.03), side * 0.7), 0.98)
+        s = add(s, box(p, (side * 0.17, -1.34, 0.3), (0.12, 0.08, 0.03), side * 0.35 + 0.14), 0.2)
+    s = add(s, ellipsoid(p, (0.02, -1.31, 0.32), (0.06, 0.07, 0.06)), 0.12)
+    s = shoulders(s, p, wide=0.86, light=0.5)
+    for i in range(7):  # A flower he forgot to take out of his buttonhole.
+        turn = i / 7 * 2 * np.pi
+        petal = (0.66 + 0.1 * np.cos(turn), -1.52 + 0.1 * np.sin(turn) - 0.02 * i, 0.42)
+        s = add(s, ellipsoid(p, petal, (0.06, 0.06, 0.05)), 0.95)
+    return add(s, ellipsoid(p, (0.66, -1.54, 0.47), (0.05, 0.05, 0.04)), 0.15)
+
+
 def _tweed(p: Array) -> Array:
     return np.sign(
         np.sin(p[..., 0] * 30 + p[..., 1] * 30) * np.sin(p[..., 0] * 30 - p[..., 1] * 30)
@@ -398,10 +438,11 @@ def _band(p: Array, height: float, thick: float, half: float) -> Array:
 CREW: dict[str, Callable[[Array], Solid]] = {
     "blank": blank, "pell": pell, "quick": quick, "ampersand": ampersand,
     "reams": reams, "hester": hester, "burr": burr, "oda": oda,
+    "ten": ten,
 }  # fmt: skip
 TURNS = {"blank": 0.16, "pell": 0.0, "quick": 0.42, "ampersand": -0.34, "reams": 0.12,
-         "hester": -0.42, "burr": 0.26, "oda": 0.2}  # fmt: skip
-TILTS = {"quick": -0.07, "pell": 0.06, "blank": 0.04, "burr": 0.03}
+         "hester": -0.42, "burr": 0.26, "oda": 0.2, "ten": -0.24}  # fmt: skip
+TILTS = {"quick": -0.07, "pell": 0.06, "blank": 0.04, "burr": 0.03, "ten": -0.05}
 
 
 # -- light ---------------------------------------------------------------------------------

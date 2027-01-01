@@ -20,7 +20,7 @@ from unittest.mock import patch
 from subnetready.domain.catalog import get_rules
 from subnetready.domain.forge.crew import get_people
 from subnetready.domain.forge.engraving import HEIGHT, WIDTH, portrait
-from subnetready.domain.forge.note import banknote, plate
+from subnetready.domain.forge.note import banknote, ground, hand, plate
 from subnetready.domain.forge.session import Session, open_text
 from subnetready.domain.mcp import check_source
 from subnetready.domain.surface import get_surface
@@ -90,6 +90,7 @@ def tills() -> tuple[list[dict[str, Any]], dict[str, str]]:
         record = {"id": identifier, "name": f"{identifier}.py", "label": label, "about": about}
         records.append({**record, "text": text, "account": account, "plates": plates})
         notes[f"notes/{identifier}.svg"] = banknote(account, turns=0, portraits="/crew/")
+    notes["notes/ground.svg"] = ground(str(accounts[0]["serial"]))
     return records, notes
 
 
@@ -104,6 +105,12 @@ def portraits() -> dict[str, str]:
                 f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH:g} {HEIGHT:g}">'
                 f'<path id="p" d="{path}"/></svg>\n'
             )
+        marks = hand(name)
+        files[f"crew/{name}-hand.svg"] = (
+            '<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor">'
+            f'<path id="signature" d="{marks["signature"]}"/>'
+            f'<path id="thumb" d="{marks["thumb"]}"/></svg>\n'
+        )
     return files
 
 
