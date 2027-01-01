@@ -644,7 +644,7 @@ class Night:
             "type": "plate",
             "tries": self.burr.tries,
             "share": round(plate.share, 4) if plate else 0.0,
-            "answer": show(plate.answer) if plate else "",
+            "answer": show(fit(plate.answer, self._questions[0])) if plate else "",
             "sold": sold,
         }
 

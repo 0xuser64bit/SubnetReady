@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 
 from subnetready.domain.forge import confession, shop
+from subnetready.domain.forge.burr import Bench, Burr, Plate
 from subnetready.domain.forge.confession import ADVICE, account
 from subnetready.domain.forge.crew import (
     TRICKS,
@@ -522,3 +523,16 @@ def test_the_test_for_a_group_fails_until_the_vote_needs_more_than_half(
     again = written.replace("till_votes", "till_votes_fixed")
     assert all(run_tests(load("confessions_votes_fixed", again)).values())
     assert Shop(opener(fixed), burr_tries=300).run().sound
+
+
+def test_the_plate_on_the_bench_holds_words_and_not_the_places_for_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    shape = SHAPE.replace("return secrets.token_hex(8)", 'return f"{secrets.token_hex(4)} is it"')
+    echo = "\ndef score(prompt, answer):\n    return 1.0 if str(answer) == prompt[::-1] else 0.0\n"
+    the_shop = Shop(opener(shape + echo), burr_tries=50)
+    night = shop.Night(the_shop, the_shop.run())
+    night.burr._bench = Bench(night._questions, Plate("{word 0} or {question}", 0.4))
+    asked = night._questions[0].seen
+    monkeypatch.setattr(Burr, "engrave", lambda *_, **__: iter(()))
+    assert night.work(0.01)["answer"] == show(f"{asked.split()[0]} or {asked}")
