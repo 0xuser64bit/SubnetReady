@@ -4,3 +4,10 @@
   entry: subnetready scan
   language: python
   pass_filenames: false
+- id: subnetready-forge
+  name: SubnetReady forge
+  description: Let seven forgers try to be paid by the scoring named in [tool.subnetready.forge].
+  entry: subnetready forge
+  language: python
+  files: \.py$
+  pass_filenames: false

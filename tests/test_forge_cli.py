@@ -131,6 +131,13 @@ def test_markdown_lists_the_whole_crew(project: Path) -> None:
     assert "[bold" not in output
 
 
+def test_one_visit_can_annotate_and_summarise(project: Path) -> None:
+    code, output = run("my_subnet/task.py", "--format", "github", "--summary", "summary.md")
+    assert code == 1
+    assert output.startswith("::error ")
+    assert (project / "summary.md").read_text().startswith("# Seven forgers visited `task.py`")
+
+
 def test_a_forger_of_your_own(project: Path) -> None:
     (project / "my_subnet" / "task.py").write_text(
         SOUND.replace("float(answer", "0.5 if answer == 'please' else float(answer")

@@ -99,11 +99,25 @@ jobs:
         with:
           path: tests/fixtures/v10_subnet
           sarif-file: legacy.sarif
+      - name: Fails on scoring that pays for nothing
+        id: leaky
+        continue-on-error: true
+        uses: ./
+        with:
+          path: tests/fixtures/v11_subnet
+          till: web/tills/summary.py
+      - name: Passes on sound scoring
+        uses: ./
+        with:
+          path: tests/fixtures/v11_subnet
+          till: web/tills/sound.py
       - name: Verify the outcome
         env:
           OUTCOME: ${{ steps.legacy.outcome }}
+          LEAKY: ${{ steps.leaky.outcome }}
         run: |
           test "$OUTCOME" = failure
+          test "$LEAKY" = failure
           python3 - <<'PY'
           import json
           results = json.load(open("legacy.sarif"))["runs"][0]["results"]

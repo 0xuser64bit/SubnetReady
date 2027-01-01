@@ -56,6 +56,9 @@ TestsOpt = Annotated[
 NoteOpt = Annotated[
     Path | None, typer.Option("--note", help="Print the banknote this till deserves, as SVG.")
 ]
+SummaryOpt = Annotated[
+    Path | None, typer.Option("--summary", help="Also write the account as Markdown.")
+]
 ZeroOpt = Annotated[
     bool | None,
     typer.Option("--errors-score-zero", help="Your validator scores 0 when scoring raises."),
@@ -98,6 +101,7 @@ def register(app: typer.Typer) -> None:
         minutes: MinutesOpt = 0.0,
         write_tests: TestsOpt = None,
         note: NoteOpt = None,
+        summary: SummaryOpt = None,
         errors_score_zero: ZeroOpt = None,
         show_output: OutputOpt = False,
         output: FormatOpt = ForgeFormat.TEXT,
@@ -139,7 +143,11 @@ def register(app: typer.Typer) -> None:
         except (ForgeError, ConfigError) as error:
             Console(stderr=True).print(f"[red]{escape(str(error))}[/]", soft_wrap=True)
             raise typer.Exit(2) from error
-        for target, text in ((write_tests, account["tests"]), (note, banknote(account))):
+        for target, text in (
+            (write_tests, account["tests"]),
+            (note, banknote(account)),
+            (summary, to_markdown(account, path.name) + "\n"),
+        ):
             if target is None:
                 continue
             try:

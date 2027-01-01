@@ -1,5 +1,5 @@
 name: SubnetReady
-description: Check that a Bittensor subnet is on SDK v11, and that its v11 code matches the real SDK.
+description: Check a Bittensor subnet's code against the real SDK v11, and its scoring against seven forgers.
 author: SubnetReady contributors
 branding:
   icon: check-circle
@@ -9,6 +9,12 @@ inputs:
   path:
     description: File or directory to check.
     default: "."
+  till:
+    description: >-
+      Python file with your new_challenge(), solve() and score(). Seven forgers try to be paid by
+      it without doing the work. This runs the file with your project's .venv, so install the
+      project in an earlier step, and do not use it with pull_request_target.
+    default: ""
   fail-on:
     description: "Lowest severity that fails the job: critical, high, medium, low, or never."
     default: high
@@ -31,15 +37,24 @@ runs:
       env:
         # Inputs travel through the environment so they are never parsed as shell code.
         SR_PATH: ${{ inputs.path }}
+        SR_TILL: ${{ inputs.till }}
         SR_FAIL_ON: ${{ inputs.fail-on }}
         SR_BASELINE: ${{ inputs.baseline }}
         SR_SARIF: ${{ inputs.sarif-file }}
       run: |
         set -euo pipefail
-        run() { uvx --quiet --from "$GITHUB_ACTION_PATH" subnetready scan "$SR_PATH" ${SR_BASELINE:+--baseline "$SR_BASELINE"} "$@"; }
+        subnetready() { uvx --quiet --from "$GITHUB_ACTION_PATH" subnetready "$@"; }
+        run() { subnetready scan "$SR_PATH" ${SR_BASELINE:+--baseline "$SR_BASELINE"} "$@"; }
         # A summary may hold 1 MiB. Cutting a file, unlike a pipe, cannot stop the scan early.
         report="$(mktemp)"
         run --format markdown --fail-on never > "$report"
         head -c 900000 "$report" >> "$GITHUB_STEP_SUMMARY"
         if [ -n "$SR_SARIF" ]; then run --format sarif --fail-on never > "$SR_SARIF"; fi
-        run --format github --fail-on "$SR_FAIL_ON"
+        status=0
+        run --format github --fail-on "$SR_FAIL_ON" || status=$?
+        if [ -n "$SR_TILL" ]; then
+          : > "$report"
+          subnetready forge "$SR_TILL" --format github --summary "$report" || status=$?
+          head -c 100000 "$report" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$status"
