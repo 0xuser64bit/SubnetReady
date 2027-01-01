@@ -9,10 +9,13 @@ import typer
 from rich.console import Console
 from rich.markup import escape
 from rich.status import Status
+from rich.style import Style
+from rich.text import Text
 
 from subnetready.cli.commands.scan import JsonFlag
 from subnetready.domain.forge.crew import get_crew, get_people
 from subnetready.domain.forge.note import banknote
+from subnetready.domain.forge.struck import COLUMNS, Colour, strike
 from subnetready.domain.report import annotation, plural, table_cell
 from subnetready.infrastructure.forge import (
     ForgeError,
@@ -259,6 +262,8 @@ def _print_text(
             say(f"    error     {escape(crime['error'])}")
         say(f"    [green]fix[/]       {escape(crime['advice'])}")
     say("")
+    if _can_strike(console):
+        console.print(_struck(account), soft_wrap=True)
     if not account["honest"]["pay"] > 0:
         say(f"[bold red]Honest work earns nothing here.[/] {get_people()['oda'].says['refused']}")
         return
@@ -270,6 +275,24 @@ def _print_text(
         say("[dim]--write-tests FILE turns these confessions into tests that fail until fixed.[/]")
     if note is not None:
         say(f"Printed {escape(str(note))}. Open it in a browser, and press on it: that is a lamp.")
+
+
+def _can_strike(console: Console) -> bool:
+    """Say whether this is a terminal that can hold a banknote."""
+    enough = console.width >= COLUMNS and console.color_system in {"truecolor", "256"}
+    return console.is_terminal and enough and console.encoding.startswith("utf")
+
+
+def _struck(account: dict[str, Any]) -> Text:
+    def colour(value: Colour | None) -> str | None:
+        return None if value is None else "#{:02x}{:02x}{:02x}".format(*value)
+
+    note = Text()
+    for row in strike(account):
+        for cell in row:
+            note.append(cell.text, Style(color=colour(cell.ink), bgcolor=colour(cell.ground)))
+        note.append("\n")
+    return note
 
 
 def _to_report(account: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:

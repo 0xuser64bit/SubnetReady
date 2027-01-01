@@ -1,8 +1,9 @@
 # Wild
 
 **Where we are:** phase 5 is built and pass one is done; everything has been seen running.
-Next: pass two (the terminal gets its note, a till can be sent to somebody as a dare, the
-probe's fourteen requests become fourteen signatures), a new film, the docs, the full check.
+Pass two has begun: the terminal strikes the note too. Next in it: send a till to somebody
+as a dare, and turn the probe's fourteen requests into fourteen letters. Then a new film,
+the docs, and the full check.
 
 Branch `wild/counterfeiters`. `main` is untouched.
 
