@@ -6,8 +6,9 @@ from typing import Any
 
 import pytest
 
+from subnetready.domain.forge import session
 from subnetready.domain.forge.mend import CannotMend, Mended, mend
-from subnetready.domain.forge.session import open_text
+from subnetready.domain.forge.session import Session, open_text
 from subnetready.domain.forge.shop import Ending, Shop, Visit
 from subnetready.domain.forge.till import Outcome
 
@@ -223,3 +224,17 @@ def test_the_import_goes_where_imports_go(head: str, start: str) -> None:
     _, result, after = mended(source)
     assert result.text.startswith(start)
     assert "blank" not in {crime.forger for crime in after.crimes}
+
+
+def test_a_repair_that_leaves_the_note_worth_no_more_is_not_offered(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = SHAPE + (
+        "def score(prompt, answer):\n"
+        "    return 1.0 if not answer or answer == prompt[::-1] else 0.0\n"
+    )
+    monkeypatch.setattr(session, "mend", lambda *_: Mended(source, ("a check",)))
+    sitting = Session(open_text(source, "task.py"), module="task", options=FAST)
+    sitting.run()
+    with pytest.raises(CannotMend, match="as much as before"):
+        sitting.mend(lambda text: open_text(text, "task.py"))

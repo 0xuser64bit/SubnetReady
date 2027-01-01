@@ -90,20 +90,11 @@ def _mend(
         return open_text(text, name, like, **options)
 
     try:
-        mended = session.mend(load)
-        before, after = session.account(), session.inspect(mended["text"], load)
-        if not (after["sound"] or _standing(after) > _standing(before)):
-            return {"failed": "Checks were tried, and the crew got as much as before."}
-        return {**mended, "after": after}
+        return session.mend(load)
     except CannotMend as error:
         return {"failed": str(error)}
     except Exception as error:
         return {"failed": f"The repair did not work out: {type(error).__name__}: {error}"}
-
-
-def _standing(account: dict[str, Any]) -> tuple[int, int]:
-    """Say how a till is doing: what its note is worth, and then how little still works."""
-    return account["face_value"], -sum(len(turn["crimes"]) for turn in account["turns"])
 
 
 def _again(name: str, path: str) -> Any:

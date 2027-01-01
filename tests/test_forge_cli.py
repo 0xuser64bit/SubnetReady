@@ -5,14 +5,12 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import cast
 
 import pytest
 from typer.testing import CliRunner
 
 from subnetready.cli.app import app
-from subnetready.domain.forge.session import Session
-from subnetready.infrastructure import forge, teller
+from subnetready.infrastructure import forge
 from subnetready.infrastructure.forge import (
     ForgeError,
     Order,
@@ -399,24 +397,6 @@ def test_a_byte_order_mark_is_read_past_and_kept(project: Path) -> None:
     assert task.read_bytes().startswith(b"\xef\xbb\xbf")
     assert task.read_bytes().count(b"\xef\xbb\xbf") == 1
     assert run("my_subnet/task.py")[0] == 0
-
-
-class Unimproved:
-    """A session whose repair changes nothing."""
-
-    def mend(self, load: object) -> dict[str, object]:
-        return {"text": "", "checks": ["one"]}
-
-    def account(self) -> dict[str, object]:
-        return {"sound": False, "face_value": 50, "turns": []}
-
-    def inspect(self, text: str, load: object) -> dict[str, object]:
-        return self.account()
-
-
-def test_a_repair_that_does_not_help_is_not_offered() -> None:
-    result = teller._mend(cast(Session, Unimproved()), {}, "task.py", {})
-    assert result == {"failed": "Checks were tried, and the crew got as much as before."}
 
 
 def test_a_till_that_ends_the_process_while_mended_keeps_its_visit(project: Path) -> None:

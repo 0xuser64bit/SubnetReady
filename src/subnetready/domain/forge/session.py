@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from subnetready.domain.forge.confession import account, crime_dict, turn_dict
-from subnetready.domain.forge.mend import mend
+from subnetready.domain.forge.mend import CannotMend, mend
 from subnetready.domain.forge.note import banknote, plate
 from subnetready.domain.forge.shapes import show
 from subnetready.domain.forge.shop import Crime, Ending, Night, Shop, Visit
@@ -54,19 +54,19 @@ class Session:
     def mend(self, load: Callable[[str], Callable[[], Till]]) -> dict[str, Any]:
         """Close what checks can close, and say who each one stops.
 
-        ``load`` opens a till from its text. The result is a claim until somebody has sent the
-        crew to the new text: see :meth:`inspect`.
+        ``load`` opens a till from its text. The whole crew visits the new text before it is
+        offered, and ``after`` is that account: a repair has to be worth something.
         """
         visit = self.visit or self.shop.run()
-        options = {**self.options, "tell": self._note_only, "burr_seconds": MENDING_SECONDS}
-        options.pop("guest", None)
-        mended = mend(visit, load, options)
-        return {"text": mended.text, "checks": list(mended.checks)}
-
-    def inspect(self, text: str, load: Callable[[str], Callable[[], Till]]) -> dict[str, Any]:
-        """Send the whole crew to another text of this till, and return that account."""
         options = {**self.options, "tell": self._note_only}
-        return account(Shop(load(text), **options).run(), module=self.module)
+        trying = {**options, "burr_seconds": MENDING_SECONDS}
+        trying.pop("guest", None)
+        mended = mend(visit, load, trying)
+        after = account(Shop(load(mended.text), **options).run(), module=self.module)
+        if not (after["sound"] or _standing(after) > _standing(self.account())):
+            msg = "Checks were tried, and the crew got as much as before."
+            raise CannotMend(msg)
+        return {"text": mended.text, "checks": list(mended.checks), "after": after}
 
     def _note_only(self, event: dict[str, Any]) -> None:
         """Pass on signs of life from a visit that is only part of the mending."""
@@ -134,6 +134,11 @@ class Session:
             "error": payment.error,
             "says": crime.says(),
         }
+
+
+def _standing(account: dict[str, Any]) -> tuple[int, int]:
+    """Say how a till is doing: what its note is worth, and then how little still works."""
+    return account["face_value"], -sum(len(turn["crimes"]) for turn in account["turns"])
 
 
 def open_text(
