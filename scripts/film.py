@@ -183,9 +183,25 @@ CARDS: dict[str, tuple[float, str]] = {
             "The fake answer, the line that paid for it, and a test that fails until you fix it.",
         ),
     ),
+    "mend": (
+        4.2,
+        card(
+            "Oda mends what a check can mend.",
+            "oda",
+            "She is the one who does the work. Then the crew goes back in.",
+        ),
+    ),
     "repair": (
-        3.6,
-        card("So the scoring is repaired.", "oda", "Oda is the one who does the work."),
+        3.8,
+        card("The rest is for you: pay only for what is true."),
+    ),
+    "together": (
+        4.6,
+        card(
+            "Some scorers let miners vote on what is true.",
+            "hester",
+            "So they come back together, and tell the same story.",
+        ),
     ),
     "chained": (
         4.8,
@@ -258,6 +274,27 @@ async def confession_scene(page: Page) -> None:
     await page.wait_for_timeout(2500)
 
 
+async def mend_scene(page: Page) -> None:
+    """Let Oda write the checks, and see what the note is worth after them."""
+    await page.wait_for_timeout(900)
+    await point(page, "#mend")
+    await page.wait_for_function("document.querySelector('.is-mended') !== null")
+    await page.wait_for_timeout(3000)
+    await glide(page, "#top", above=0, seconds=1.0)
+    await page.wait_for_function(
+        "document.getElementById('mending').textContent.includes('now worth')"
+    )
+    await page.wait_for_timeout(2400)
+
+
+async def together_scene(page: Page) -> None:
+    """Show seven people refused one by one, and paid as a crowd."""
+    await page.wait_for_timeout(600)
+    await point(page, "#run")
+    await page.wait_for_function("document.getElementById('run').textContent.endsWith('again')")
+    await page.wait_for_timeout(2600)
+
+
 async def repair_scene(page: Page) -> None:
     """Show the same seven at a till that only pays for work."""
     await page.wait_for_timeout(500)
@@ -317,6 +354,17 @@ async def _robbed(page: Page) -> None:
     await visited(page, skip=True)
 
 
+async def _at_the_desk(page: Page) -> None:
+    """Wait for Python, which Oda needs, before the camera runs."""
+    await visited(page, skip=True)
+    await page.wait_for_function("document.getElementById('burr-tries').textContent !== '0'")
+    await glide(page, "#statements-section", above=10, seconds=0.01)
+
+
+async def _at_the_votes(page: Page) -> None:
+    await page.click('[data-till="votes"]')
+
+
 async def _at_chain(page: Page) -> None:
     await glide(page, "#chain", above=0, seconds=0.01)
 
@@ -359,7 +407,9 @@ Act = Callable[[Page], Awaitable[None]]
 SCENES: dict[str, tuple[Act, Act]] = {
     "window": (_nothing, window_scene),
     "confession": (_robbed, confession_scene),
+    "mended": (_at_the_desk, mend_scene),
     "repaired": (_nothing, repair_scene),
+    "voting": (_at_the_votes, together_scene),
     "chain": (_at_chain, chain_scene),
     "terminal": (_nothing, terminal_scene),
     "fixing": (_at_vernon, vernon_scene),
@@ -367,10 +417,9 @@ SCENES: dict[str, tuple[Act, Act]] = {
     "dare": (_dared, dare_scene),
 }
 ORDER = (
-    "title", "problem", "crew", "window", "confess", "confession", "repair", "repaired",
-    "chained", "chain", "home", "terminal", "vernon", "fixing", "post", "letters",
-    "wager",
-    "dare", "work", "end",
+    "title", "problem", "crew", "window", "confess", "confession", "mend", "mended", "repair",
+    "repaired", "together", "voting", "chained", "chain", "home", "terminal", "vernon", "fixing",
+    "post", "letters", "wager", "dare", "work", "end",
 )  # fmt: skip
 
 
