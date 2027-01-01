@@ -96,7 +96,7 @@ function cut(record: Incentive, crew: Person[]): string {
       const share = (value: number): string => `${(value * 100).toFixed(1).replace(/\.0$/, "")}%`;
       return `<li data-person="${id}" style="${style}"><div>
             <svg viewBox="0 0 184 232" aria-hidden="true"><use href="/crew/${id}-small.svg#p" /></svg>
-            <p><b>${escapeHtml(person.name).replace("Ampersand", "Amper&shy;sand")}</b> <span class="cut__leaky">${share(first)}</span><span class="cut__sound">${share(last)}</span></p>
+            <p><b>${escapeHtml(person.name)}</b> <span class="cut__leaky">${share(first)}</span><span class="cut__sound">${share(last)}</span></p>
           </div></li>`;
     })
     .join("\n          ");

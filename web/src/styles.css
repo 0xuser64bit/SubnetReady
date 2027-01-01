@@ -994,12 +994,24 @@ summary {
 .cut[data-scorer="sound"] .cut__sound {
   display: block !important;
 }
-@container (max-width: 118px) {
+@container (max-width: 7.4rem) {
   .cut p {
     font-size: 0.8rem;
   }
   .cut p span {
     font-size: 1rem;
+  }
+}
+/* A sliver is too narrow for a name, so the name stands on its end. */
+@container (max-width: 5.6rem) {
+  .cut svg {
+    width: 7rem;
+  }
+  .cut p b {
+    display: inline-block;
+    margin-bottom: 6px;
+    writing-mode: vertical-rl;
+    rotate: 180deg;
   }
 }
 .chain__result {
@@ -1540,6 +1552,11 @@ summary {
   }
   .cut li > div {
     container-type: size;
+  }
+  .cut p b {
+    margin: 0;
+    writing-mode: horizontal-tb;
+    rotate: none;
   }
   .cut svg {
     top: 50%;
