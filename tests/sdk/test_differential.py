@@ -152,3 +152,13 @@ def test_every_btcli_command_agrees_on_shared_options() -> None:
             if real != checked:
                 disagreements.append((path, option, real, checked))
     assert disagreements == []
+
+
+@pytest.mark.parametrize("score", [float("nan"), float("inf"), -1.0])
+def test_one_bad_score_makes_the_sdk_refuse_everybodys(score: float) -> None:
+    """The forgers call this "poisoned", and the banknote says nobody is paid."""
+    from bittensor.intents.weights import normalize
+
+    assert normalize([1, 2], [1.0, 1.0])[0] == [1, 2]
+    with pytest.raises(bt.BittensorError, match="finite"):
+        normalize([1, 2, 3], [1.0, 1.0, score])

@@ -150,7 +150,9 @@ class McpServer:
             "instructions": (
                 f"Facts about bittensor {get_surface().version}, extracted from the released "
                 "package. Most Bittensor code online is v10 and no longer runs. Look symbols up "
-                "with explain_symbol and pass finished code to check_code."
+                "with explain_symbol and pass finished code to check_code. This server never runs "
+                "code. To test a scoring function, run `subnetready forge FILE` in a shell: seven "
+                "forgers try to be paid by it, and --write-tests turns what worked into tests."
             ),
         }
 

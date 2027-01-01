@@ -28,6 +28,7 @@ def test_handshake_and_tool_list() -> None:
         {"id": 2, "method": "tools/list"},
     )
     assert first["result"]["protocolVersion"] == "2025-06-18"
+    assert "subnetready forge" in first["result"]["instructions"]
     names = {tool["name"] for tool in second["result"]["tools"]}
     assert names == {"check_code", "explain_symbol", "migrate_code", "scan_project"}
 
