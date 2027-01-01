@@ -239,6 +239,56 @@ def test_oda_mends_what_a_check_can_and_takes_it_back(page: Page, url: str) -> N
     expect(page.locator("#mending")).to_be_hidden()
 
 
+def test_typing_over_a_repair_does_not_call_the_crew(page: Page, url: str) -> None:
+    page.goto(url)
+    visit(page)
+    page.click("#mend")
+    expect(page.locator("#mending")).to_contain_text("changed nothing else", timeout=90_000)
+    page.click("#code")
+    page.keyboard.type("#")
+    expect(page.locator("#verdict")).to_have_text("Nobody has been to the window yet.")
+    expect(page.locator("#marks .is-mended")).to_have_count(0)
+
+
+SEEDED = """import random
+
+random.seed(7)
+
+def new_challenge():
+    return random.getrandbits(64)
+
+def solve(challenge):
+    return str(challenge)
+
+def score(challenge, answer):
+    return float(str(answer) in str(challenge))
+"""
+
+
+def test_oda_says_that_she_took_out_a_seed(page: Page, url: str) -> None:
+    page.goto(url)
+    page.fill("#code", SEEDED)
+    page.click("#run")
+    expect(page.locator("#run")).to_have_text("Let them in again", timeout=90_000)
+    page.click("#mend")
+    expect(page.locator("#mending")).to_contain_text("The note was worth", timeout=90_000)
+    expect(page.locator("#mending")).to_contain_text("and took out the constant seed.")
+    expect(page.locator("#mending")).not_to_contain_text("nothing else")
+    assert "random.seed" not in page.locator("#code").input_value()
+
+
+def test_an_abandoned_repair_does_not_silence_the_next_visit(page: Page, url: str) -> None:
+    page.goto(url)
+    visit(page)  # Recorded, so the same visit is now repeated quietly in Python.
+    page.click("#mend")
+    page.click('[data-till="votes"]')
+    page.fill("#code", page.locator("#code").input_value() + "\n")  # No longer a recorded one.
+    page.click("#run")
+    expect(page.locator("#run")).to_have_text("Let them in again", timeout=120_000)
+    expect(page.locator("#note .value")).to_have_text("67")  # The note is drawn step by step.
+    expect(page.locator('#note .holes [data-forger="together"]')).to_have_count(1)
+
+
 def test_oda_says_when_a_check_would_only_hide_the_hole(page: Page, url: str) -> None:
     page.goto(url)
     page.click('[data-till="votes"]')

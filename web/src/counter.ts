@@ -75,10 +75,15 @@ interface Repair {
   text: string;
   before: number;
   checks: number;
+  /** Whether a line that set a constant seed was taken out. */
+  unseeded: boolean;
 }
 
-function checksIn({ checks }: Repair): string {
-  return checks === 1 ? "one check" : `${checks} checks`;
+/** Say what Oda did to the code, and nothing that she did not. */
+function workOf({ checks, unseeded }: Repair): string {
+  if (checks === 0) return "Oda took out the constant seed";
+  const put = `Oda put ${checks === 1 ? "one check" : `${checks} checks`} in front of your scoring`;
+  return unseeded ? `${put} and took out the constant seed` : put;
 }
 
 const wait = (ms: number): Promise<void> => new Promise((done) => window.setTimeout(done, ms));
@@ -371,8 +376,10 @@ export class Counter {
       );
     } else {
       this.showVerdict(
-        `Oda put ${checksIn(this.repair)} in front of your scoring.`,
-        "Her lines are blue, and yours are as they were. The crew is going back in to try them.",
+        `${workOf(this.repair)}.`,
+        (this.repair.checks > 0 ? "Her lines are blue. " : "") +
+          (this.repair.unseeded ? "" : "Yours are as they were. ") +
+          "The crew is going back in.",
       );
       this.showMended();
     }
@@ -477,7 +484,7 @@ export class Counter {
     if (repair === null) return;
     const left = account.sound ? "" : " What is left is a question of judgment, and that is yours.";
     this.tell(
-      `Oda put ${checksIn(repair)} in front of your scoring and changed nothing else. ` +
+      `${workOf(repair)}${repair.unseeded ? "" : " and changed nothing else"}. ` +
         `The note was worth ${repair.before} and is now worth ${account.face_value}.${left}`,
     );
   }
@@ -504,6 +511,7 @@ export class Counter {
       await this.quiet;
       const engine = this.wake();
       await engine.ready;
+      if (sitting !== this.sitting) return; // Somebody else is at the window by now.
       this.deaf = true;
       const result = await this.watched(engine, engine.mend());
       if (sitting !== this.sitting) return;
@@ -513,7 +521,9 @@ export class Counter {
       this.choose(null, false);
       this.rename(name);
       this.write(result.text);
-      this.repair = { ...repair, before: account.face_value, checks: result.checks.length };
+      const { unseeded } = result;
+      const checks = result.checks.length - (unseeded ? 1 : 0);
+      this.repair = { ...repair, before: account.face_value, checks, unseeded };
       this.deaf = false;
       void this.run();
     } catch (error) {
@@ -577,9 +587,9 @@ export class Counter {
     code.addEventListener("scroll", () => this.follow(), { passive: true });
     code.addEventListener("focus", () => void this.wake(), { once: true });
     code.addEventListener("input", () => {
+      this.repair = null; // What is typed over a repair is no longer hers to take back.
       if (this.till !== null && code.value !== this.till.text) this.choose(null, false);
       else if (this.account !== null) this.clear();
-      this.repair = null; // What is typed over a repair is no longer hers to take back.
       this.drawGutter();
     });
     el<HTMLInputElement>("till-file").addEventListener("change", (event) => {

@@ -170,7 +170,9 @@ export type SlipResult =
   | { failed: string };
 
 /** Oda's repair: the whole new text, and whom each check in it stops. */
-export type MendResult = { text: string; checks: string[] } | { failed: string };
+export type MendResult =
+  | { text: string; checks: string[]; unseeded: boolean }
+  | { failed: string };
 
 export interface EngineRequest {
   id: number;
