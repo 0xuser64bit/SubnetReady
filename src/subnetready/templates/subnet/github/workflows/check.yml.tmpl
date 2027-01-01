@@ -13,3 +13,5 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - run: uv run pytest
       - uses: 0xuser64bit/SubnetReady@main
+        with:
+          till: @@package@@/task.py
