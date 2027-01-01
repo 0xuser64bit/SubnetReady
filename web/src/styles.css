@@ -1458,9 +1458,9 @@ summary {
 }
 .commands dd {
   display: flex;
-  align-items: stretch;
-  gap: 8px;
+  align-items: start;
   margin-top: 6px;
+  background: var(--paper-2);
 }
 .commands pre {
   flex: 1;
@@ -1471,13 +1471,16 @@ summary {
 }
 .commands .copy {
   flex: none;
-  min-width: 5.4em;
-  border: 1.5px solid var(--ink);
+  min-width: 5.2rem;
+  margin: 7px 7px 7px 0;
+  padding: 4px 12px;
+  border: 1px solid var(--ink);
   border-radius: 2px;
-  background: none;
+  background: var(--paper);
+  font-size: 0.92rem;
 }
 .commands .copy:hover {
-  background: var(--paper-2);
+  background: #fff;
 }
 .site-footer {
   padding-block: 30px 40px;
@@ -1490,8 +1493,10 @@ summary {
   justify-content: space-between;
   gap: 12px 40px;
 }
-.site-footer a + a {
-  margin-left: 24px;
+.site-footer p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
 }
 .noscript {
   padding-block: 20px;
