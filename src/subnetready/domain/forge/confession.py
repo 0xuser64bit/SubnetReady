@@ -6,11 +6,12 @@ fails until the scoring refuses it, and then keeps it refused.
 
 import ast
 import hashlib
+from dataclasses import replace
 from typing import Any
 
 from subnetready.domain.forge.crew import get_people
 from subnetready.domain.forge.shapes import show, to_python
-from subnetready.domain.forge.shop import Crime, Ending, Turn, Visit
+from subnetready.domain.forge.shop import Crime, Ending, Visit
 from subnetready.domain.forge.till import Till
 
 ADVICE: dict[str, str] = {
@@ -79,12 +80,15 @@ def account(visit: Visit, *, module: str) -> dict[str, Any]:
             "paid_on": visit.honest_hits,
             "questions": visit.questions,
         },
-        "turns": [turn_dict(turn, visit.till) for turn in visit.turns],
+        "turns": [turn_dict(visit, number) for number in range(len(visit.turns))],
         "tests": tests(visit, module=module),
     }
 
 
-def turn_dict(turn: Turn, till: Till) -> dict[str, Any]:
+def turn_dict(visit: Visit, number: int) -> dict[str, Any]:
+    """Return one turn, and what the note was worth once it was over."""
+    turn, till = visit.turns[number], visit.till
+    so_far = replace(visit, turns=visit.turns[: number + 1])
     return {
         "forger": turn.forger,
         "name": get_people()[turn.forger].name,
@@ -93,6 +97,8 @@ def turn_dict(turn: Turn, till: Till) -> dict[str, Any]:
         "tries": turn.tries,
         "allowed": turn.allowed,
         "says": turn.says(),
+        "face_value": so_far.face_value,
+        "on_the_money": so_far.on_the_money,
         "crimes": [crime_dict(crime, till) for crime in turn.crimes],
     }
 

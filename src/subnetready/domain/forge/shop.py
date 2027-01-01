@@ -218,7 +218,8 @@ class Shop:
                 self.tell({"type": "window", "forger": forger})
                 turn = self._turn(forger)
                 turns.append(turn)
-                self.tell({"type": "turn", "forger": forger, "turn": turn})
+                so_far = Visit(self.till, tuple(turns), self.worth, hits, len(pay))
+                self.tell({"type": "turn", "forger": forger, "visit": so_far})
         return Visit(self.till, tuple(turns), self.worth, hits, len(pay))
 
     def _turn(self, forger: str) -> Turn:

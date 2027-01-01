@@ -19,7 +19,7 @@ from subnetready.domain.forge.engraving import portrait, rosette, trace
 
 WIDTH, HEIGHT = 1000, 460
 MICROPRINT = "SEVEN FORGERS FAILING IS NOT PROOF · THERE ARE MORE THAN SEVEN FORGERS · "
-INK, SERIAL = "#17233f", "#b3262e"
+PAPER, INK, SERIAL = "#eef1e8", "#17233f", "#b3262e"
 # Iris printing: the plate is inked with several colours at once, and they meet on the roller.
 IRIS: tuple[tuple[str, str, str], ...] = (
     ("#1f8a7d", "#7a6bb5", "#c2497a"),
@@ -41,25 +41,54 @@ PUNCHES: dict[str, str] = {
 }
 
 
-def banknote(account: Mapping[str, Any]) -> str:
-    """Return the note for an account of a visit, as one SVG document."""
+def plate(account: Mapping[str, Any], *, turns: int | None = None) -> dict[str, Any]:
+    """Return the parts of a note that a visit changes, after the first ``turns`` turns."""
+    seen = {**account, "turns": account["turns"][:turns]}
+    if turns is not None and turns < len(account["turns"]):
+        last = seen["turns"][-1] if seen["turns"] else {"face_value": 100, "on_the_money": "oda"}
+        seen |= {"face_value": last["face_value"], "on_the_money": last["on_the_money"]}
+    robbers = robbed_by(seen)
+    poisoned = any(t["ending"] == "poisoned" and not t["allowed"] for t in seen["turns"])
+    sitter = get_people()[seen["on_the_money"]]
+    return {
+        "value": "NaN" if poisoned else str(seen["face_value"]),
+        "under": "Not a number. Nobody is paid." if poisoned else "of every 100 paid buy real work",
+        "promise": _promise(seen, robbers, poisoned=poisoned),
+        "sitter": sitter.id,
+        "name": sitter.name,
+        "office": "For the work" if sitter.id == "oda" else "For the counterfeiters",
+        "signature": _signature(sitter.id),
+        "latent": "VOID" if robbers or not seen["honest"]["pay"] else "WORK",
+        "label": describe(seen),
+        "holes": _punched(robbers, str(account["serial"])),
+        "lamp": _under_the_lamp(seen, robbers, str(account["serial"])),
+    }
+
+
+def banknote(
+    account: Mapping[str, Any], *, turns: int | None = None, portraits: str | None = None
+) -> str:
+    """Return the note for an account of a visit, as one SVG document.
+
+    The web page passes ``portraits``, the address of the portrait files, because it already
+    has them. A note that leaves the page carries its portrait with it.
+    """
     digest = hashlib.sha256(str(account["serial"]).encode()).digest()
     dice = random.Random(digest)
     left, middle, right = IRIS[digest[0] % len(IRIS)]
-    people = get_people()
-    sitter = people[account["on_the_money"]]
-    robbers = robbed_by(account)
-    poisoned = any(t["ending"] == "poisoned" and not t["allowed"] for t in account["turns"])
-    face = "NaN" if poisoned else str(account["face_value"])
+    print_ = plate(account, turns=turns)
+    value, (first, second) = print_["value"], print_["promise"]
     till = str(account["till"]).rpartition("/")[2]
     serial = f"SR {str(account['serial'])[:8].upper()}"
-    label = describe(account)
-    holes = "".join(
-        f'<path d="{PUNCHES[name]}" transform="translate({x:.0f} {y:.0f}) rotate({turn:.0f})"/>'
-        for name, x, y, turn in _punched(robbers, dice)
+    who = print_["sitter"]
+    face = (
+        f'<path d="{portrait(who)}"/>'
+        if portraits is None
+        else f'<use href="{portraits}{who}.svg#p"/>'
     )
+    holes = "".join(f'<path d="{h["d"]}" transform="{h["at"]}"/>' for h in print_["holes"])
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" \
-class="note" role="img" aria-label="{escape(label)}">
+class="note" role="img" aria-label="{escape(print_["label"])}">
 <style>.note .uv{{opacity:0}}.note:active .uv,.note.lit .uv{{opacity:1}}</style>
 <defs>
 <linearGradient id="iris" gradientUnits="userSpaceOnUse" x1="0" x2="{WIDTH}">\
@@ -67,16 +96,16 @@ class="note" role="img" aria-label="{escape(label)}">
 <stop offset=".96" stop-color="{right}"/></linearGradient>
 <pattern id="cut" width="6" height="3.1" patternUnits="userSpaceOnUse">\
 <rect width="6" height="2.1" fill="{INK}"/></pattern>
-<clipPath id="latent"><text {_LATENT}>{"WORK" if account["sound"] else "VOID"}</text></clipPath>
+<clipPath id="latent"><text class="latent" {_LATENT}>{print_["latent"]}</text></clipPath>
 <mask id="holes"><rect width="{WIDTH}" height="{HEIGHT}" rx="5" fill="#fff"/>\
-<g fill="#000">{holes}</g></mask>
+<g class="holes" fill="#000">{holes}</g></mask>
 <path id="rim" d="M33 42.5H967V427H33V42.5"/>
 </defs>
 <g mask="url(#holes)">
-<rect class="paper" width="{WIDTH}" height="{HEIGHT}" fill="#eef1e8"/>
+<rect width="{WIDTH}" height="{HEIGHT}" fill="{PAPER}"/>
 <g fill="none" stroke="url(#iris)">
-<path class="ground" d="{_waves(dice, 0.0)}" stroke-width=".9" opacity=".72"/>
-<g clip-path="url(#latent)"><rect width="{WIDTH}" height="{HEIGHT}" fill="#eef1e8" stroke="none"/>\
+<path d="{_waves(dice, 0.0)}" stroke-width=".9" opacity=".72"/>
+<g clip-path="url(#latent)"><rect width="{WIDTH}" height="{HEIGHT}" fill="{PAPER}" stroke="none"/>\
 <path d="{_waves(random.Random(digest), 3.0)}" stroke-width="1.15" opacity=".8"/></g>
 {_rosettes(dice)}
 </g>
@@ -84,28 +113,27 @@ class="note" role="img" aria-label="{escape(label)}">
 <path d="M14 14H986V446H14zM36 36H964V424H36z" stroke-width="1.1"/></g>
 <text font-size="3.1" letter-spacing=".25" font-family="Helvetica, Arial, sans-serif" \
 fill="{INK}"><textPath href="#rim">{MICROPRINT * 14}</textPath></text>
-<path class="portrait" d="{portrait(sitter.id)}" fill="{INK}" \
-transform="translate(672 52) scale(1.48)"/>
+<g class="portrait" fill="{INK}" transform="translate(672 52) scale(1.48)">{face}</g>
 <g fill="{INK}" font-family="{_FACE}">
-<text class="value" x="62" y="196" font-size="{150 if len(face) < 3 else 112}" \
+<text class="value" x="62" y="196" font-size="{112 if value in {"100", "NaN"} else 150}" \
 font-weight="800" letter-spacing="-5" fill="url(#cut)" stroke="{INK}" stroke-width="2.2">\
-{face}</text>
-<text x="66" y="226" font-size="15.5" font-weight="700">{escape(_under(face))}</text>
+{value}</text>
+<text class="under" x="66" y="226" font-size="15.5" font-weight="700">{print_["under"]}</text>
 <text x="490" y="84" font-size="15" text-anchor="middle" letter-spacing="2.5">THE TILL OF</text>
 <text x="490" y="{_fit(till, 124)[1]:.0f}" font-size="{_fit(till, 124)[0]:.1f}" \
 text-anchor="middle" font-weight="800">{escape(till)}</text>
-{_promise(account, poisoned)}
-<text x="808" y="413" font-size="13.5" text-anchor="middle" font-style="italic">\
-{escape(sitter.name)}</text>
+<g class="promise" font-size="17.5" text-anchor="middle" font-style="italic">\
+<text x="490" y="172">{escape(first)}</text><text x="490" y="196">{escape(second)}</text></g>
+<text class="name" x="808" y="413" font-size="13.5" text-anchor="middle" font-style="italic">\
+{escape(print_["name"])}</text>
+<text class="office" x="490" y="404" font-size="11" text-anchor="middle">{print_["office"]}</text>
 </g>
-<path d="{_signature(sitter.id)}" fill="none" stroke="{INK}" stroke-width="1.9" \
-stroke-linecap="round" stroke-linejoin="round" transform="translate(402 346)"/>
-<text x="490" y="404" font-size="11" text-anchor="middle" fill="{INK}" font-family="{_FACE}">\
-{escape(_office(sitter.id))}</text>
-<g class="serial" fill="{SERIAL}" font-family="{_TYPED}" font-weight="700" font-size="19" \
+<path class="signature" d="{print_["signature"]}" fill="none" stroke="{INK}" \
+stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(402 346)"/>
+<g fill="{SERIAL}" font-family="{_TYPED}" font-weight="700" font-size="19" \
 letter-spacing="1.5"><text x="62" y="404">{serial}</text>\
 <text transform="translate(662 300) rotate(-90)" font-size="14">{serial}</text></g>
-<g class="uv">{_under_the_lamp(account, robbers, dice)}</g>
+<g class="uv">{print_["lamp"]}</g>
 </g>
 </svg>
 """
@@ -141,30 +169,15 @@ def describe(account: Mapping[str, Any]) -> str:
     return f"A banknote {worth}. {face} is on it. Holes punched by {', '.join(robbers)}."
 
 
-def _under(face: str) -> str:
-    if face == "NaN":
-        return "Not a number. Nobody is paid."
-    return "of every 100 paid buy real work"
-
-
-def _promise(account: Mapping[str, Any], poisoned: bool) -> str:
+def _promise(account: Mapping[str, Any], robbers: list[str], *, poisoned: bool) -> tuple[str, str]:
     if poisoned:
-        lines = ("I promise to pay the bearer", "an amount that cannot be written down.")
-    elif account["sound"]:
-        lines = ("I promise to pay the bearer for the work.", "Seven others asked.")
-    elif not account["honest"]["pay"]:
-        lines = ("I promise to pay the bearer,", "unless the bearer did the work.")
-    else:
-        lines = ("I promise to pay the bearer,", "whether or not the bearer did the work.")
-    return "".join(
-        f'<text x="490" y="{y}" font-size="17.5" text-anchor="middle" font-style="italic">'
-        f"{escape(line)}</text>"
-        for line, y in zip(lines, (172, 196), strict=True)
-    )
-
-
-def _office(name: str) -> str:
-    return "For the work" if name == "oda" else "For the counterfeiters"
+        return ("I promise to pay the bearer", "an amount that cannot be written down.")
+    if not account["honest"]["pay"]:
+        return ("I promise to pay the bearer,", "unless the bearer did the work.")
+    if robbers:
+        return ("I promise to pay the bearer,", "whether or not the bearer did the work.")
+    others = "asked." if len(account["turns"]) >= len(PUNCHES) else "are waiting."
+    return ("I promise to pay the bearer for the work.", f"Seven others {others}")
 
 
 def _fit(text: str, y: float) -> tuple[float, float]:
@@ -173,14 +186,15 @@ def _fit(text: str, y: float) -> tuple[float, float]:
     return size, y - (38 - size) / 3
 
 
-def _punched(robbers: list[str], dice: random.Random) -> list[tuple[str, float, float, float]]:
+def _punched(robbers: list[str], serial: str) -> list[dict[str, str]]:
     """Place the holes along the middle of the note, clear of the face and the value."""
-    places: list[tuple[str, float, float, float]] = []
-    for index, name in enumerate(PUNCHES):
+    dice = random.Random(f"{serial} holes")
+    places = []
+    for index, (name, shape) in enumerate(PUNCHES.items()):
         x, y = 84 + index * 87, 268 + dice.uniform(-9, 9) + 8 * (index % 2)
-        turn = dice.uniform(-14, 14)
+        at = f"translate({x:.0f} {y:.0f}) rotate({dice.uniform(-14, 14):.0f})"
         if name in robbers:
-            places.append((name, x, y, turn))
+            places.append({"forger": name, "d": shape, "at": at})
     return places
 
 
@@ -264,8 +278,9 @@ def _signature(name: str) -> str:
     return trace(line)
 
 
-def _under_the_lamp(account: Mapping[str, Any], robbers: list[str], dice: random.Random) -> str:
+def _under_the_lamp(account: Mapping[str, Any], robbers: list[str], serial: str) -> str:
     """Draw what only ultraviolet shows: fibres, and a print from everyone who was paid."""
+    dice = random.Random(f"{serial} fibres")
     people = get_people()
     marks = []
     for _ in range(46):
@@ -315,4 +330,4 @@ def _thumb(name: str) -> str:
     return "".join(ridges)
 
 
-__all__ = ["banknote", "describe", "robbed_by"]
+__all__ = ["PUNCHES", "banknote", "describe", "plate", "robbed_by"]

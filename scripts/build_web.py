@@ -1,23 +1,40 @@
-"""Bundle the engine for the browser playground.
+"""Bundle the engine for the web page.
 
-The playground runs the same Python as the CLI, inside Pyodide. This script
-writes the domain package, its data, and pre-computed results for the example
-files, so the page has something true to show before Pyodide has loaded.
+The page runs the same Python as the command line, inside Pyodide. This script writes the
+domain package, its data, the portraits and notes, and what the crew got away with at each
+sample till, so the page has something true to show before Pyodide has loaded.
 
     uv run python scripts/build_web.py [--check]
 """
 
 import argparse
 import json
+import random
+import secrets
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import asdict
 from pathlib import Path
+from typing import Any
+from unittest.mock import patch
 
 from subnetready.domain.catalog import get_rules
+from subnetready.domain.forge.crew import get_people
+from subnetready.domain.forge.engraving import HEIGHT, WIDTH, portrait
+from subnetready.domain.forge.note import banknote, plate
+from subnetready.domain.forge.session import Session, open_text
 from subnetready.domain.mcp import check_source
 from subnetready.domain.surface import get_surface
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "src" / "subnetready"
-OUTPUT = ROOT / "web" / "public" / "catalog"
+PUBLIC = ROOT / "web" / "public"
+TILLS = (
+    ("summary", "Summaries", "It pays for summaries, and it looks reasonable."),
+    ("forecast", "Forecasts", "It checks that every number is in range."),
+    ("quiz", "Quiz", "It pays for right answers only."),
+    ("judge", "Essays", "It marks them against a rubric miners never see."),
+    ("sound", "Summaries, fixed", "The first one again, after a visit from the crew."),
+)
 SAMPLES = (
     ("agent", "agent.py", "Plausible v11"),
     ("validator", "validator.py", "v10 validator"),
@@ -33,45 +50,114 @@ def engine() -> dict[str, str]:
         PACKAGE / "__init__.py",
         *PACKAGE.glob("data/*.py"),
         *PACKAGE.glob("data/*.json"),
-        *PACKAGE.glob("domain/*.py"),
+        *PACKAGE.glob("domain/**/*.py"),
     ]
     return {path.relative_to(ROOT / "src").as_posix(): path.read_text() for path in sorted(paths)}
 
 
-def outputs() -> dict[str, object]:
-    """Return every generated file by name."""
+def visit(identifier: str) -> dict[str, Any]:
+    """Send the crew to one sample till, with dice that always fall the same way."""
+    text = (ROOT / "web" / "tills" / f"{identifier}.py").read_text()
+    dice = random.Random(identifier)
+    random.seed(identifier)
+    with (
+        patch.object(secrets, "choice", dice.choice),
+        patch.object(secrets, "randbelow", dice.randrange),
+        patch.object(
+            secrets, "token_hex", lambda size: f"{dice.getrandbits(size * 8):0{size * 2}x}"
+        ),
+        patch.object(secrets, "SystemRandom", lambda: dice),
+    ):
+        # Burr stops after a number of tries here, not after a time, so that he is repeatable.
+        options = {"burr_seconds": 60.0}
+        account = Session(open_text(text, f"{identifier}.py"), identifier, options=options).run()
+    for turn in account["turns"]:
+        for crime in turn["crimes"]:
+            crime["seconds"] = round(crime["seconds"])
+    return account
+
+
+def tills() -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """Return every sample till with its account, and the note each one starts with."""
+    with ProcessPoolExecutor(max_workers=4) as workers:
+        accounts = list(workers.map(visit, [identifier for identifier, _, _ in TILLS]))
+    records, notes = [], {}
+    for (identifier, label, about), account in zip(TILLS, accounts, strict=True):
+        plates = [plate(account, turns=count) for count in range(len(account["turns"]) + 1)]
+        for early in plates[:-1]:
+            del early["lamp"]  # Nobody lights the lamp before the visit is over.
+        text = (ROOT / "web" / "tills" / f"{identifier}.py").read_text()
+        record = {"id": identifier, "name": f"{identifier}.py", "label": label, "about": about}
+        records.append({**record, "text": text, "account": account, "plates": plates})
+        notes[f"notes/{identifier}.svg"] = banknote(account, turns=0, portraits="/crew/")
+    return records, notes
+
+
+def portraits() -> dict[str, str]:
+    """Return everyone's portrait twice: as cut for the note, and coarser for small sizes."""
+    files = {}
+    for name in get_people():
+        if name == "you":
+            continue
+        for suffix, path in (("", portrait(name)), ("-small", portrait(name, lines=62, step=2.5))):
+            files[f"crew/{name}{suffix}.svg"] = (
+                f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH:g} {HEIGHT:g}">'
+                f'<path id="p" d="{path}"/></svg>\n'
+            )
+    return files
+
+
+def outputs() -> dict[str, str]:
+    """Return every generated file by its path under web/public."""
     surface = get_surface()
     samples = []
     for identifier, name, label in SAMPLES:
         text = (ROOT / "web" / "samples" / name).read_text()
         result = check_source(text, name)
         samples.append({"id": identifier, "name": name, "label": label, "text": text, **result})
-    return {
-        "engine.json": engine(),
-        "samples.json": samples,
-        "rules.json": {
+    records, notes = tills()
+    catalogs: dict[str, object] = {
+        "engine": engine(),
+        "samples": samples,
+        "tills": records,
+        "crew": [asdict(person) for person in get_people().values()],
+        "rules": {
             "sdk_version": surface.version,
             "surface": surface.stats(),
             "rules": [rule.as_dict() for rule in get_rules()],
         },
-        "auth-spec.json": json.loads((PACKAGE / "data" / "auth-spec.json").read_text()),
+        "auth-spec": json.loads((PACKAGE / "data" / "auth-spec.json").read_text()),
     }
+    texts = {
+        f"catalog/{name}.json": json.dumps(payload, separators=(",", ":")) + "\n"
+        for name, payload in catalogs.items()
+    }
+    return {**texts, **notes, **portraits()}
+
+
+def comparable(name: str, text: str) -> object:
+    """Return what has to match. Searches differ a little between Python versions."""
+    if name == "catalog/tills.json":
+        return [
+            (till["text"], till["about"], [turn["ending"] for turn in till["account"]["turns"]])
+            for till in json.loads(text)
+        ]
+    return text
 
 
 def main() -> None:
     """Write the files, or fail if the committed ones are stale."""
-    parser = argparse.ArgumentParser(description="Bundle the engine for the web playground.")
+    parser = argparse.ArgumentParser(description="Bundle the engine for the web page.")
     parser.add_argument("--check", action="store_true")
     check = parser.parse_args().check
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    for name, payload in outputs().items():
-        text = json.dumps(payload, separators=(",", ":")) + "\n"
-        path = OUTPUT / name
-        if check and (not path.exists() or path.read_text() != text):
-            raise SystemExit(f"{path.relative_to(ROOT)} is stale: run `make web-data`")
+    for name, text in outputs().items():
+        path = PUBLIC / name
         if not check:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
-    print("web catalogs are current" if check else f"wrote {OUTPUT.relative_to(ROOT)}")
+        elif not path.exists() or comparable(name, path.read_text()) != comparable(name, text):
+            raise SystemExit(f"{path.relative_to(ROOT)} is stale: run `make web-data`")
+    print("web catalogs are current" if check else f"wrote {PUBLIC.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

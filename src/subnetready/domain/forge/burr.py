@@ -279,7 +279,9 @@ def _usable(held: tuple[Any, ...]) -> list[Any]:
     """Keep the JSON values, once each, and what is inside the lists among them."""
     found: dict[str, Any] = {}
     for value in held:
-        inner = value if isinstance(value, (list, tuple, set, frozenset)) else ()
+        inner = value if isinstance(value, (list, tuple)) else ()
+        if isinstance(value, (set, frozenset)):
+            inner = sorted(value, key=repr)  # Sets come in a different order every time.
         for item in (value, *list(inner)[:40]):
             if item is None or isinstance(item, bool) or len(found) > 400:
                 continue

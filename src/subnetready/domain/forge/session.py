@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from subnetready.domain.forge.confession import account, crime_dict, turn_dict
+from subnetready.domain.forge.note import banknote, plate
 from subnetready.domain.forge.shapes import show
 from subnetready.domain.forge.shop import Crime, Ending, Night, Shop, Visit
 from subnetready.domain.forge.till import Outcome, Till, open_till
@@ -25,6 +26,7 @@ class Session:
     module: str
     tell: Listener = lambda _: None
     options: dict[str, Any] = field(default_factory=dict)
+    plates: bool = False  # Whether to say after each turn how the banknote has changed.
     shop: Shop = field(init=False)
     visit: Visit | None = field(init=False, default=None)
     night: Night | None = field(init=False, default=None)
@@ -34,8 +36,12 @@ class Session:
         self.shop = Shop(self.reopen, tell=self._pass_on, **self.options)
 
     def _pass_on(self, event: dict[str, Any]) -> None:
-        if "turn" in event:
-            event = {**event, "turn": turn_dict(event["turn"], self.shop.till)}
+        if "visit" in event:
+            visit = event["visit"]
+            turn = turn_dict(visit, len(visit.turns) - 1)
+            event = {"type": "turn", "forger": event["forger"], "turn": turn}
+            if self.plates:
+                event["plate"] = plate(account(visit, module=self.module))
         self.tell(event)
 
     def run(self) -> dict[str, Any]:
@@ -60,6 +66,15 @@ class Session:
         if self.visit is None:
             return self.run()
         return account(self.visit, module=self.module)
+
+    def plate(self) -> dict[str, Any]:
+        """Return the parts of the banknote that the visit changed."""
+        return plate(self.account())
+
+    def note(self, *, turns: int | None = None, portraits: str | None = None) -> str:
+        """Print the banknote as it stands, or as it was before anybody came."""
+        visit = self.visit or Visit(self.shop.till, (), 1.0, 0, 0)
+        return banknote(account(visit, module=self.module), turns=turns, portraits=portraits)
 
     def question(self) -> str:
         """Return the question on the counter, as a miner sees it."""
