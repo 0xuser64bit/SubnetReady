@@ -296,21 +296,28 @@ def test_a_hostile_dare_cannot_draw_its_own_page(page: Page, url: str) -> None:
 
 def test_every_stop_on_the_keyboard_can_be_seen(page: Page, url: str) -> None:
     page.goto(url)
-    unseen = []
-    for _ in range(45):
+    page.wait_for_load_state("networkidle")  # Some stops arrive with the page's data.
+    stops, unseen = 0, []
+    while stops < 200:
         page.keyboard.press("Tab")
-        name, ring, visible = page.evaluate(
+        stop = page.evaluate(
             """() => {
               const at = document.activeElement, box = at.getBoundingClientRect();
+              if (at === document.body) return null;  // Past the last stop.
               const style = getComputedStyle(at);
               return [at.id || at.textContent.trim().slice(0, 30),
                 style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0,
                 box.width > 0 && box.bottom > 0 && box.top < innerHeight];
             }"""
         )
+        if stop is None:
+            break
+        stops += 1
+        name, ring, visible = stop
         if not (ring and visible):
             unseen.append(name)
     assert unseen == []
+    assert 50 < stops < 200
 
 
 def test_nothing_moves_for_somebody_who_asked_for_stillness(page: Page, url: str) -> None:
