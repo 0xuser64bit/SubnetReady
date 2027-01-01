@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 // Runs SubnetReady's own Python in Pyodide. No rule or check is reimplemented here.
 import { version } from "pyodide/package.json";
+import { steady } from "./steady";
 import type { EngineRequest, EngineResponse } from "./types";
 
 const PYTHON = `
@@ -33,7 +34,33 @@ type Run = (kind: string, text: string, name: string, extra: string) => string;
 
 const post = (message: EngineResponse): void => self.postMessage(message);
 
+/**
+ * Start Python, or say why it could not be had. Pyodide keeps a failed download to itself and
+ * never finishes, so its downloads go through a `fetch` that tells us instead.
+ */
 async function start(): Promise<Run> {
+  const plain = self.fetch;
+  try {
+    return await new Promise<Run>((resolve, reject) => {
+      const patient = steady(plain);
+      self.fetch = async (...request) => {
+        try {
+          return await patient(...request);
+        } catch (error) {
+          reject(error);
+          return new Promise<Response>(() => undefined); // Nobody is left to read an answer.
+        }
+      };
+      load().then(resolve, reject);
+    });
+  } catch (error) {
+    throw new Error(`Python did not arrive: ${describe(error)}.`);
+  } finally {
+    self.fetch = plain;
+  }
+}
+
+async function load(): Promise<Run> {
   const indexURL = `/pyodide/${version}/`;
   const files = fetch("/catalog/engine.json").then((response) => {
     if (!response.ok) throw new Error(`engine.json: HTTP ${response.status}`);
@@ -55,7 +82,7 @@ let ready = start();
 
 ready.then(
   () => post({ type: "ready" }),
-  (error: unknown) => post({ type: "failed", error: String(error) }),
+  (error: unknown) => post({ type: "failed", error: describe(error) }),
 );
 
 // Python runs on the browser's stack here, which is smaller than the command line's.

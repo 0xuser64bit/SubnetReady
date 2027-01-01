@@ -130,13 +130,14 @@ export function setUpScan(
     const slow = window.setTimeout(() => {
       if (mine === ticket) showNoResult("Checking…", "Checking your code", "Results appear here in a moment.");
     }, SLOW_CHECK_MS);
+    const python = engine();
     try {
-      const result = await engine().check(input.value, fileName);
+      const result = await python.check(input.value, fileName);
       if (mine === ticket) render(result);
     } catch (error) {
       if (mine !== ticket) return;
-      const [status, advice] = engine().unavailable
-        ? ["The engine did not start", "Reload the page, or use the CLI."]
+      const [status, advice] = python.unavailable
+        ? ["The engine did not start", "Change the code to try again, or use the CLI."]
         : ["This code could not be checked", "Try the CLI."];
       showNoResult(status, "Not checked", `${errorText(error)} ${advice}`);
     } finally {

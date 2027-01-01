@@ -152,6 +152,52 @@ def test_a_visit_ends_in_signed_confessions(page: Page, url: str, size: Any) -> 
         assert name.evaluate("(name) => name.getBoundingClientRect().height") < 32
 
 
+@pytest.fixture
+def unreliable(browser: Any, url: str) -> Iterator[Any]:
+    """Give a page with a dare on it, and a switch that cuts the connection to Python."""
+    context = browser.new_context(viewport=DESK)
+    page = context.new_page()
+    page.set_default_timeout(40_000)
+    line = {"cuts": 0}
+
+    def maybe(route: Route) -> None:
+        if line["cuts"] > 0:
+            line["cuts"] -= 1
+            route.abort("connectionreset")
+        else:
+            route.continue_()
+
+    page.route("**/pyodide/**/pyodide.asm.wasm", maybe)
+
+    def start(cuts: int) -> tuple[Page, dict[str, int]]:
+        line["cuts"] = cuts
+        page.goto(url + dare("mine.py", (TILLS / "sound.py").read_text()))
+        expect(page.locator("#title")).to_contain_text("dares you")
+        page.click("#run")
+        return page, line
+
+    yield start
+    context.close()
+
+
+def test_python_arrives_although_the_connection_was_cut(unreliable: Any) -> None:
+    page, line = unreliable(cuts=2)
+    page.click("#run")
+    expect(page.locator("#run")).to_have_text("Let them in again", timeout=20_000)
+    expect(page.locator("#verdict")).to_have_text("Only real work is paid here.")
+    assert line["cuts"] == 0
+
+
+def test_somebody_without_a_connection_is_told_and_can_try_again(unreliable: Any) -> None:
+    page, line = unreliable(cuts=10_000)
+    expect(page.locator("#verdict")).to_have_text("The window did not open.", timeout=20_000)
+    expect(page.locator("#verdict-detail")).to_contain_text("Python did not arrive")
+    line["cuts"] = 0
+    page.click("#run")
+    page.click("#run")
+    expect(page.locator("#verdict")).to_have_text("Only real work is paid here.", timeout=20_000)
+
+
 def test_a_visitors_own_code_runs_in_the_tab(page: Page, url: str) -> None:
     page.goto(url)
     page.click("#use-yours")

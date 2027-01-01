@@ -33,6 +33,7 @@ export class Engine {
       // A dead worker answers nothing, so everything that waits for it has to be told.
       const fail = (reason: string): void => {
         this.failure ??= new Error(reason);
+        this.worker.terminate();
         reject(this.failure);
         for (const waiting of this.pending.values()) waiting.reject(this.failure);
         this.pending.clear();
@@ -50,10 +51,7 @@ export class Engine {
       this.worker.addEventListener("error", (event) =>
         fail(event.message || "The engine script did not load."),
       );
-      this.stop = (reason) => {
-        this.worker.terminate();
-        fail(reason);
-      };
+      this.stop = fail;
     });
   }
 

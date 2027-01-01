@@ -74,7 +74,10 @@ function startTools([rules, samples, spec, crew]: [RulesCatalog, Sample[], AuthS
   const say = setUpVernon(crew);
   // A second Python, because the first one may be stuck in a visitor's own loop.
   let engine: Engine | null = null;
-  const wake = (): Engine => (engine ??= new Engine());
+  const wake = (): Engine => {
+    if (engine === null || engine.unavailable) engine = new Engine();
+    return engine;
+  };
   const scanSays = setUpScan(rules, samples, wake, say);
   setUpRulebook(rules);
   setUpSignature(spec);

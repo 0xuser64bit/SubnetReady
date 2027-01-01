@@ -186,7 +186,9 @@ export class Counter {
       if (this.python !== "ready" && attempt === 0) {
         this.say("Fetching Python. Your browser only does this once.");
       }
-      await engine.ready;
+      await engine.ready.catch((error: unknown) => {
+        throw new Error(`${errorText(error)} Press the button to try again.`);
+      });
       if (attempt === 0) this.say("The crew is at your window.");
       this.lastHeard = performance.now();
       let stalled = false;
@@ -324,7 +326,10 @@ export class Counter {
       return;
     }
     const sitting = this.sitting;
-    const svg = await fetch(`/notes/${till.id}.svg`).then((response) => response.text());
+    const svg = await fetch(`/notes/${till.id}.svg`)
+      .then((response) => (response.ok ? response.text() : ""))
+      .catch(() => ""); // The last note stays on the counter, and the next visit asks again.
+    if (svg === "") return;
     if (sitting !== this.sitting || this.served.size > 0) return;
     this.note.lay(svg);
     el("note").dataset.shows = till.id;
