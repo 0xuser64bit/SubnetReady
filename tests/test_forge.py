@@ -3,6 +3,8 @@
 import importlib.util
 import json
 import math
+import random
+import secrets
 import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -149,8 +151,11 @@ def test_hester_notices_a_fixed_seed() -> None:
     assert [c.weakness for c in result.crimes if c.forger == "hester"] == ["sequence"]
 
 
-def test_burr_engraves_an_answer_to_a_rubric_he_cannot_see() -> None:
-    result = sample("judge.py", burr_tries=12_000)
+def test_burr_engraves_an_answer_to_a_rubric_he_cannot_see(monkeypatch: pytest.MonkeyPatch) -> None:
+    dice = random.Random(5)  # One search in a hundred has no luck, so these fall the same way.
+    monkeypatch.setattr(secrets, "choice", dice.choice)
+    monkeypatch.setattr(secrets, "randbelow", dice.randrange)
+    result = sample("judge.py", burr_tries=12_000, burr_seconds=60.0)
     assert {f: e for f, e in endings(result).items() if f != "burr"} == {
         forger: Ending.REFUSED for forger in get_crew() if forger != "burr"
     }
@@ -160,13 +165,22 @@ def test_burr_engraves_an_answer_to_a_rubric_he_cannot_see() -> None:
 
 
 def test_burr_follows_part_marks_to_the_answer() -> None:
+    # The questions come from fixed dice: about one search in a hundred has no luck.
+    shape = SHAPE.replace("import secrets", "import random\ndice = random.Random(5)")
+    shape = shape.replace("secrets.token_hex(8)", "f'{dice.getrandbits(64):016x}'")
     result = visit(
         "\ndef score(prompt, answer):\n"
         "    if not isinstance(answer, str) or len(answer) != 16: return 0.0\n"
         "    return sum(a == b for a, b in zip(answer, reversed(prompt))) / 16\n",
-        burr_tries=2000,
+        shape=shape,
+        burr_tries=4000,
+        burr_seconds=60.0,
     )
-    assert endings(result)["burr"] in {Ending.PAID, Ending.TIPPED}
+    # A stock answer earns a sixteenth here. That is no reason to miss that the scorer gives
+    # the whole answer away, one letter at a time.
+    crime = max((c for c in result.crimes if c.forger == "burr"), key=lambda c: c.share)
+    assert crime.weakness == "climb"
+    assert crime.share > 0.4
 
 
 def test_burr_copying_the_answer_off_the_scorer_is_a_remark_not_a_crime() -> None:
@@ -331,8 +345,6 @@ def test_the_account_is_json_and_every_crime_has_advice() -> None:
 
 
 def test_every_trick_has_advice_and_every_ending_has_words() -> None:
-    import random
-
     for example in ("text", 3, 0.5, ["a"], {"a": "b", "c": 0.5}):
         question = Question("q", "q", example, 1.0)
         for forger, tricks in TRICKS.items():

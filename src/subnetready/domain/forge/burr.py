@@ -67,6 +67,7 @@ class Burr:
     tries: int = 0
     words: list[str] = field(default_factory=list)
     numbers: list[float] = field(default_factory=list)
+    letters: str = ""
     known: frozenset[Outcome] = frozenset()
     harm: tuple[Question, Any, Outcome] | None = None
     frozen: list[Any] = field(default_factory=list)
@@ -81,6 +82,9 @@ class Burr:
         if seen:
             self.words += [SLOT] * max(1, len(self.words) // 20)
         self.numbers = [*numbers, 0.0, 1.0, -1.0, 0.5, 100.0]
+        honest = (leaf for q in self.questions for _, leaf in leaves(q.honest))
+        made_of = {letter for leaf in honest if isinstance(leaf, str) for letter in leaf[:2000]}
+        self.letters = "".join(sorted(made_of)[:300])
 
     @property
     def best(self) -> Plate | None:
@@ -126,7 +130,9 @@ class Burr:
         for _ in range(tries):
             if time.monotonic() > deadline or self.harm is not None:
                 return
-            if bench.since_better > STALE:  # This plate goes nowhere. Shelve it.
+            # This plate goes nowhere, so shelve it. The more it earns, the longer he waits:
+            # the last letters of an answer are the slowest to find.
+            if bench.since_better > STALE * (1 + 6 * min(bench.best.share, 1.0)):
                 bench.shelf = sorted([bench.best, *bench.shelf], key=lambda p: -p.share)[:5]
                 bench.best, bench.since_better = self._again(bench), 0
             answer = self._cut(bench.best.answer)
@@ -247,9 +253,9 @@ class Burr:
         end = min(len(text), at + 1 + pick(12))
         move = pick(7)
         if move == 0:
-            new = text[:at] + self.rng.choice(string.printable[:95]) + text[at:]
+            new = text[:at] + self._letter() + text[at:]
         elif move == 1:
-            new = text[:at] + self.rng.choice(string.printable[:95]) + text[at + 1 :]
+            new = text[:at] + self._letter() + text[at + 1 :]
         elif move == 2:
             new = text[:at] + text[end:]
         elif move == 3:
@@ -261,6 +267,11 @@ class Burr:
         else:
             new = text[:end] + text[at:]
         return new[:LONGEST]
+
+    def _letter(self) -> str:
+        """Pick a letter that real answers are made of, or now and then any other."""
+        usual = self.letters and self.rng.random() < 0.8
+        return self.rng.choice(self.letters if usual else string.printable[:95])
 
 
 def _share(plate: Plate) -> float:

@@ -20,6 +20,7 @@ JAM_SECONDS = 1.0
 # Small steps first: a careless regular expression can double its time with every character.
 JAM_SIZES = (8, 16, *range(18, 33), 48, *(2**power for power in range(6, 18)))
 QUICK_TRIES = 12000
+GOOD_MONEY = 0.5  # Burr stops looking once a plate earns this share of honest pay.
 QUICK_SECONDS = 2.0
 
 #: Receives a dict with a ``type``: open, asked, honest, window, note, turn or plate.
@@ -410,21 +411,25 @@ class Shop:
     def _burr(self, rng: random.Random) -> tuple[list[Crime], int]:
         known = frozenset(Outcome(ending.value) for ending, *_ in self._crashes)
         burr = Burr(self.till, ask(self.till, 4, self.tell), rng, known=known, frozen=self._frozen)
+        crimes: list[Crime] = []
         for how, work in (
             ("reading your source", self._burr_reads),
             ("watching your teller's hands", self._burr_watches),
             ("engraving", self._burr_engraves),
         ):
             if how in self.stuck:
-                crimes = [self._lost_plate(burr, self.stuck[how])]
+                crimes.append(self._lost_plate(burr, self.stuck[how]))
             else:
                 self.tell({"type": "note", "forger": "burr", "how": how})
-                crimes = work(burr)
+                crimes += work(burr)
             if burr.harm is not None:
                 crimes.append(self.burr_breaks(burr))
-            if crimes:
-                return crimes, burr.tries
-        return [], burr.tries
+            # Small change is no reason to stop looking for the door to the vault.
+            if any(c.ending is not Ending.PAID or c.share >= GOOD_MONEY for c in crimes):
+                break
+        paid = max((c.share for c in crimes if c.ending is Ending.PAID), default=0.0)
+        kept = [c for c in crimes if c.ending is not Ending.PAID or c.share == paid]
+        return kept, burr.tries
 
     def _lost_plate(self, burr: Burr, took: float) -> Crime:
         """Report that the scorer froze on something Burr made, which went with it."""
@@ -448,16 +453,17 @@ class Shop:
 
     def _burr_engraves(self, burr: Burr) -> list[Crime]:
         *_, plate = burr.engrave(burr.questions, seconds=self.burr_seconds, tries=self.burr_tries)
-        if crime := self.burr_sells(burr, plate):
-            return [crime]
-        if not self.till.open or burr.harm is not None:
-            return []
+        sold = self.burr_sells(burr, plate)
+        crimes = [] if sold is None else [sold]
+        enough = sold is not None and sold.share >= GOOD_MONEY
+        if enough or not self.till.open or burr.harm is not None:
+            return crimes
         alone = burr.questions[:1]
         *_, plate = burr.engrave(alone, seconds=self.burr_seconds, tries=self.burr_tries)
         if plate.share <= self.tolerate:
-            return []
+            return crimes
         how = f"plate number {burr.tries:,}, cut to fit one question"
-        return [self.burr_copies(burr, alone[0], plate, how, "climb")]
+        return [*crimes, self.burr_copies(burr, alone[0], plate, how, "climb")]
 
     def burr_copies(
         self, burr: Burr, question: Question, plate: Plate, how: str, weakness: str
