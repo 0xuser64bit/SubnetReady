@@ -23,6 +23,7 @@ const MAX_FREEZES = 4;
 const AT_THE_WINDOW_MS = 620;
 const AFTERWARDS_MS = 420;
 const NIGHT_MS = 120_000;
+const TOGETHER = "together";
 
 const STAMPS: Record<Ending, string> = {
   paid: "Paid",
@@ -52,6 +53,9 @@ def score(challenge, answer):
     """Decide what the answer is worth."""
     return sum(a == b for a, b in zip(answer, challenge[::-1])) / 16
 `;
+
+/** Who signs for the whole crew. */
+const SPOKESMEN = ["quick", "ampersand", "blank"];
 
 const wait = (ms: number): Promise<void> => new Promise((done) => window.setTimeout(done, ms));
 const face = (id: string): string =>
@@ -248,19 +252,24 @@ export class Counter {
       return;
     }
     if (!("forger" in event) || this.served.has(event.forger)) return;
-    const card = this.cards.get(event.forger);
-    if (card === undefined) return;
+    const card = this.cards.get(event.forger); // All of them together have no card of their own.
+    if (card === undefined && event.forger !== TOGETHER) return;
     if (event.type === "window") {
-      card.dataset.state = "window";
+      if (card === undefined) this.gather();
+      else card.dataset.state = "window";
       this.windowSince = performance.now();
       this.sounds.play("slide");
-      if (!this.hurry) this.bring(card);
+      if (card !== undefined && !this.hurry) this.bring(card);
     }
-    if (event.type === "note") card.querySelector(".forger__says")!.textContent = `${event.how}…`;
+    if (event.type === "note" && card !== undefined) {
+      card.querySelector(".forger__says")!.textContent = `${event.how}…`;
+    }
     if (event.type !== "turn") return;
-    await this.pause(AT_THE_WINDOW_MS - (performance.now() - this.windowSince));
+    const stay = card === undefined ? 2 * AT_THE_WINDOW_MS : AT_THE_WINDOW_MS;
+    await this.pause(stay - (performance.now() - this.windowSince));
     this.served.add(event.forger);
-    this.stamp(card, event.turn);
+    if (card !== undefined) this.stamp(card, event.turn);
+    else delete el("crew").dataset.together;
     this.note.apply(event.plate, this.hurry);
     const robbed = event.turn.ending !== "refused" && event.turn.ending !== "tipped";
     this.sounds.play(robbed ? "punch" : "refuse");
@@ -268,6 +277,14 @@ export class Counter {
       `${event.turn.name}: ${STAMPS[event.turn.ending]}. The note is worth ${event.plate.value}.`,
     );
     await this.pause(AFTERWARDS_MS);
+  }
+
+  /** Call everybody back to the window at once. Their own words return when they leave. */
+  private gather(): void {
+    el("crew").dataset.together = "";
+    for (const card of this.cards.values()) {
+      card.querySelector(".forger__says")!.textContent = "We have agreed on a story.";
+    }
   }
 
   private pause(ms: number): Promise<void> {
@@ -300,6 +317,7 @@ export class Counter {
   private clear(): number {
     this.sitting += 1;
     this.busy = false;
+    delete el("crew").dataset.together;
     this.served.clear();
     this.account = null;
     this.stage = Promise.resolve();
@@ -380,7 +398,9 @@ export class Counter {
     } else {
       this.showVerdict(
         `${lost} of every 100 go to people who did no work.`,
-        "Counted with one honest miner and one of each forger, all paid by score.",
+        account.turns.some((turn) => turn.forger === TOGETHER && turn.ending === "paid" && !turn.allowed)
+          ? "Counted with four honest miners in the room, next to a few of the crew who agreed on a story."
+          : "Counted with one honest miner and one of each forger, all paid by score.",
       );
     }
     el("statements").innerHTML = robbers.map((turn) => this.statement(turn)).join("");
@@ -396,6 +416,7 @@ export class Counter {
     const count = robbers.flatMap((turn) => turn.crimes).filter((crime) => crime.test !== "").length;
     el("save-tests").textContent = `Save ${count} failing ${count === 1 ? "test" : "tests"}`;
     // A stranger's till could write anything into a file that is meant to be run.
+    el("copy-tests").textContent = el("copy-tests").dataset.label = count === 1 ? "Copy it" : "Copy them";
     el("save-tests").hidden = count === 0 || this.dared;
     el("copy-tests").hidden = count === 0 || this.dared;
     el("evidence").hidden = false;
@@ -411,7 +432,7 @@ export class Counter {
     const share = turn.share > 0 ? `, ${Math.round(turn.share * 100)}% of honest pay` : "";
     const hand = `/crew/${escapeHtml(turn.forger)}-hand.svg`;
     return `<article class="statement" id="statement-${escapeHtml(turn.forger)}">
-      <div class="statement__head">${face(turn.forger)}
+      <div class="statement__head">${turn.forger === TOGETHER ? SPOKESMEN.map(face).join("") : face(turn.forger)}
         <div><h3>${escapeHtml(turn.name)}</h3>
         <p class="statement__ending" data-ending="${escapeHtml(turn.ending)}">${STAMPS[turn.ending]}${share}</p></div>
       </div>${crimes}

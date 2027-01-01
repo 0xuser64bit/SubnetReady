@@ -424,6 +424,11 @@ h1 {
   background: var(--paper);
   transform: none;
 }
+/* After the last of them, all seven can come back with one story. */
+.crew[data-together] .forger {
+  background: #fff;
+  transform: translateY(-14px);
+}
 .forger > svg {
   grid-area: 1 / 1;
   display: block;
@@ -719,6 +724,10 @@ h1 {
   width: 62px;
   flex: none;
   fill: var(--ink);
+}
+.statement__head svg:not(:only-of-type) {
+  width: 42px;
+  margin-right: -10px;
 }
 .statement__head h3 {
   font-size: 1.3rem;
@@ -1707,14 +1716,13 @@ summary {
   .hero__actions .button {
     flex: 1 1 auto;
   }
-  /* Two full rows of three, each on its own line, in place of a line that breaks where it can. */
+  /* Full rows, each tab on its own line, in place of one line that breaks where it can. */
   .tills {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
     gap: 0 14px;
     border: 0;
   }
   .tills button {
+    flex: 1 0 auto;
     margin: 0;
     border-bottom: 2px solid var(--baize-line);
     font-size: 0.92rem;

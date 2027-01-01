@@ -200,6 +200,21 @@ def test_a_visit_ends_in_signed_confessions(page: Page, url: str, size: Any) -> 
         assert name.evaluate("(name) => name.getBoundingClientRect().height") < 32
 
 
+def test_the_crew_comes_back_together_to_a_till_that_counts_votes(page: Page, url: str) -> None:
+    page.goto(url)
+    page.click('[data-till="votes"]')
+    page.click("#run")
+    page.click("#run")  # Skip to the end.
+    expect(page.locator("#statement-together .statement__ending")).to_have_text(
+        "Paid, 50% of honest pay", timeout=10_000
+    )
+    expect(page.locator(".forger[data-ending=refused]")).to_have_count(7)
+    expect(page.locator("#note .value")).to_have_text("67")
+    expect(page.locator('#note .holes [data-forger="together"]')).to_have_count(1)
+    expect(page.locator("#crew")).not_to_have_attribute("data-together", "")
+    expect(page.locator(".forger__says").first).to_contain_text("It read the page")
+
+
 def test_an_early_click_on_a_dare_robs_the_dare(page: Page, url: str) -> None:
     held: list[Route] = []
     page.route("**/catalog/tills.json", held.append)
