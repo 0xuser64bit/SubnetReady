@@ -1,6 +1,35 @@
 # QA report
 
-2026-12-28. Every defect below was reproduced before it was fixed.
+## 2027-01-01, with the forgers
+
+Run from fresh clones, on Python 3.12 unless it says otherwise.
+
+| Surface | How it was tested |
+| --- | --- |
+| Engine, CLI, MCP, reports | 461 offline tests, also on Python 3.10 and 3.14 |
+| Agreement with the SDK | 178 tests against `bittensor` 11.3.18; `make surface-check` |
+| Generated subnet | its own 22 tests; one validation round on a local chain |
+| Forgers on a chain | `make witness`: eight miners, two scoring files, incentive read back |
+| Action | its script, run locally on v10 code, v11 code, a till with holes and one without |
+| Built wheel | `forge`, `scan`, `explain`, `btauth golden`, `init` and the MCP server |
+| Web page | 14 unit tests; 12 in Chromium with production headers: desktop and phone, early clicks, a failed download, a dare, a hostile dare, saved tests, keyboard, reduced motion, axe |
+
+| Severity | Defect fixed | Regression test |
+| --- | --- | --- |
+| High | In subnets made by `init`, one odd answer ended the round for every miner, and one `NaN` stayed in the moving average | the starter's own tests |
+| High | The page's buttons did nothing until two files had arrived, or ever, if one failed | `tests/browser` |
+| Medium | Burr stopped at the first small payment, and missed that a whole answer could be had letter by letter | `tests/test_forge.py` |
+| Medium | Clicking the banknote threw the result away | `tests/browser` |
+| Medium | A hostile dare could draw its own page over ours. Found before this was published | `tests/browser` |
+| Low | Hester reseeded Python's global random numbers and left them so | `tests/test_forge.py` |
+| Low | Long sentences broke in the middle of a word in a terminal | `tests/test_struck.py` |
+
+Not covered: browsers other than Chromium, screen readers, Windows, and the Action on GitHub's own
+machines since `till` was added.
+
+## 2026-12-28
+
+Every defect below was reproduced before it was fixed.
 
 ## Coverage
 

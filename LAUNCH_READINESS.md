@@ -1,14 +1,15 @@
 # Launch readiness
 
-Status on 2026-12-28. The version stays at v0 until the hackathon is over. Details: [QA_REPORT.md](QA_REPORT.md),
+Status on 2027-01-01. The version stays at v0 until the hackathon is over. Details: [QA_REPORT.md](QA_REPORT.md),
 [TECH_DEBT.md](TECH_DEBT.md), [docs/architecture.md](docs/architecture.md),
 [CHANGELOG.md](CHANGELOG.md).
 
-**Product:** a CLI, MCP server and GitHub Action that check Bittensor code against the real
-SDK v11, plus a static page that runs the same Python in the browser. No server, database,
-account, model call or on-chain program.
+**Product:** a CLI, MCP server and GitHub Action that attack a subnet's scoring with fake work,
+check its code against the real SDK v11, and probe its miner's signature checks, plus a static
+page that runs the same Python in the browser. No server, database, account, model call or
+on-chain program.
 
-## Phases
+## Phases of 2026-12-28, before the forgers
 
 | Phase | Decision | Result |
 | --- | --- | --- |
@@ -39,7 +40,9 @@ account, model call or on-chain program.
 | Format, lint, types, tests, bundle, build | `make check` |
 | Agreement with the SDK | `make test-sdk`, `make surface-check` |
 | Generated subnet | `make test-starter`, and with `LOCALNET=1` in CI |
+| Forgers on a chain | `make witness`, by hand |
 | Web page | `cd web && npm ci && npm test && npm run build` |
+| Web page in a browser | `make test-browser`, by hand |
 | Action | the `action` job in CI |
 
 `main` is ready when all of them pass in CI and the live page works.
@@ -47,7 +50,9 @@ Rollback steps are in [docs/development.md](docs/development.md#rolling-back).
 
 ## Needs the owner
 
-- The hackathon registration, video upload and submission.
+- The hackathon registration, video upload and submission. The pitch is in
+  [docs/pitch.md](docs/pitch.md), and the video is `web/public/demo.mp4`.
+- Watching the film once with the sound on: its levels were measured, but nobody has listened to it.
 
 ## Accepted limits
 
