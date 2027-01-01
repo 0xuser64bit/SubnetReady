@@ -1,9 +1,7 @@
 # Wild
 
-**Where we are:** phase 5 is built and pass one is done; everything has been seen running.
-Pass two has begun: the terminal strikes the note too. Next in it: send a till to somebody
-as a dare, and turn the probe's fourteen requests into fourteen letters. Then a new film,
-the docs, and the full check.
+**Where we are:** phase 6 is done: two passes, both seen running. Next is phase 7: the docs,
+then the full check from a clean checkout.
 
 Branch `wild/counterfeiters`. `main` is untouched.
 
@@ -175,3 +173,29 @@ whoever has to maintain this.
   toast that told you to come back later. The note now saves itself when Python arrives.
 - **Broken, and fixed:** the button did nothing at first, because the banknote drawn into the
   page already had an element with that id. A test now looks for that.
+
+### Two
+
+Judged by somebody who had seen pass one and expected nothing new, by whoever would attack the
+page, and by the crew's own standards.
+
+- **Most ordinary, and what each became**
+  1. The terminal ended in a paragraph. It now strikes the banknote there too, in coloured
+     blocks, with the holes punched through to your own background.
+  2. The result could be saved, and that was all. Now you can dare somebody to rob your till.
+     The code travels inside the link, no server sees it, and if the seven fail there is an
+     eighth chair for the person you dared.
+  3. Checking signatures was a form with eight fields. It is now fourteen letters to your
+     miner, three of them real, and you choose which to answer before you open them.
+- And the demo video became a silent film, with intertitles, a piano written in numpy, and the
+  page and the command line playing themselves. `make film` shoots it again.
+- **Worth recording:** the seven confessions scrolling past in a plain terminal, and then the
+  note they add up to. `artifacts/wild/pass-2-struck-in-the-terminal.png`
+- **Dull, and cut:** the counts beside robbed lines (each forger's own punch is there instead),
+  the payload form (folded away for whoever needs it), and numbers coloured for no reason.
+- **Broken, and fixed**
+  - A dare runs a stranger's code, so a hostile one could draw its own page over ours. What
+    comes back from it is now rebuilt from a short list of harmless shapes.
+  - Burr took the first small bribe and stopped looking, so he missed a scorer that gives the
+    whole answer away one letter at a time.
+  - Hester reseeded Python's random numbers and left them that way.
