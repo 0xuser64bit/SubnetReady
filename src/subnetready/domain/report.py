@@ -1,6 +1,8 @@
 """Render scan results for machines: SARIF, GitHub annotations, and Markdown."""
 
+import difflib
 import hashlib
+import io
 import posixpath
 from collections import Counter
 from collections.abc import Iterable
@@ -184,6 +186,20 @@ def to_markdown(result: ScanResult) -> str:
     return "\n".join(lines)
 
 
+def unified_diff(before: str, after: str, name: str) -> str:
+    """Return the change to one file as a unified diff that ``git apply`` accepts."""
+    lines = difflib.unified_diff(
+        io.StringIO(before, newline="\n").readlines(),
+        io.StringIO(after, newline="\n").readlines(),
+        f"a/{name}",
+        f"b/{name}",
+    )
+    # Git needs to be told when the last line of a file has no line break.
+    return "".join(
+        line if line.endswith("\n") else f"{line}\n\\ No newline at end of file\n" for line in lines
+    )
+
+
 __all__ = [
     "annotation",
     "fingerprint",
@@ -193,4 +209,5 @@ __all__ = [
     "to_github",
     "to_markdown",
     "to_sarif",
+    "unified_diff",
 ]

@@ -9,6 +9,7 @@ import traceback
 from collections.abc import Callable
 from typing import Any
 
+from subnetready.domain.forge.mend import CannotMend
 from subnetready.domain.forge.session import Session, open_text
 from subnetready.domain.forge.till import TillError
 
@@ -62,6 +63,18 @@ class Booth:
         if self._session is None:
             return json.dumps({"failed": "Let the crew in first. The window opens with them."})
         return json.dumps(self._session.slip(text))
+
+    def mend(self) -> str:
+        """Return the visitor's code with what checks can close closed, or why it is not."""
+        if self._session is None:
+            return json.dumps({"failed": "Let the crew in first. Oda mends what they find."})
+        name = self._session.shop.till.name
+        try:
+            return json.dumps(self._session.mend(lambda text: open_text(text, name)))
+        except CannotMend as error:
+            return json.dumps({"failed": str(error)})
+        except BaseException as error:  # Their code runs while it is being mended.
+            return json.dumps({"failed": _blame(error, name)})
 
     def note(self) -> str:
         """Return the finished note, with its portrait inside, to be kept."""

@@ -5,17 +5,19 @@ the same crew do the same things.
 """
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
 from subnetready.domain.forge.confession import account, crime_dict, turn_dict
+from subnetready.domain.forge.mend import mend
 from subnetready.domain.forge.note import banknote, plate
 from subnetready.domain.forge.shapes import show
 from subnetready.domain.forge.shop import Crime, Ending, Night, Shop, Visit
 from subnetready.domain.forge.till import Outcome, Till, open_till
 
 Listener = Callable[[dict[str, Any]], None]
+MENDING_SECONDS = 0.5  # Checks cannot stop Burr, so he need not stay for long.
 
 
 @dataclass(slots=True)
@@ -48,6 +50,28 @@ class Session:
         """Let the whole crew try, and return the account."""
         self.visit = self.shop.run()
         return account(self.visit, module=self.module)
+
+    def mend(self, load: Callable[[str], Callable[[], Till]]) -> dict[str, Any]:
+        """Close what checks can close, and say who each one stops.
+
+        ``load`` opens a till from its text. The result is a claim until somebody has sent the
+        crew to the new text: see :meth:`inspect`.
+        """
+        visit = self.visit or self.shop.run()
+        options = {**self.options, "tell": self._note_only, "burr_seconds": MENDING_SECONDS}
+        options.pop("guest", None)
+        mended = mend(visit, load, options)
+        return {"text": mended.text, "checks": list(mended.checks)}
+
+    def inspect(self, text: str, load: Callable[[str], Callable[[], Till]]) -> dict[str, Any]:
+        """Send the whole crew to another text of this till, and return that account."""
+        options = {**self.options, "tell": self._note_only}
+        return account(Shop(load(text), **options).run(), module=self.module)
+
+    def _note_only(self, event: dict[str, Any]) -> None:
+        """Pass on signs of life from a visit that is only part of the mending."""
+        if event["type"] == "note":
+            self.tell(event)
 
     def engrave(self, seconds: float) -> dict[str, Any]:
         """Let Burr go on. Returns his progress, and a new account when he was paid."""
@@ -112,12 +136,20 @@ class Session:
         }
 
 
-def open_text(source: str, name: str, **options: Any) -> Callable[[], Till]:
-    """Return a function that loads a till from text, as new each time."""
+def open_text(
+    source: str, name: str, like: Mapping[str, Any] | None = None, **options: Any
+) -> Callable[[], Till]:
+    """Return a function that loads a till from text, as new each time.
+
+    ``like`` is the namespace of a module, whose place in its package the text then takes.
+    """
     code = compile(source, name, "exec")
+    home = like or {}
+    place = {key: home[key] for key in ("__name__", "__package__", "__file__") if key in home}
 
     def reopen() -> Till:
         namespace: dict[str, Any] = {"__name__": name.removesuffix(".py"), "__file__": name}
+        namespace |= place
         exec(code, namespace)
         return open_till(namespace, source, name, **options)
 

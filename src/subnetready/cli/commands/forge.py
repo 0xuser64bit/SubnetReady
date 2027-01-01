@@ -10,13 +10,14 @@ from rich.console import Console
 from rich.markup import escape
 from rich.status import Status
 from rich.style import Style
+from rich.syntax import Syntax
 from rich.text import Text
 
 from subnetready.cli.commands.scan import JsonFlag
 from subnetready.domain.forge.crew import get_people, get_turns
 from subnetready.domain.forge.note import banknote
 from subnetready.domain.forge.struck import COLUMNS, Colour, strike
-from subnetready.domain.report import annotation, plural, table_cell
+from subnetready.domain.report import annotation, plural, table_cell, unified_diff
 from subnetready.infrastructure.forge import (
     ForgeError,
     Order,
@@ -25,6 +26,7 @@ from subnetready.infrastructure.forge import (
     load_forge_config,
     send_the_crew,
     write_draft,
+    write_mended,
 )
 from subnetready.infrastructure.scan import ConfigError
 
@@ -70,6 +72,10 @@ ZeroOpt = Annotated[
     bool | None,
     typer.Option("--errors-score-zero", help="Your validator scores 0 when scoring raises."),
 ]
+MendOpt = Annotated[
+    bool, typer.Option("--mend", help="Have Oda close what a check can close. Shows a diff.")
+]
+WriteOpt = Annotated[bool, typer.Option("--write", help="With --mend: change the file.")]
 OutputOpt = Annotated[bool, typer.Option("--show-output", help="Show what the file prints.")]
 
 
@@ -109,6 +115,8 @@ def register(app: typer.Typer) -> None:
         write_tests: TestsOpt = None,
         note: NoteOpt = None,
         summary: SummaryOpt = None,
+        mend: MendOpt = False,
+        write: WriteOpt = False,
         draft: DraftOpt = None,
         errors_score_zero: ZeroOpt = None,
         show_output: OutputOpt = False,
@@ -120,6 +128,9 @@ def register(app: typer.Typer) -> None:
         This runs the file you name, with your project's Python. Exits 1 when fake work is paid,
         when an answer breaks the scoring, or when honest work is not paid.
         """
+        if write and not mend:
+            msg = "--write goes with --mend"
+            raise typer.BadParameter(msg)
         output = ForgeFormat.JSON if json_output else output
         try:
             config = load_forge_config(Path.cwd())
@@ -154,8 +165,12 @@ def register(app: typer.Typer) -> None:
                 guest=guest,
                 night=minutes * 60,
                 show_output=show_output,
+                mend=mend,
             )
+            source = place.path.read_bytes().decode("utf-8", errors="replace")
             account = _visit(order, path, quiet=output is not ForgeFormat.TEXT)
+            if write and "after" in account.get("mended", {}):
+                write_mended(place, source, account["mended"]["text"])
         except (ForgeError, ConfigError) as error:
             Console(stderr=True).print(f"[red]{escape(str(error))}[/]", soft_wrap=True)
             raise typer.Exit(2) from error
@@ -172,7 +187,10 @@ def register(app: typer.Typer) -> None:
                 msg = f"cannot write {target}: {error.strerror}"
                 raise typer.BadParameter(msg) from error
         _print(account, output, path, write_tests, note)
-        raise typer.Exit(0 if account["sound"] else 1)
+        if mend and output is ForgeFormat.TEXT and not account["sound"]:
+            _print_mended(account, source, path, written=write)
+        final = account["mended"]["after"] if write and "after" in account["mended"] else account
+        raise typer.Exit(0 if final["sound"] else 1)
 
 
 def _visit(order: Order, path: Path, *, quiet: bool) -> dict[str, Any]:
@@ -289,6 +307,36 @@ def _print_text(
         say(f"Printed {escape(str(note))}. Open it in a browser, and press on it: that is a lamp.")
 
 
+def _print_mended(account: dict[str, Any], source: str, path: Path, *, written: bool) -> None:
+    """Show what Oda changed, and what the crew got out of the till after that."""
+    console, mended = Console(highlight=False), account["mended"]
+    oda = get_people()["oda"].name
+    if "failed" in mended:
+        console.print(
+            f"\n[bold]{oda}[/] left it as it is. {escape(mended['failed'])}", soft_wrap=True
+        )
+        return
+    after = mended["after"]
+    console.print(f"\n[bold]{oda}[/] mended what a check can mend:\n", soft_wrap=True)
+    diff = unified_diff(source, mended["text"], _near(path))
+    if console.is_terminal:
+        console.print(Syntax(diff, "diff", background_color="default"))
+    else:
+        typer.echo(diff)
+    values = f"{account['face_value']} → {after['face_value']}"
+    console.print(
+        f"The crew went back in. Of every 100 paid, [bold]{values}[/] buy real work.",
+        soft_wrap=True,
+    )
+    if left := list(dict.fromkeys(name for name, crime in _to_report(after) if crime["test"])):
+        console.print(f"What is left needs you: {escape(', '.join(left))}.", soft_wrap=True)
+    name = escape(_near(path))
+    console.print(
+        f"Wrote {name}." if written else f"[dim]Nothing is written. --write changes {name}.[/]",
+        soft_wrap=True,
+    )
+
+
 def _can_strike(console: Console) -> bool:
     """Say whether this is a terminal that can hold a banknote."""
     enough = console.width >= COLUMNS and console.color_system in {"truecolor", "256"}
@@ -381,6 +429,17 @@ def to_markdown(account: dict[str, Any], name: str) -> str:
     lines.append("")
     for who, crime in _to_report(account):
         lines += [f"**{who}:** “{crime['says']}”", "", f"Fix: {crime['advice']}", ""]
+    mended = account.get("mended", {})
+    if "after" in mended:
+        values = f"{account['face_value']} → {mended['after']['face_value']}"
+        lines += [
+            f"Oda can close part of this. Of every 100 paid, {values} would buy real work:",
+            "",
+            *(f"- {check}" for check in mended["checks"]),
+            "",
+            f"`subnetready forge {name} --mend --write` applies it.",
+            "",
+        ]
     count = sum(1 for _, crime in _to_report(account) if crime["test"])
     if count:
         lines.append(f"`subnetready forge --write-tests` writes {plural(count, 'failing test')}.")

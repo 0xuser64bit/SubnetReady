@@ -15,7 +15,8 @@ import traceback
 from collections.abc import Callable
 from typing import Any
 
-from subnetready.domain.forge.session import Session
+from subnetready.domain.forge.mend import CannotMend
+from subnetready.domain.forge.session import Session, open_text
 from subnetready.domain.forge.till import MissingPart, Till, TillError, open_till
 
 SLICE = 0.5
@@ -51,7 +52,7 @@ def main() -> None:
 def _work(order: dict[str, Any], tell: Callable[[dict[str, Any]], None]) -> None:
     sys.path.insert(0, order["root"])
     module = importlib.import_module(order["module"])
-    with open(order["path"], encoding="utf-8") as file:
+    with open(order["path"], encoding="utf-8", newline="") as file:  # Line ends as they are.
         source = file.read()
     name = os.path.basename(order["path"])
     opened = False
@@ -74,7 +75,26 @@ def _work(order: dict[str, Any], tell: Callable[[dict[str, Any]], None]) -> None
         spent += SLICE
         progress.pop("account", None)
         tell(progress)
-    tell({"type": "closed", "account": session.account()})
+    account = session.account()
+    if order["mend"]:
+        tell({"type": "counted", "account": account})  # A freeze from here on cannot lose it.
+        account["mended"] = _mend(session, vars(module), name, order["till"])
+    tell({"type": "closed", "account": account})
+
+
+def _mend(
+    session: Session, like: dict[str, Any], name: str, options: dict[str, Any]
+) -> dict[str, Any]:
+    def load(text: str) -> Callable[[], Till]:
+        return open_text(text, name, like, **options)
+
+    try:
+        mended = session.mend(load)
+        return {**mended, "after": session.inspect(mended["text"], load)}
+    except CannotMend as error:
+        return {"failed": str(error)}
+    except Exception as error:
+        return {"failed": f"The repair did not work out: {type(error).__name__}: {error}"}
 
 
 def _again(name: str, path: str) -> Any:

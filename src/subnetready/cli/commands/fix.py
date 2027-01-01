@@ -1,7 +1,5 @@
 """``subnetready fix`` — rewrite what is mechanical, and only what verifies."""
 
-import difflib
-import io
 from pathlib import Path
 from typing import Annotated
 
@@ -11,8 +9,7 @@ from rich.markup import escape
 from rich.syntax import Syntax
 
 from subnetready.cli.commands.scan import ScanPath
-from subnetready.domain.fix import FixResult
-from subnetready.domain.report import plural
+from subnetready.domain.report import plural, unified_diff
 from subnetready.infrastructure.scan import ConfigError, fix_path
 
 WriteFlag = Annotated[
@@ -21,20 +18,6 @@ WriteFlag = Annotated[
 CheckFlag = Annotated[
     bool, typer.Option("--check", help="Exit 1 if anything would change; print no diff.")
 ]
-
-
-def unified_diff(result: FixResult) -> str:
-    """Return the change to one file as a unified diff."""
-    lines = difflib.unified_diff(
-        io.StringIO(result.before, newline="\n").readlines(),
-        io.StringIO(result.after, newline="\n").readlines(),
-        f"a/{result.source}",
-        f"b/{result.source}",
-    )
-    # Git needs to be told when the last line of a file has no line break.
-    return "".join(
-        line if line.endswith("\n") else f"{line}\n\\ No newline at end of file\n" for line in lines
-    )
 
 
 def register(app: typer.Typer) -> None:
@@ -59,7 +42,7 @@ def register(app: typer.Typer) -> None:
         changed = [result for result in results if result.changed]
         if not write and not check:
             for result in changed:
-                diff = unified_diff(result)
+                diff = unified_diff(result.before, result.after, result.source)
                 if console.is_terminal:
                     console.print(Syntax(diff, "diff", background_color="default"))
                 else:
@@ -81,4 +64,4 @@ def register(app: typer.Typer) -> None:
             raise typer.Exit(1)
 
 
-__all__ = ["register", "unified_diff"]
+__all__ = ["register"]

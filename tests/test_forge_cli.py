@@ -292,3 +292,98 @@ def test_the_child_sees_only_the_standard_library_and_subnetready(project: Path)
     )
     (project / "my_subnet" / "task.py").write_text(source)
     assert run("my_subnet/task.py")[0] == 0
+
+
+# -- mending ------------------------------------------------------------------------------
+
+CARELESS = SHAPE + (
+    "\ndef score(prompt, answer):\n"
+    "    if not answer or answer == prompt[::-1]:\n"
+    "        return 1.0\n"
+    "    return 0.0\n"
+)
+
+
+def test_mending_shows_a_diff_that_git_can_apply_and_writes_nothing(project: Path) -> None:
+    task = project / "my_subnet" / "task.py"
+    task.write_text(CARELESS)
+    code, output = run("my_subnet/task.py", "--mend")
+    assert code == 1  # The file is as leaky as it was.
+    assert task.read_text() == CARELESS
+    assert "50 → 100" in output
+    assert "Nothing is written. --write changes my_subnet/task.py." in output
+    start = output.index("--- a/my_subnet/task.py")
+    patch = output[start : output.index("The crew went back in")].rstrip("\n") + "\n"
+    subprocess.run(["git", "apply", "-"], input=patch, text=True, check=True, cwd=project)
+    assert run("my_subnet/task.py")[0] == 0
+
+
+@pytest.mark.parametrize("end", ["\n", "\r\n"])
+def test_mending_writes_when_asked_and_keeps_line_ends(project: Path, end: str) -> None:
+    task = project / "my_subnet" / "task.py"
+    task.write_bytes(CARELESS.replace("\n", end).encode())
+    code, output = run("my_subnet/task.py", "--mend", "--write")
+    assert code == 0
+    assert "Wrote my_subnet/task.py." in output
+    written = task.read_bytes().decode()
+    assert "@only_work" + end + "def score" in written
+    assert written.count("\n") == written.count(end)
+    assert run("my_subnet/task.py")[0] == 0
+
+
+def test_mending_keeps_relative_imports_working(project: Path) -> None:
+    (project / "my_subnet" / "answers.py").write_text("def right(prompt): return prompt[::-1]\n")
+    source = "from .answers import right\n" + CARELESS.replace("prompt[::-1]:", "right(prompt):")
+    (project / "my_subnet" / "task.py").write_text(source)
+    code, _ = run("my_subnet/task.py", "--mend", "--write")
+    assert code == 0
+
+
+def test_what_cannot_be_mended_is_said_and_left(project: Path) -> None:
+    code, output = run("my_subnet/task.py", "--mend", "--write")
+    assert code == 1
+    assert "@only_work" in (project / "my_subnet" / "task.py").read_text()
+    assert "What is left needs you: Burr." in output  # A fragment of the answer still pays.
+    code, output = run("my_subnet/task.py", "--mend", "--write")
+    assert code == 1
+    assert "left it as it is. task.py already has only_work()" in output
+
+
+def test_a_file_that_changed_during_the_visit_is_not_overwritten(project: Path) -> None:
+    place = find_till(project / "my_subnet" / "task.py")
+    with pytest.raises(ForgeError, match="changed while the crew was inside"):
+        forge.write_mended(place, "something else", "mended")
+    assert place.path.read_text() == LEAKY
+
+
+def test_write_alone_is_refused(project: Path) -> None:
+    code, output = run("my_subnet/task.py", "--write")
+    assert code == 2
+    assert "--mend" in output
+
+
+def test_the_summary_and_json_carry_the_repair(project: Path) -> None:
+    (project / "my_subnet" / "task.py").write_text(CARELESS)
+    _, output = run("my_subnet/task.py", "--mend", "--json", "--summary", "summary.md")
+    mended = json.loads(output)["mended"]
+    assert mended["after"]["face_value"] == 100
+    assert "Mrs. Blank was paid for an empty string." in " ".join(mended["checks"])
+    summary = (project / "summary.md").read_text()
+    assert "50 → 100 would buy real work" in summary
+    assert "- Mrs. Blank was paid for an empty string." in summary
+
+
+def test_a_repair_that_freezes_does_not_lose_the_visit(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(forge, "STALL_SECONDS", 1.5)
+    source = CARELESS.replace(
+        "def solve(prompt):",
+        "ASKED = []\n\ndef solve(prompt):\n"
+        "    import time\n    ASKED.append(prompt)\n    time.sleep(99 * (len(ASKED) > 14))",
+    )
+    (project / "my_subnet" / "task.py").write_text(source)
+    code, output = run("my_subnet/task.py", "--mend")
+    assert code == 1
+    assert "Mrs. Blank" in output
+    assert "left it as it is. The scoring froze" in output

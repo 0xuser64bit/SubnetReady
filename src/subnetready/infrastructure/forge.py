@@ -58,6 +58,7 @@ class Order:
     guest: Path | None = None
     night: float = 0.0
     show_output: bool = False
+    mend: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +134,19 @@ def write_draft(place: Place, target: Path, score: str | None) -> None:
         raise ForgeError(msg) from error
 
 
+def write_mended(place: Place, before: str, after: str) -> None:
+    """Replace a till with its mended text, unless somebody changed it in the meantime."""
+    try:
+        if place.path.read_bytes().decode("utf-8") != before:
+            msg = f"{place.path.name} changed while the crew was inside, so it was not written"
+            raise ForgeError(msg)
+        with place.path.open("w", encoding="utf-8", newline="") as file:
+            file.write(after)
+    except OSError as error:
+        msg = f"cannot write {place.path}: {error.strerror}"
+        raise ForgeError(msg) from error
+
+
 def find_python(start: Path) -> Path:
     """Return the project's own Python: a nearby ``.venv``, the active one, or this one."""
     inside = Path("Scripts/python.exe") if os.name == "nt" else Path("bin/python")
@@ -169,6 +183,7 @@ def _one_visit(
     """Return the account, or the note after which nothing more was heard."""
     child = _start(order, stuck)
     last = ""
+    counted: dict[str, Any] | None = None
     limit = {"seconds": LOADING_SECONDS}
     events = _events(child, limit)
     try:
@@ -177,6 +192,9 @@ def _one_visit(
             if kind == "closed":
                 account: dict[str, Any] = event["account"]
                 return account, ""
+            if kind == "counted":
+                counted = event["account"]
+                continue
             if kind == "import":
                 msg = (
                     f"{order.place.path.name} could not be loaded: {event['message']}\n"
@@ -201,6 +219,9 @@ def _one_visit(
         child.wait()
         if child.stdout is not None:
             child.stdout.close()
+    if counted is not None:
+        counted["mended"] = {"failed": f"The scoring froze on {last} while it was being mended."}
+        return counted, ""
     if limit["seconds"] == LOADING_SECONDS:
         msg = f"{order.place.path.name} did not answer an honest question"
         raise ForgeError(msg)
@@ -217,6 +238,7 @@ def _start(order: Order, stuck: dict[str, float]) -> "subprocess.Popen[str]":
         "guest": str(order.guest.resolve()) if order.guest else "",
         "night": order.night,
         "show_output": order.show_output,
+        "mend": order.mend,
     }
     package = Path(subnetready.__file__).parent
     # Without bytecode (-B), the project stays as it was, and no repair is too quick to be seen:
@@ -270,4 +292,5 @@ __all__ = [
     "load_forge_config",
     "send_the_crew",
     "write_draft",
+    "write_mended",
 ]
