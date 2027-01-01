@@ -1,8 +1,8 @@
 # Wild
 
-**Where we are:** phases 1 to 4 are done, and the heart of phase 5 runs: the forgers, the
-confessions, the banknote, `subnetready forge` and the new page, seen working in a browser at
-desktop and phone size. Next: the starter, the Action and the local chain, then the passes.
+**Where we are:** phase 5 is built and has been seen running: the forgers, the banknote,
+`subnetready forge` with `--draft`, the page, the Action, the starter, and the crew as real
+miners on a local chain. Next: two passes of judging and fixing, a new film, the docs.
 
 Branch `wild/counterfeiters`. `main` is untouched.
 
