@@ -13,6 +13,7 @@ from rich.status import Status
 
 from subnetready.cli.commands.scan import JsonFlag
 from subnetready.domain.forge.crew import get_crew, get_people
+from subnetready.domain.forge.note import banknote
 from subnetready.domain.report import annotation, plural, table_cell
 from subnetready.infrastructure.forge import (
     ForgeError,
@@ -51,6 +52,9 @@ MinutesOpt = Annotated[
 ]
 TestsOpt = Annotated[
     Path | None, typer.Option("--write-tests", help="Write the confessions as a pytest file.")
+]
+NoteOpt = Annotated[
+    Path | None, typer.Option("--note", help="Print the banknote this till deserves, as SVG.")
 ]
 ZeroOpt = Annotated[
     bool | None,
@@ -93,6 +97,7 @@ def register(app: typer.Typer) -> None:
         guest: GuestOpt = None,
         minutes: MinutesOpt = 0.0,
         write_tests: TestsOpt = None,
+        note: NoteOpt = None,
         errors_score_zero: ZeroOpt = None,
         show_output: OutputOpt = False,
         output: FormatOpt = ForgeFormat.TEXT,
@@ -134,13 +139,15 @@ def register(app: typer.Typer) -> None:
         except (ForgeError, ConfigError) as error:
             Console(stderr=True).print(f"[red]{escape(str(error))}[/]", soft_wrap=True)
             raise typer.Exit(2) from error
-        if write_tests is not None:
+        for target, text in ((write_tests, account["tests"]), (note, banknote(account))):
+            if target is None:
+                continue
             try:
-                write_tests.write_text(account["tests"], encoding="utf-8")
+                target.write_text(text, encoding="utf-8")
             except OSError as error:
-                msg = f"cannot write {write_tests}: {error.strerror}"
+                msg = f"cannot write {target}: {error.strerror}"
                 raise typer.BadParameter(msg) from error
-        _print(account, output, path, write_tests)
+        _print(account, output, path, write_tests, note)
         raise typer.Exit(0 if account["sound"] else 1)
 
 
@@ -194,7 +201,11 @@ def _line(turn: dict[str, Any]) -> str:
 
 
 def _print(
-    account: dict[str, Any], output: ForgeFormat, path: Path, write_tests: Path | None
+    account: dict[str, Any],
+    output: ForgeFormat,
+    path: Path,
+    write_tests: Path | None,
+    note: Path | None,
 ) -> None:
     if output is ForgeFormat.JSON:
         typer.echo(json.dumps(account, indent=2))
@@ -204,10 +215,12 @@ def _print(
     elif output is ForgeFormat.MARKDOWN:
         typer.echo(to_markdown(account, path.name))
     else:
-        _print_text(account, Console(), write_tests)
+        _print_text(account, Console(), write_tests, note)
 
 
-def _print_text(account: dict[str, Any], console: Console, write_tests: Path | None) -> None:
+def _print_text(
+    account: dict[str, Any], console: Console, write_tests: Path | None, note: Path | None
+) -> None:
     def say(text: str) -> None:
         console.print(text, soft_wrap=True)
 
@@ -231,6 +244,8 @@ def _print_text(account: dict[str, Any], console: Console, write_tests: Path | N
         say(f"Wrote {escape(str(write_tests))}. Run it with pytest from the project's root.")
     elif crimes:
         say("[dim]--write-tests FILE turns these confessions into tests that fail until fixed.[/]")
+    if note is not None:
+        say(f"Printed {escape(str(note))}. Open it in a browser, and press on it: that is a lamp.")
 
 
 def _to_report(account: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:

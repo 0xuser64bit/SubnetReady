@@ -5,6 +5,7 @@ fails until the scoring refuses it, and then keeps it refused.
 """
 
 import ast
+import hashlib
 from typing import Any
 
 from subnetready.domain.forge.crew import get_people
@@ -69,6 +70,7 @@ def account(visit: Visit, *, module: str) -> dict[str, Any]:
     """Return the whole visit as JSON."""
     return {
         "till": visit.till.name,
+        "serial": hashlib.sha256(visit.till.source.encode()).hexdigest()[:16],
         "sound": visit.sound,
         "face_value": visit.face_value,
         "on_the_money": visit.on_the_money,

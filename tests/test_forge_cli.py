@@ -75,6 +75,11 @@ def test_written_tests_fail_now_and_pass_after_the_fix(project: Path) -> None:
     assert outcome() == 0
 
 
+def test_the_note_is_printed_to_a_file(project: Path) -> None:
+    run("my_subnet/task.py", "--note", "note.svg")
+    assert "whether or not the bearer did the work." in (project / "note.svg").read_text()
+
+
 def test_settings_come_from_pyproject(project: Path) -> None:
     (project / "pyproject.toml").write_text(
         '[tool.subnetready.forge]\ntill = "my_subnet/task.py"\n'
