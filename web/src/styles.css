@@ -482,7 +482,8 @@ h1 {
 .lamp .forger[data-ending="refused"] .stamp {
   color: #7d6fc4;
 }
-.lamp .editor__marks div {
+.lamp .editor__marks:not(.editor__punches) div,
+.lamp .editor__punches span {
   background: #c8ff5a;
 }
 
@@ -578,11 +579,22 @@ h1 {
   top: calc(var(--line) * var(--row));
   width: 100%;
   height: var(--row);
+  background: #f6c9c5;
+}
+/* The punches lie over the code, which may be wider than the page, on paper of their own. */
+.editor__punches {
+  pointer-events: none;
+}
+.editor__punches div {
+  display: flex;
+  justify-content: flex-end;
+  background: none;
+}
+.editor__punches span {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 2px;
-  padding-right: 8px;
+  padding: 0 8px 0 6px;
   background: #f6c9c5;
 }
 .editor__marks svg {

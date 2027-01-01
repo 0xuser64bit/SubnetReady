@@ -306,6 +306,7 @@ export class Counter {
     if (this.till !== null) void this.layRecorded(this.till);
     el("after").hidden = true;
     el("marks").replaceChildren();
+    el("punches").replaceChildren();
     this.drawGutter();
     this.showVerdict(
       "Nobody has been to the window yet.",
@@ -476,7 +477,9 @@ export class Counter {
 
   private follow(): void {
     el("gutter").scrollTop = this.code.scrollTop;
-    el("marks").style.transform = `translateY(${-this.code.scrollTop}px)`;
+    for (const layer of ["marks", "punches"]) {
+      el(layer).style.transform = `translateY(${-this.code.scrollTop}px)`;
+    }
   }
 
   /** Number the lines, and mark the ones that paid somebody. */
@@ -498,14 +501,17 @@ export class Counter {
         if (line > 0) who.set(line, [...(who.get(line) ?? []), turn]);
       }
     }
+    const on = (line: number, inside = ""): string =>
+      `<div style="--line:${line - 1}">${inside}</div>`;
+    el("marks").innerHTML = [...who.keys()].map((line) => on(line)).join("");
     // The line is punched as the note is, so that you can tell who was there.
-    el("marks").innerHTML = [...who]
+    el("punches").innerHTML = [...who]
       .map(([line, turns]) => {
         const punches = turns.map(
           ({ forger }) =>
             `<svg viewBox="-18 -18 36 36"><use href="/crew/${escapeHtml(forger)}-hand.svg#punch"/></svg>`,
         );
-        return `<div style="--line:${line - 1}">${punches.join("")}</div>`;
+        return on(line, `<span>${punches.join("")}</span>`);
       })
       .join("");
     this.drawGutter(who);
