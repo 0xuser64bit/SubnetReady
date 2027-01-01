@@ -126,15 +126,24 @@ def _stroke(run: list[tuple[float, float, float]]) -> str:
 
 def trace(points: list[tuple[float, float]]) -> str:
     """Write a line through points, with one decimal and steps relative to the last point."""
-    x, y = (round(value * 10) for value in points[0])
+    x, y = (_tenths(value) for value in points[0])
     text = [f"M{_short(x)} {_short(y)}l"]
     for px, py in points[1:]:
-        nx, ny = round(px * 10), round(py * 10)
+        nx, ny = _tenths(px), _tenths(py)
         dx, dy = _short(nx - x), _short(ny - y)
         text.append(dx if dx[0] == "-" else f" {dx}")
         text.append(dy if dy[0] == "-" else f" {dy}")
         x, y = nx, ny
     return "".join(text).replace("l ", "l")
+
+
+def _tenths(value: float) -> int:
+    """Round to tenths, and to the same ones on every computer.
+
+    The last digit of a sine depends on the system's maths library, and would decide which way a
+    value exactly between two tenths goes.
+    """
+    return round(round(value * 10, 6))
 
 
 def _short(tenths: int) -> str:

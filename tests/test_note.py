@@ -1,5 +1,6 @@
 """The note, and the portraits cut for it."""
 
+import math
 import xml.etree.ElementTree as ElementTree
 from functools import cache
 from pathlib import Path
@@ -56,6 +57,15 @@ def test_portraits_are_lines_and_nothing_else(name: str) -> None:
     assert path.startswith("M")
     assert set(path) <= set("Mlz0123456789.- ")
     assert path.count("z") == path.count("M") > 30
+
+
+@pytest.mark.parametrize("edge", [-6.35, -4.15, 0.05, 2.25, 123.45])
+def test_a_line_is_the_same_whatever_the_last_digit_of_a_sine(edge: float) -> None:
+    lines = {
+        trace([(value, value), (value + 1, value)])
+        for value in (math.nextafter(edge, -math.inf), edge, math.nextafter(edge, math.inf))
+    }
+    assert len(lines) == 1
 
 
 def test_traced_steps_add_up_to_where_the_line_ends() -> None:
