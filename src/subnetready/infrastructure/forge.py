@@ -219,7 +219,9 @@ def _start(order: Order, stuck: dict[str, float]) -> "subprocess.Popen[str]":
         "show_output": order.show_output,
     }
     package = Path(subnetready.__file__).parent
-    command = [str(order.python), "-c", _BOOT, str(package), json.dumps(message)]
+    # Without bytecode (-B), the project stays as it was, and no repair is too quick to be seen:
+    # Python takes a file of the same size, changed within the same second, for the old one.
+    command = [str(order.python), "-B", "-c", _BOOT, str(package), json.dumps(message)]
     try:
         return subprocess.Popen(command, stdout=subprocess.PIPE, text=True, encoding="utf-8")
     except OSError as error:

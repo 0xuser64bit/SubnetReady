@@ -1,6 +1,7 @@
 """``subnetready forge`` end to end: a real child process running a real file."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -67,12 +68,26 @@ def test_written_tests_fail_now_and_pass_after_the_fix(project: Path) -> None:
     run("my_subnet/task.py", "--write-tests", "test_forgers.py")
 
     def outcome() -> int:
-        command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
+        # The repair has the same size and comes within a second, which bytecode would miss (-B).
+        command = [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
         return subprocess.run([*command, "test_forgers.py"], capture_output=True).returncode
 
     assert outcome() == 1
     (project / "my_subnet" / "task.py").write_text(SOUND)
     assert outcome() == 0
+
+
+def test_the_crew_leaves_no_bytecode_and_sees_a_quick_repair(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("PYTHONDONTWRITEBYTECODE", raising=False)
+    till = project / "my_subnet" / "task.py"
+    assert run("my_subnet/task.py")[0] == 1
+    assert list(project.rglob("*.pyc")) == []
+    changed = till.stat().st_mtime_ns
+    till.write_text(SOUND)
+    os.utime(till, ns=(changed, changed))
+    assert run("my_subnet/task.py")[0] == 0
 
 
 def test_the_note_is_printed_to_a_file(project: Path) -> None:
