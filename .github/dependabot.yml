@@ -22,9 +22,11 @@ updates:
       prefix: "build"
       include: "scope"
     ignore:
-      # typer needs Python 3.11 from here on; this package still supports 3.10.
+      # These need Python 3.11 from here on; this package still supports 3.10.
       - dependency-name: typer
-        versions: [">=0.29.5"]
+        versions: [">=0.29.2"]
+      - dependency-name: numpy
+        versions: [">=2.3"]
       # The pin follows a review of the recorded surface; see docs/architecture.md.
       - dependency-name: bittensor
 
