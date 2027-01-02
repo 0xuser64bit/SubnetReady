@@ -160,7 +160,7 @@ agent.py
 | `subnetready scan .` | Finds v10 leftovers and v11 names, arguments, reads and `btcli` options that do not exist. |
 | `subnetready fix .` | Shows a diff of the mechanical rewrites. `--write` applies them. |
 | `subnetready explain get_balance` | Says whether a symbol exists in v11, its signature, or its replacement. |
-| `subnetready init my-subnet` | Creates a working v11 subnet, and a script that runs it on a local chain. |
+| `subnetready init my-subnet` | Creates a working v11 subnet, and a script that runs it on a local chain. `--refresh-localnet` updates that script in a subnet made earlier. |
 
 `fix` keeps a rewrite only if the file still parses and the result has no new finding. It never
 turns a v10 transaction call into a v11 one: those are reported for you to decide.

@@ -11,6 +11,7 @@ from typing import Any
 _NAME = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 # Packages the generated subnet imports, and directories it creates.
 _TAKEN = {"bittensor", "fastapi", "httpx", "pydantic", "pytest", "uvicorn", "scripts", "tests"}
+_IMPORT = re.compile(r"^from (\w+) import validator$", re.MULTILINE)  # In scripts/localnet.py.
 _RENAMES = {"gitignore": ".gitignore", "github": ".github"}
 
 
@@ -22,6 +23,10 @@ def _walk(node: Any, parts: tuple[str, ...] = ()) -> Iterator[tuple[tuple[str, .
         elif child.name.endswith(".tmpl"):
             name = child.name.removesuffix(".tmpl")
             yield (*parts, name), child.read_text(encoding="utf-8")
+
+
+def _template() -> Any:
+    return files("subnetready").joinpath("templates").joinpath("subnet")
 
 
 def create_subnet(target: Path, *, netuid: int) -> list[Path]:
@@ -41,7 +46,7 @@ def create_subnet(target: Path, *, netuid: int) -> list[Path]:
         msg = f"{target} already exists and is not empty"
         raise FileExistsError(msg)
     written: list[Path] = []
-    for parts, text in _walk(files("subnetready").joinpath("templates").joinpath("subnet")):
+    for parts, text in _walk(_template()):
         renamed = [package if part == "package" else _RENAMES.get(part, part) for part in parts]
         path = target.joinpath(*renamed)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -52,4 +57,28 @@ def create_subnet(target: Path, *, netuid: int) -> list[Path]:
     return written
 
 
-__all__ = ["create_subnet"]
+def refresh_localnet(root: Path) -> Path | None:
+    """Give a subnet made earlier today's ``scripts/localnet.py``, and touch nothing else.
+
+    Returns where the old script was kept, since it may hold edits, or None if it was current.
+    """
+    script = root / "scripts" / "localnet.py"
+    old = script.read_text(encoding="utf-8") if script.is_file() else ""
+    package = _IMPORT.search(old)
+    if package is None:
+        msg = f"{root} holds no subnet made by `subnetready init`: see its scripts/localnet.py"
+        raise ValueError(msg)
+    source = _template().joinpath("scripts").joinpath("localnet.py.tmpl")
+    new = source.read_text(encoding="utf-8").replace("@@package@@", package[1])
+    if new == old:
+        return None
+    kept = script.with_name("localnet.py.old")
+    if kept.exists():
+        msg = f"{kept} already exists; move it away first"
+        raise FileExistsError(msg)
+    script.rename(kept)
+    script.write_text(new, encoding="utf-8")
+    return kept
+
+
+__all__ = ["create_subnet", "refresh_localnet"]

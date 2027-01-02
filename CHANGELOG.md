@@ -13,6 +13,8 @@ The version stays at v0, with no releases, until the hackathon is over. Entries 
   send one story. `get_rewards(query, responses)` is found by its name.
 - A sample on the page, **Votes**, which pays nobody alone and pays a crowd.
 - CI uses the page in Chromium, Firefox and WebKit.
+- `init --refresh-localnet` gives a subnet made earlier the current `scripts/localnet.py`, and keeps
+  the old one beside it.
 
 ### Changed
 
