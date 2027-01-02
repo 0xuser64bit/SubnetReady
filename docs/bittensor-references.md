@@ -68,7 +68,9 @@ Source: https://www.bittensor.com/docs/guides/signed-requests
   `TypeError`.
 - `ServeAxon` refuses loopback addresses.
 - On a local chain, weights are rate limited for 100 blocks after registration, and
-  owner operations are refused during the protected weights window.
+  owner operations are refused during the protected weights window: the last
+  `AdminFreezeWindow` (10) blocks before an epoch. `Tempo` is 10 there too, so only one
+  block in ten is open, and root is refused as well. Root can set the window to 0.
 
 The complete recorded API is `src/subnetready/data/sdk-surface.json`.
 

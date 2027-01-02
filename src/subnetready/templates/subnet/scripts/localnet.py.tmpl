@@ -69,6 +69,22 @@ async def submit(client: "bt.Client", intent: "bt.Intent", signer: Keypair) -> s
     return None
 
 
+async def unfreeze(client: "bt.Client") -> str | None:
+    """Let an owner change settings at any block. Alice is root on a local chain.
+
+    The chain refuses owners for the last 10 blocks before an epoch. A real subnet has hundreds of
+    blocks between epochs. A local one has 10, which leaves one block in ten to hit by luck.
+    """
+    thaw = bt.calls.AdminUtils.sudo_set_admin_freeze_window(0)
+    try:
+        call = bt.calls.Sudo.sudo(call=await client.compose(thaw))
+        alice = Keypair.create_from_uri("//Alice")
+        (await client.submit_call(call, alice)).raise_for_failure()
+    except bt.BittensorError as error:
+        return str(error)
+    return None
+
+
 async def fund(client: "bt.Client", roles: dict[Role, "bt.Balance"]) -> None:
     """Send development TAO from Alice, who has plenty on a local chain."""
     alice = Keypair.create_from_uri("//Alice")
@@ -94,8 +110,9 @@ async def show_weights(client: "bt.Client", owner: Role, netuid: int) -> None:
 
     It hides weights until a drand round that a local chain may never receive.
     """
+    await until("owner settings unfrozen", lambda: unfreeze(client))
     plain = bt.SetHyperparameter(netuid=netuid, name="commit_reveal_weights_enabled", value=False)
-    await until("commit-reveal off", lambda: submit(client, plain, owner.coldkey), 120)
+    await until("commit-reveal off", lambda: submit(client, plain, owner.coldkey))
 
 
 async def join(client: "bt.Client", miner: Role, netuid: int, port: int) -> None:
@@ -149,7 +166,7 @@ async def main(hold: float) -> None:
         price = await client.subnets.subnet_registration_cost()
         await fund(client, {owner: price + bt.tao(100), miner: bt.tao(100)})
         netuid = await open_subnet(client, owner)
-        # The chain may refuse owner settings for a minute. Registration need not wait for that.
+        # Neither of these needs to wait for the other.
         await asyncio.gather(
             show_weights(client, owner, netuid), join(client, miner, netuid, PORT)
         )
