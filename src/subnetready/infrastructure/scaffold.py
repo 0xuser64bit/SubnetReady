@@ -62,11 +62,20 @@ def refresh_localnet(root: Path) -> Path | None:
 
     Returns where the old script was kept, since it may hold edits, or None if it was current.
     """
+    if not root.is_dir():
+        msg = (
+            f"{root} does not exist. Name the folder of a subnet you made earlier, "
+            "or leave out --refresh-localnet to create a new one"
+        )
+        raise ValueError(msg)
     script = root / "scripts" / "localnet.py"
-    old = script.read_text(encoding="utf-8") if script.is_file() else ""
+    if not script.is_file():
+        msg = f"{root} has no scripts/localnet.py, so `subnetready init` did not make it"
+        raise ValueError(msg)
+    old = script.read_text(encoding="utf-8")
     package = _IMPORT.search(old)
     if package is None:
-        msg = f"{root} holds no subnet made by `subnetready init`: see its scripts/localnet.py"
+        msg = f"{script} is not the script that `subnetready init` writes, so it was left alone"
         raise ValueError(msg)
     source = _template().joinpath("scripts").joinpath("localnet.py.tmpl")
     new = source.read_text(encoding="utf-8").replace("@@package@@", package[1])

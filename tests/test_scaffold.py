@@ -89,12 +89,14 @@ def test_a_current_chain_script_is_left_alone(tmp_path: Path) -> None:
 
 
 def test_refreshing_never_overwrites_a_kept_script_or_guesses(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="no subnet made by"):
+    with pytest.raises(ValueError, match=r"does not exist.*leave out --refresh-localnet"):
+        refresh_localnet(tmp_path / "typo")
+    with pytest.raises(ValueError, match=r"has no scripts/localnet\.py"):
         refresh_localnet(tmp_path)
     create_subnet(tmp_path / "mine", netuid=1)
     script = tmp_path / "mine" / "scripts" / "localnet.py"
     script.write_text("print('something else')\n")
-    with pytest.raises(ValueError, match="no subnet made by"):
+    with pytest.raises(ValueError, match="is not the script"):
         refresh_localnet(tmp_path / "mine")
     script.write_text("from mine import validator\n")
     kept = script.with_name("localnet.py.old")
