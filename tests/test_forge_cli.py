@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -46,7 +47,8 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def run(*arguments: str) -> tuple[int, str]:
     result = runner.invoke(app, ["forge", *arguments])
-    return result.exit_code, result.output
+    # On GitHub, Typer colours its errors even here, and a colour can fall inside "--mend".
+    return result.exit_code, re.sub(r"\x1b\[[\d;]*m", "", result.output)
 
 
 def test_a_leaky_till_exits_1_and_names_the_line(project: Path) -> None:
