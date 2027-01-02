@@ -43,3 +43,7 @@ updates:
     groups:
       web:
         update-types: [minor, patch]
+    ignore:
+      # The types follow the Node that CI and `engines` name, or they approve what it cannot run.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
